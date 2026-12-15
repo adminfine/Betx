@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Private Admin — BetX</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #090d16; color: #f8fafc; }
+  .top { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: #111827; border-bottom: 1px solid #1e293b; }
+  .brand { font-weight: 700; font-size: 1.1rem; color: #38bdf8; }
+  .wrap { max-width: 720px; margin: 18px auto; padding: 0 14px; }
+  .box { background: #111827; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .notice { background: #172554; border-left: 4px solid #38bdf8; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-size: 0.95rem; }
+  input, button { width: 100%; padding: 10px 12px; margin-top: 8px; border-radius: 8px; border: 1px solid #334155; font-size: 1rem; }
+  input { background: #090d16; color: #fff; }
+  button { background: #0284c7; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+  button.alt { background: #334155; }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #1e293b; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand" id="adminBrand">Admin Panel</div>
+  <button id="lockBtn" class="alt hidden" style="width:auto;margin:0;padding:6px 12px;font-size:0.85rem" onclick="lockAdmin()">Lock</button>
+</div>
+
+<div class="wrap">
+  <div id="noticeBox" class="notice hidden"></div>
+
+  <!-- PIN GATE -->
+  <div id="gateBox" class="box">
+    <h3 style="margin-top:0">Admin Access</h3>
+    <input type="password" id="pinInput" placeholder="Enter Admin Passcode">
+    <button onclick="unlockAdmin()">Unlock Admin</button>
+  </div>
+
+  <!-- PROTECTED ADMIN CONTROLS -->
+  <div id="panelBox" class="hidden">
+    <div class="box">
+      <h3 style="margin-top:0">Site Settings</h3>
+      <input type="text" id="siteNameInput" placeholder="Website Name">
+      <button onclick="saveSiteName()">Save Website Name</button>
+    </div>
+
+    <div class="box">
+      <h3 style="margin-top:0">Adjust Coins</h3>
+      <input type="number" id="coinSetInput" placeholder="New Coin Balance">
+      <button onclick="setCoins()">Update Balance</button>
+      <button class="alt" onclick="resetDemo()">Reset All Data (+1,000 Coins)</button>
+    </div>
+
+    <div class="box">
+      <h3 style="margin-top:0">Add & Manage Games</h3>
+      <input type="text" id="newGameTitle" placeholder="Game Title (e.g. Turbo Crash)">
+      <input type="text" id="newGameCat" value="Arcade" placeholder="Category">
+      <input type="number" id="newGameMin" value="10" placeholder="Min Stake">
+      <input type="number" id="newGameMax" value="500" placeholder="Max Stake">
+      <button onclick="addGame()">Add Game</button>
+      <div id="adminGamesList" style="margin-top:12px"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ADMIN_PIN = '1234'; // Change this to your secret passcode
+const STORAGE_KEY = 'betx_arcade_v1';
+const SESSION_KEY = 'betx_admin_unlocked';
+
+const DEFAULT_STATE = {
+  siteName: 'BetX',
+  coins: 1000,
+  games: [
+    { id: 1, title: 'Volt Flip (2x)', category: 'Quick Play', min: 10, max: 500, active: true },
+    { id: 2, title: 'Neon Dice (Over 50)', category: 'Arcade', min: 10, max: 1000, active: true },
+    { id: 3, title: 'Lucky Spin (2x)', category: 'Arcade', min: 20, max: 500, active: true }
+  ]
+};
+
+let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(DEFAULT_STATE);
+
+function notify(text) {
+  const el = document.getElementById('noticeBox');
+  el.textContent = text;
+  el.classList.remove('hidden');
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  render();
+}
+
+function syncGate() {
+  const unlocked = sessionStorage.getItem(SESSION_KEY) === '1';
+  document.getElementById('gateBox').classList.toggle('hidden', unlocked);
+  document.getElementById('panelBox').classList.toggle('hidden', !unlocked);
+  document.getElementById('lockBtn').classList.toggle('hidden', !unlocked);
+}
+
+function unlockAdmin() {
+  const entered = document.getElementById('pinInput').value;
+  if (entered === ADMIN_PIN) {
+    sessionStorage.setItem(SESSION_KEY, '1');
+    document.getElementById('pinInput').value = '';
+    syncGate();
+    render();
+    notify('Admin unlocked.');
+  } else {
+    notify('Wrong passcode.');
+  }
+}
+
+function lockAdmin() {
+  sessionStorage.removeItem(SESSION_KEY);
+  syncGate();
+  notify('Admin locked.');
+}
+
+function saveSiteName() {
+  const val = document.getElementById('siteNameInput').value.trim();
+  if (val) {
+    state.siteName = val;
+    saveState();
+    notify('Website name updated.');
+  }
+}
+
+function setCoins() {
+  const val = Number(document.getElementById('coinSetInput').value);
+  if (!isNaN(val) && val >= 0) {
+    state.coins = Math.floor(val);
+    saveState();
+    notify(`Balance set to ${state.coins} coins.`);
+  }
+}
+
+function addGame() {
+  const title = document.getElementById('newGameTitle').value.trim();
+  if (!title) return;
+  state.games.push({
+    id: Date.now(),
+    title,
+    category: document.getElementById('newGameCat').value.trim() || 'Arcade',
+    min: Number(document.getElementById('newGameMin').value) || 10,
+    max: Number(document.getElementById('newGameMax').value) || 500,
+    active: true
+  });
+  document.getElementById('newGameTitle').value = '';
+  saveState();
+  notify('Game added.');
+}
+
+function toggleGame(id) {
+  const g = state.games.find(x => x.id === id);
+  if (g) {
+    g.active = !g.active;
+    saveState();
+  }
+}
+
+function resetDemo() {
+  state = structuredClone(DEFAULT_STATE);
+  saveState();
+  notify('Reset complete.');
+}
+
+function render() {
+  document.title = `Admin — ${state.siteName}`;
+  document.getElementById('adminBrand').textContent = `${state.siteName} Admin`;
+  document.getElementById('siteNameInput').value = state.siteName;
+  document.getElementById('coinSetInput').value = state.coins;
+
+  const adminList = document.getElementById('adminGamesList');
+  adminList.innerHTML = state.games.map(g => `
+    <div class="row">
+      <span>${g.title} (${g.active ? 'ON' : 'OFF'})</span>
+      <button style="width:auto;margin:0;padding:6px 12px" onclick="toggleGame(${g.id})">Switch</button>
+    </div>
+  `).join('');
+}
+
+syncGate();
+render();
+</script>
+</body>
+</html>
