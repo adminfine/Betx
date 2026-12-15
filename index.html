@@ -77,14 +77,14 @@
       border: 2px solid var(--white);
     }
 
-    .admin-pill {
-      background: #1E2329;
-      color: var(--primary-gold);
-      border: none;
+    .support-pill {
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      color: var(--white);
       padding: 5px 10px;
-      border-radius: 14px;
-      font-size: 11px;
-      font-weight: 700;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 600;
       cursor: pointer;
     }
 
@@ -376,26 +376,24 @@
 <body>
 
   <div class="app-container">
-    <!-- Top Header -->
+    <!-- Top Header (Player Only) -->
     <div class="top-header">
       <div class="brand-logo">
         <span class="brand-icon">N</span>
         <span>IN999</span>
       </div>
       <div style="display:flex; align-items:center; gap:8px;">
-        <span style="font-size:11px;" id="headerUser">UID: 884920</span>
-        <button class="admin-pill" onclick="window.location.href='admin.html'">⚙️ Admin</button>
+        <span style="font-size:11px;" id="headerUser">Player</span>
+        <button class="support-pill" onclick="showToast('24/7 Support: @IN999Help')">🎧 Support</button>
       </div>
     </div>
 
     <!-- HOME TAB -->
     <div id="view-home" class="view-panel active" style="padding:0;">
-      <!-- Dynamic Banners -->
       <div class="banner-wrap">
         <div class="banner-slider" id="bannerSlider"></div>
       </div>
 
-      <!-- Wallet Card -->
       <div class="wallet-card">
         <div>
           <span style="font-size:12px; color:var(--text-muted);">💰 Virtual Balance</span>
@@ -407,13 +405,12 @@
         </div>
       </div>
 
-      <!-- Dynamic Games List -->
       <div class="section-header">
         <div class="section-left">
           <span class="section-bar"></span>
-          <span class="section-title">Games</span>
+          <span class="section-title">Popular Games</span>
         </div>
-        <span style="font-size:11px; color:var(--text-muted);">Swipe banners • Tap to play</span>
+        <span style="font-size:11px; color:var(--text-muted);">Tap to play</span>
       </div>
 
       <div class="game-grid" id="gameGrid"></div>
@@ -422,7 +419,7 @@
     <!-- WALLET & REQUESTS TAB -->
     <div id="view-wallet" class="view-panel">
       <div class="info-card">
-        <h3 style="margin-bottom:10px;">💳 Submit Deposit / Withdrawal Request</h3>
+        <h3 style="margin-bottom:10px;">💳 Deposit / Withdrawal Request</h3>
         <select id="reqType" class="input-field">
           <option value="Deposit">Deposit Request</option>
           <option value="Withdraw">Withdrawal Request</option>
@@ -433,7 +430,7 @@
       </div>
 
       <div class="info-card">
-        <h3 style="margin-bottom:8px;">📋 My Deposit & Withdrawal History</h3>
+        <h3 style="margin-bottom:8px;">📋 My Transaction History</h3>
         <div id="userTxList"></div>
       </div>
     </div>
@@ -441,8 +438,7 @@
     <!-- PLAY HISTORY TAB -->
     <div id="view-history" class="view-panel">
       <div class="info-card">
-        <h3 style="margin-bottom:8px;">🎮 Games Played Log</h3>
-        <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">Shows which games you opened and when.</p>
+        <h3 style="margin-bottom:8px;">🎮 My Game History</h3>
         <div id="userPlayList"></div>
       </div>
     </div>
@@ -451,8 +447,7 @@
     <div id="view-account" class="view-panel">
       <div class="info-card">
         <h3 id="accountIdentity" style="margin-bottom:4px;">Player</h3>
-        <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">Manage banners, games & requests in Admin Panel.</p>
-        <button class="btn-deposit" style="width:100%; height:42px; margin-bottom:10px;" onclick="window.location.href='admin.html'">Open Admin Panel</button>
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:14px;">Verified Member</p>
         <button class="btn-withdraw" style="width:100%; height:42px; color:var(--red); border-color:var(--red);" onclick="logoutUser()">Log out</button>
       </div>
     </div>
@@ -481,14 +476,14 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // 1. Auth Guard
+    // 1. Player Auth Guard
     const sessionRaw = localStorage.getItem('in999_session');
     if (!sessionRaw) window.location.href = 'login.html';
     const currentUser = sessionRaw ? JSON.parse(sessionRaw).user : 'Guest';
     document.getElementById('accountIdentity').textContent = currentUser;
     document.getElementById('headerUser').textContent = currentUser;
 
-    // 2. Default Data Initializers (Banners & HTML Games)
+    // 2. Load Banners & Games
     const defaultBanners = [
       { title: 'Welcome Bonus +100%', subtitle: 'Instant virtual coins on first deposit', image: '' },
       { title: 'WinGo & Aviator Live', subtitle: 'Tap any game card below to start playing', image: '' }
@@ -501,19 +496,9 @@
       { title: 'Chicken Road', subtitle: 'Cross lanes for multipliers', tag: 'NEW', icon: '🐔', file: 'chicken.html', color: 'linear-gradient(135deg, #EC4899, #BE185D)' }
     ];
 
-    function getBanners() {
-      return JSON.parse(localStorage.getItem('betx_banners')) || defaultBanners;
-    }
-
-    function getGames() {
-      return JSON.parse(localStorage.getItem('betx_games')) || defaultGames;
-    }
-
-    // 3. Render Banners
     function renderBanners() {
-      const banners = getBanners();
-      const slider = document.getElementById('bannerSlider');
-      slider.innerHTML = banners.map(b => `
+      const banners = JSON.parse(localStorage.getItem('betx_banners')) || defaultBanners;
+      document.getElementById('bannerSlider').innerHTML = banners.map(b => `
         <div class="banner-slide">
           ${b.image ? `<img src="${b.image}" alt="${b.title}">` : ''}
           <div class="banner-overlay">
@@ -524,13 +509,11 @@
       `).join('');
     }
 
-    // 4. Render HTML Games
     function renderGames() {
-      const games = getGames();
-      const grid = document.getElementById('gameGrid');
-      grid.innerHTML = games.map(g => `
+      const games = JSON.parse(localStorage.getItem('betx_games')) || defaultGames;
+      document.getElementById('gameGrid').innerHTML = games.map(g => `
         <div class="game-card" style="background:${g.color};" onclick="playGame('${g.title}', '${g.file}')">
-          <span class="game-tag">${g.tag || 'HTML GAME'}</span>
+          <span class="game-tag">${g.tag || 'GAME'}</span>
           <div>
             <div class="game-title">${g.title}</div>
             <div class="game-sub">${g.subtitle}</div>
@@ -540,7 +523,6 @@
       `).join('');
     }
 
-    // 5. Log Which Game User Played & Open HTML File
     function playGame(gameTitle, fileName) {
       const logs = JSON.parse(localStorage.getItem('betx_play_logs')) || [];
       logs.unshift({
@@ -557,15 +539,14 @@
           if (res.ok) {
             window.location.href = fileName;
           } else {
-            showToast(`Logged "${gameTitle}"! Upload ${fileName} to GitHub to launch.`);
+            showToast(`${gameTitle} is coming soon!`);
           }
         })
         .catch(() => {
-          showToast(`Logged "${gameTitle}"! Upload ${fileName} to GitHub to launch.`);
+          showToast(`${gameTitle} is coming soon!`);
         });
     }
 
-    // 6. Balance & Deposit / Withdrawal Requests
     let balance = parseFloat(localStorage.getItem('in999_balance'));
     if (isNaN(balance)) {
       balance = 1000.00;
@@ -583,14 +564,8 @@
       const amount = parseFloat(document.getElementById('reqAmount').value);
       const note = document.getElementById('reqNote').value.trim();
 
-      if (!amount || amount <= 0) {
-        showToast('Enter a valid amount');
-        return;
-      }
-      if (type === 'Withdraw' && amount > balance) {
-        showToast('Insufficient balance');
-        return;
-      }
+      if (!amount || amount <= 0) return showToast('Enter a valid amount');
+      if (type === 'Withdraw' && amount > balance) return showToast('Insufficient balance');
 
       const requests = JSON.parse(localStorage.getItem('betx_requests')) || [];
       requests.unshift({
@@ -607,14 +582,14 @@
       document.getElementById('reqAmount').value = '';
       document.getElementById('reqNote').value = '';
       renderUserRequests();
-      showToast(`${type} request of ₹${amount} sent to Admin!`);
+      showToast(`${type} request submitted!`);
     }
 
     function renderUserRequests() {
       const requests = (JSON.parse(localStorage.getItem('betx_requests')) || []).filter(r => r.user === currentUser);
       const container = document.getElementById('userTxList');
       if (!requests.length) {
-        container.innerHTML = '<p style="font-size:12px; color:var(--text-muted);">No deposit or withdrawal requests yet.</p>';
+        container.innerHTML = '<p style="font-size:12px; color:var(--text-muted);">No requests yet.</p>';
         return;
       }
       container.innerHTML = requests.map(r => `
@@ -638,7 +613,7 @@
       container.innerHTML = logs.map(l => `
         <div class="tx-row">
           <div>
-            <strong>${l.game}</strong> <span style="font-size:11px; color:var(--text-muted);">(${l.file})</span><br>
+            <strong>${l.game}</strong><br>
             <span style="font-size:11px; color:var(--text-muted);">${l.time}</span>
           </div>
           <span style="font-size:11px; font-weight:700; color:#D97706;">Played</span>
@@ -664,7 +639,7 @@
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 2400);
+      setTimeout(() => t.classList.remove('show'), 2200);
     }
 
     renderBanners();
