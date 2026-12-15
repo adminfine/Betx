@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>IN999 - Log in</title>
+  <style>
+    :root {
+      --primary-gold: #E8BE27;
+      --gold-dark: #D4AA17;
+      --bg-gray: #F7F8FF;
+      --input-bg: #F2F3F7;
+      --text-dark: #1E2329;
+      --text-muted: #768096;
+      --btn-disabled: #CBCFD9;
+      --white: #FFFFFF;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: #111;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    /* Mobile App Container */
+    .app-container {
+      width: 100%;
+      max-width: 430px;
+      background-color: var(--bg-gray);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 20px rgba(0,0,0,0.4);
+    }
+
+    /* Top Gold Header */
+    .header {
+      background: linear-gradient(180deg, #EBC334 0%, #E3B51E 100%);
+      color: var(--white);
+      padding: 16px 18px 28px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 22px;
+    }
+
+    .back-btn {
+      background: none;
+      border: none;
+      color: var(--white);
+      font-size: 22px;
+      cursor: pointer;
+      padding: 4px 8px 4px 0;
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 900;
+      font-size: 22px;
+      letter-spacing: 1px;
+      font-style: italic;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      background: #222;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary-gold);
+      font-weight: 900;
+      font-size: 15px;
+      border: 2px solid var(--white);
+    }
+
+    .lang-badge {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .flag-circle {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #3C3B6E 40%, #B22234 45%);
+      border: 1.5px solid var(--white);
+      display: inline-block;
+    }
+
+    .header-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .header-subtitle {
+      font-size: 12px;
+      line-height: 1.45;
+      opacity: 0.95;
+    }
+
+    /* Main White/Gray Form Area */
+    .form-section {
+      flex: 1;
+      background-color: var(--bg-gray);
+      padding: 0 20px 30px;
+    }
+
+    /* Tabs */
+    .auth-tabs {
+      display: flex;
+      border-bottom: 1px solid #E5E7EB;
+      margin: 0 -20px 24px;
+      background: var(--white);
+    }
+
+    .tab-item {
+      flex: 1;
+      text-align: center;
+      padding: 14px 0 12px;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 15px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: color 0.2s;
+    }
+
+    .tab-item.active {
+      color: var(--primary-gold);
+    }
+
+    .tab-item.active::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 10%;
+      width: 80%;
+      height: 2.5px;
+      background-color: var(--primary-gold);
+      border-radius: 2px;
+    }
+
+    .tab-icon {
+      font-size: 20px;
+    }
+
+    /* Form Controls */
+    .input-group {
+      margin-bottom: 20px;
+    }
+
+    .input-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-dark);
+      margin-bottom: 10px;
+    }
+
+    .input-label svg {
+      width: 20px;
+      height: 20px;
+      fill: var(--primary-gold);
+    }
+
+    .phone-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .country-select {
+      width: 92px;
+      height: 48px;
+      background-color: var(--white);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 0 12px;
+      font-size: 15px;
+      color: var(--text-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+    }
+
+    .input-box {
+      flex: 1;
+      height: 48px;
+      background-color: var(--white);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 0 14px;
+      font-size: 14px;
+      color: var(--text-dark);
+      display: flex;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+    }
+
+    .input-box:focus-within {
+      border-color: var(--primary-gold);
+    }
+
+    .input-box input {
+      width: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 14px;
+      color: var(--text-dark);
+    }
+
+    .input-box input::placeholder {
+      color: #A0A8B8;
+    }
+
+    .eye-btn {
+      background: none;
+      border: none;
+      color: #A0A8B8;
+      cursor: pointer;
+      font-size: 18px;
+      padding-left: 8px;
+      display: flex;
+      align-items: center;
+    }
+
+    /* Options Row */
+    .options-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px;
+      font-size: 13px;
+    }
+
+    .remember-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .remember-label input[type="checkbox"] {
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border: 1.5px solid #D0D5DD;
+      border-radius: 50%;
+      cursor: pointer;
+      position: relative;
+      background: var(--white);
+    }
+
+    .remember-label input[type="checkbox"]:checked {
+      background-color: var(--primary-gold);
+      border-color: var(--primary-gold);
+    }
+
+    .remember-label input[type="checkbox"]:checked::after {
+      content: "✓";
+      color: var(--white);
+      font-size: 12px;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .forgot-link {
+      color: var(--primary-gold);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      width: 100%;
+      height: 48px;
+      border-radius: 24px;
+      border: none;
+      background-color: var(--btn-disabled);
+      color: var(--white);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: not-allowed;
+      margin-bottom: 16px;
+      transition: all 0.25s ease;
+    }
+
+    .btn-primary.ready {
+      background: linear-gradient(90deg, #EBC334 0%, #DCA814 100%);
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(232, 190, 39, 0.35);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      height: 48px;
+      border-radius: 24px;
+      border: 1px solid var(--primary-gold);
+      background-color: var(--white);
+      color: var(--primary-gold);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-secondary:active {
+      background-color: #FFFDF5;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.82);
+      color: #fff;
+      padding: 12px 22px;
+      border-radius: 8px;
+      font-size: 14px;
+      z-index: 999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Top Gold Header -->
+    <div class="header">
+      <div class="top-bar">
+        <button class="back-btn" onclick="history.back()" aria-label="Go back">&#10094;</button>
+        <div class="brand-logo">
+          <span class="brand-icon">N</span>
+          <span>IN999</span>
+        </div>
+        <div class="lang-badge">
+          <span class="flag-circle"></span>
+          <span>EN</span>
+        </div>
+      </div>
+
+      <h1 class="header-title" id="pageTitle">Log in</h1>
+      <p class="header-subtitle" id="pageSubtitle">
+        Please log in with your phone number or email<br>
+        If you forget your password, please contact customer service
+      </p>
+    </div>
+
+    <!-- Form Body -->
+    <div class="form-section">
+      <!-- Login Tabs -->
+      <div class="auth-tabs" id="loginTabs">
+        <div class="tab-item active" data-tab="phone" onclick="switchTab('phone')">
+          <span class="tab-icon">📱</span>
+          <span>Phone Number</span>
+        </div>
+        <div class="tab-item" data-tab="email" onclick="switchTab('email')">
+          <span class="tab-icon">✉️</span>
+          <span>Email</span>
+        </div>
+      </div>
+
+      <form id="authForm" onsubmit="handleAuthSubmit(event)">
+        <!-- Phone Number Field -->
+        <div class="input-group" id="phoneGroup">
+          <label class="input-label">
+            <svg viewBox="0 0 24 24"><path d="M17 1H7c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-2-2-2zm0 18H7V5h10v14zm-5 2c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/></svg>
+            <span>Phone number</span>
+          </label>
+          <div class="phone-row">
+            <select class="country-select" id="countryCode">
+              <option value="+91">+91</option>
+              <option value="+1">+1</option>
+              <option value="+44">+44</option>
+              <option value="+971">+971</option>
+            </select>
+            <div class="input-box">
+              <input type="tel" id="phoneInput" placeholder="Please enter the phone number" maxlength="10" oninput="validateForm()" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Email Field (Hidden by default on Login) -->
+        <div class="input-group hidden" id="emailGroup">
+          <label class="input-label">
+            <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>
+            <span>Email</span>
+          </label>
+          <div class="input-box">
+            <input type="email" id="emailInput" placeholder="Please enter your email" oninput="validateForm()" />
+          </div>
+        </div>
+
+        <!-- Password Field -->
+        <div class="input-group">
+          <label class="input-label">
+            <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+            <span>Password</span>
+          </label>
+          <div class="input-box">
+            <input type="password" id="passwordInput" placeholder="Password" oninput="validateForm()" />
+            <button type="button" class="eye-btn" onclick="togglePassword('passwordInput')" aria-label="Toggle password">👁️</button>
+          </div>
+        </div>
+
+        <!-- Confirm Password & Invite Code (Register Mode Only) -->
+        <div class="input-group hidden" id="confirmPasswordGroup">
+          <label class="input-label">
+            <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+            <span>Confirm password</span>
+          </label>
+          <div class="input-box">
+            <input type="password" id="confirmPasswordInput" placeholder="Confirm password" oninput="validateForm()" />
+            <button type="button" class="eye-btn" onclick="togglePassword('confirmPasswordInput')" aria-label="Toggle confirm password">👁️</button>
+          </div>
+        </div>
+
+        <div class="input-group hidden" id="inviteGroup">
+          <label class="input-label">
+            <svg viewBox="0 0 24 24"><path d="M20 6h-2.18c.11-.31.18-.65.18-1 0-1.66-1.34-3-3-3-1.05 0-1.96.54-2.5 1.35l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2z"/></svg>
+            <span>Invite code (Optional)</span>
+          </label>
+          <div class="input-box">
+            <input type="text" id="inviteInput" placeholder="Please enter the invitation code" />
+          </div>
+        </div>
+
+        <!-- Remember / Forgot Row -->
+        <div class="options-row" id="loginOptions">
+          <label class="remember-label">
+            <input type="checkbox" id="rememberMe" checked />
+            <span>Remember password</span>
+          </label>
+          <a href="#" class="forgot-link" onclick="showToast('Contact customer service to reset password'); return false;">Forgot password?</a>
+        </div>
+
+        <!-- Action Buttons -->
+        <button type="submit" class="btn-primary" id="primaryBtn" disabled>Log in</button>
+        <button type="button" class="btn-secondary" id="secondaryBtn" onclick="toggleAuthMode()">Register</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let currentTab = 'phone'; // 'phone' | 'email'
+    let isRegisterMode = false;
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-item').forEach(el => {
+        el.classList.toggle('active', el.dataset.tab === tab);
+      });
+
+      if (tab === 'phone') {
+        document.getElementById('phoneGroup').classList.remove('hidden');
+        document.getElementById('emailGroup').classList.add('hidden');
+      } else {
+        document.getElementById('phoneGroup').classList.add('hidden');
+        document.getElementById('emailGroup').classList.remove('hidden');
+      }
+      validateForm();
+    }
+
+    function toggleAuthMode() {
+      isRegisterMode = !isRegisterMode;
+
+      const title = document.getElementById('pageTitle');
+      const subtitle = document.getElementById('pageSubtitle');
+      const primaryBtn = document.getElementById('primaryBtn');
+      const secondaryBtn = document.getElementById('secondaryBtn');
+      const loginTabs = document.getElementById('loginTabs');
+      const loginOptions = document.getElementById('loginOptions');
+      const confirmGroup = document.getElementById('confirmPasswordGroup');
+      const inviteGroup = document.getElementById('inviteGroup');
+
+      if (isRegisterMode) {
+        title.textContent = 'Register';
+        subtitle.innerHTML = 'Please register by phone number or email';
+        primaryBtn.textContent = 'Register';
+        secondaryBtn.textContent = 'I have an account  Log in';
+        loginTabs.classList.add('hidden');
+        loginOptions.classList.add('hidden');
+        confirmGroup.classList.remove('hidden');
+        inviteGroup.classList.remove('hidden');
+        // Ensure phone is shown in register mode
+        document.getElementById('phoneGroup').classList.remove('hidden');
+        document.getElementById('emailGroup').classList.add('hidden');
+        currentTab = 'phone';
+      } else {
+        title.textContent = 'Log in';
+        subtitle.innerHTML = 'Please log in with your phone number or email<br>If you forget your password, please contact customer service';
+        primaryBtn.textContent = 'Log in';
+        secondaryBtn.textContent = 'Register';
+        loginTabs.classList.remove('hidden');
+        loginOptions.classList.remove('hidden');
+        confirmGroup.classList.add('hidden');
+        inviteGroup.classList.add('hidden');
+        switchTab('phone');
+      }
+      validateForm();
+    }
+
+    function togglePassword(inputId) {
+      const input = document.getElementById(inputId);
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function validateForm() {
+      const phone = document.getElementById('phoneInput').value.trim();
+      const email = document.getElementById('emailInput').value.trim();
+      const pass = document.getElementById('passwordInput').value.trim();
+      const confirmPass = document.getElementById('confirmPasswordInput').value.trim();
+      const btn = document.getElementById('primaryBtn');
+
+      let isValid = false;
+
+      if (isRegisterMode) {
+        isValid = phone.length >= 10 && pass.length >= 6 && pass === confirmPass;
+      } else {
+        const identityValid = currentTab === 'phone' ? phone.length >= 10 : email.includes('@');
+        isValid = identityValid && pass.length >= 6;
+      }
+
+      btn.disabled = !isValid;
+      btn.classList.toggle('ready', isValid);
+    }
+
+    function handleAuthSubmit(e) {
+      e.preventDefault();
+      const phone = document.getElementById('countryCode').value + document.getElementById('phoneInput').value.trim();
+      const email = document.getElementById('emailInput').value.trim();
+      const identity = currentTab === 'phone' ? phone : email;
+
+      // Placeholder for Firebase Auth or custom Node.js API call
+      const userSession = {
+        user: identity,
+        loggedInAt: Date.now()
+      };
+      localStorage.setItem('in999_session', JSON.stringify(userSession));
+
+      showToast(isRegisterMode ? 'Registration successful!' : 'Login successful!');
+      
+      setTimeout(() => {
+        // Redirect to your main game lobby page
+        window.location.href = 'index.html';
+      }, 1000);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+  </script>
+</body>
+</html>
