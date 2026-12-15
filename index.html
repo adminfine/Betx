@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BetX Arcade</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #090d16; color: #f8fafc; }
+  .top { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: #111827; border-bottom: 1px solid #1e293b; }
+  .brand { font-weight: 700; font-size: 1.15rem; color: #38bdf8; }
+  .nav { display: flex; align-items: center; gap: 10px; }
+  .coins { background: #1e293b; color: #facc15; padding: 5px 11px; border-radius: 999px; font-weight: 700; font-size: 0.9rem; }
+  .link-btn { background: none; border: none; color: #38bdf8; font-size: 0.9rem; cursor: pointer; padding: 4px; width: auto; margin: 0; }
+  .wrap { max-width: 720px; margin: 18px auto; padding: 0 14px; }
+  .box { background: #111827; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .notice { background: #172554; border-left: 4px solid #38bdf8; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-size: 0.95rem; }
+  input, button { width: 100%; padding: 10px 12px; margin-top: 8px; border-radius: 8px; border: 1px solid #334155; font-size: 1rem; }
+  input { background: #090d16; color: #fff; }
+  button { background: #0284c7; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+  button.alt { background: #334155; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 600px) { .grid { grid-template-columns: 1fr 1fr; } }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #1e293b; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand" id="brandTitle">BetX</div>
+  <div class="nav">
+    <span class="coins" id="coinBadge">1,000 Coins</span>
+    <button class="link-btn" onclick="showTab('games')">Games</button>
+    <button class="link-btn" onclick="showTab('admin')">Admin</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div id="noticeBox" class="notice hidden"></div>
+
+  <!-- GAMES LOBBY -->
+  <div id="gamesTab">
+    <div class="grid" id="gamesGrid"></div>
+  </div>
+
+  <!-- ADMIN PANEL -->
+  <div id="adminTab" class="hidden">
+    <div class="box">
+      <h3 style="margin-top:0">Site Settings</h3>
+      <input type="text" id="siteNameInput" placeholder="Website Name">
+      <button onclick="saveSiteName()">Save Website Name</button>
+    </div>
+
+    <div class="box">
+      <h3 style="margin-top:0">Adjust Coins</h3>
+      <input type="number" id="coinSetInput" placeholder="New Coin Balance">
+      <button onclick="setCoins()">Update Balance</button>
+      <button class="alt" onclick="resetDemo()">Reset All Data (+1,000 Coins)</button>
+    </div>
+
+    <div class="box">
+      <h3 style="margin-top:0">Add & Manage Games</h3>
+      <input type="text" id="newGameTitle" placeholder="Game Title (e.g. Turbo Crash)">
+      <input type="text" id="newGameCat" value="Arcade" placeholder="Category">
+      <input type="number" id="newGameMin" value="10" placeholder="Min Stake">
+      <input type="number" id="newGameMax" value="500" placeholder="Max Stake">
+      <button onclick="addGame()">Add Game</button>
+      <div id="adminGamesList" style="margin-top:12px"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_STATE = {
+  siteName: 'BetX',
+  coins: 1000,
+  games: [
+    { id: 1, title: 'Volt Flip (2x)', category: 'Quick Play', min: 10, max: 500, active: true },
+    { id: 2, title: 'Neon Dice (Over 50)', category: 'Arcade', min: 10, max: 1000, active: true },
+    { id: 3, title: 'Lucky Spin (2x)', category: 'Arcade', min: 20, max: 500, active: true }
+  ]
+};
+
+let state = JSON.parse(localStorage.getItem('betx_arcade_v1')) || structuredClone(DEFAULT_STATE);
+
+function saveState() {
+  localStorage.setItem('betx_arcade_v1', JSON.stringify(state));
+  render();
+}
+
+function notify(text) {
+  const el = document.getElementById('noticeBox');
+  el.textContent = text;
+  el.classList.remove('hidden');
+}
+
+function showTab(tab) {
+  document.getElementById('gamesTab').classList.toggle('hidden', tab !== 'games');
+  document.getElementById('adminTab').classList.toggle('hidden', tab !== 'admin');
+}
+
+function playGame(id) {
+  const game = state.games.find(g => g.id === id);
+  const stake = Number(document.getElementById('stake_' + id).value);
+  if (!game || !game.active) return;
+  if (isNaN(stake) || stake < game.min || stake > game.max) {
+    return notify(`Stake must be between ${game.min} and ${game.max} coins.`);
+  }
+  if (stake > state.coins) {
+    return notify('Not enough coins. Top up in Admin.');
+  }
+  const win = Math.random() < 0.48;
+  state.coins += win ? stake : -stake;
+  saveState();
+  notify(win ? `WON +${stake} coins on ${game.title}!` : `LOST -${stake} coins on ${game.title}.`);
+}
+
+function saveSiteName() {
+  const val = document.getElementById('siteNameInput').value.trim();
+  if (val) {
+    state.siteName = val;
+    saveState();
+    notify('Website name updated.');
+  }
+}
+
+function setCoins() {
+  const val = Number(document.getElementById('coinSetInput').value);
+  if (!isNaN(val) && val >= 0) {
+    state.coins = Math.floor(val);
+    saveState();
+    notify(`Balance set to ${state.coins} coins.`);
+  }
+}
+
+function addGame() {
+  const title = document.getElementById('newGameTitle').value.trim();
+  if (!title) return;
+  state.games.push({
+    id: Date.now(),
+    title,
+    category: document.getElementById('newGameCat').value.trim() || 'Arcade',
+    min: Number(document.getElementById('newGameMin').value) || 10,
+    max: Number(document.getElementById('newGameMax').value) || 500,
+    active: true
+  });
+  document.getElementById('newGameTitle').value = '';
+  saveState();
+  notify('Game added.');
+}
+
+function toggleGame(id) {
+  const g = state.games.find(x => x.id === id);
+  if (g) {
+    g.active = !g.active;
+    saveState();
+  }
+}
+
+function resetDemo() {
+  state = structuredClone(DEFAULT_STATE);
+  saveState();
+  notify('Reset complete.');
+}
+
+function render() {
+  document.title = state.siteName;
+  document.getElementById('brandTitle').textContent = state.siteName;
+  document.getElementById('coinBadge').textContent = `${state.coins.toLocaleString()} Coins`;
+  document.getElementById('siteNameInput').value = state.siteName;
+  document.getElementById('coinSetInput').value = state.coins;
+
+  const grid = document.getElementById('gamesGrid');
+  grid.innerHTML = state.games.filter(g => g.active).map(g => `
+    <div class="box">
+      <div style="color:#38bdf8;font-size:.8rem">${g.category}</div>
+      <h4 style="margin:6px 0">${g.title}</h4>
+      <div style="color:#94a3b8;font-size:.85rem">Min: ${g.min} | Max: ${g.max}</div>
+      <input type="number" id="stake_${g.id}" value="${g.min}" min="${g.min}" max="${g.max}">
+      <button onclick="playGame(${g.id})">Play</button>
+    </div>
+  `).join('');
+
+  const adminList = document.getElementById('adminGamesList');
+  adminList.innerHTML = state.games.map(g => `
+    <div class="row">
+      <span>${g.title} (${g.active ? 'ON' : 'OFF'})</span>
+      <button style="width:auto;margin:0;padding:6px 12px" onclick="toggleGame(${g.id})">Switch</button>
+    </div>
+  `).join('');
+}
+
+render();
+</script>
+</body>
+</html>
