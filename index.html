@@ -7,7 +7,6 @@
   <style>
     :root {
       --primary-gold: #E8BE27;
-      --gold-dark: #D4AA17;
       --gold-grad: linear-gradient(90deg, #EBC334 0%, #DCA814 100%);
       --bg-gray: #F7F8FF;
       --text-dark: #1E2329;
@@ -43,7 +42,7 @@
       box-shadow: 0 0 20px rgba(0, 0, 0, 0.45);
     }
 
-    /* Top Bar */
+    /* Header */
     .top-header {
       background: var(--gold-grad);
       color: var(--white);
@@ -63,8 +62,6 @@
       font-weight: 900;
       font-size: 20px;
       font-style: italic;
-      letter-spacing: 0.8px;
-      text-shadow: 0 2px 4px rgba(0,0,0,0.2);
     }
 
     .brand-icon {
@@ -80,111 +77,82 @@
       border: 2px solid var(--white);
     }
 
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .support-pill {
-      background: rgba(255, 255, 255, 0.22);
-      border: 1px solid rgba(255, 255, 255, 0.45);
-      color: var(--white);
+    .admin-pill {
+      background: #1E2329;
+      color: var(--primary-gold);
+      border: none;
       padding: 5px 10px;
-      border-radius: 16px;
-      font-size: 12px;
-      font-weight: 600;
+      border-radius: 14px;
+      font-size: 11px;
+      font-weight: 700;
       cursor: pointer;
     }
 
-    /* Hero Banner */
+    /* Banner Slider */
     .banner-wrap {
       padding: 12px 14px 6px;
     }
 
-    .hero-banner {
-      background: linear-gradient(135deg, #1E2329 0%, #3A2E0B 60%, #B88E14 100%);
+    .banner-slider {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      gap: 10px;
+      scrollbar-width: none;
+    }
+
+    .banner-slider::-webkit-scrollbar {
+      display: none;
+    }
+
+    .banner-slide {
+      min-width: 100%;
+      scroll-snap-align: start;
       border-radius: 14px;
-      padding: 18px 16px;
-      color: var(--white);
-      position: relative;
       overflow: hidden;
-      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+      position: relative;
+      min-height: 125px;
+      background: linear-gradient(135deg, #1E2329 0%, #3A2E0B 60%, #B88E14 100%);
+      color: var(--white);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
     }
 
-    .banner-badge {
-      display: inline-block;
-      background: var(--primary-gold);
-      color: #1E2329;
-      font-size: 10px;
+    .banner-slide img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .banner-overlay {
+      position: relative;
+      z-index: 2;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 8px 10px;
+      border-radius: 8px;
+      width: fit-content;
+      max-width: 85%;
+    }
+
+    .banner-slide h2 {
+      font-size: 17px;
       font-weight: 800;
-      padding: 3px 8px;
-      border-radius: 10px;
-      margin-bottom: 8px;
-      text-transform: uppercase;
+      margin-bottom: 3px;
     }
 
-    .hero-banner h2 {
-      font-size: 18px;
-      font-weight: 800;
-      margin-bottom: 4px;
-    }
-
-    .hero-banner p {
+    .banner-slide p {
       font-size: 12px;
       color: #F3E8C8;
-      max-width: 75%;
-      line-height: 1.4;
-    }
-
-    .banner-art {
-      position: absolute;
-      right: 14px;
-      bottom: 12px;
-      font-size: 46px;
-      opacity: 0.9;
-    }
-
-    /* Notice Ticker */
-    .notice-bar {
-      margin: 8px 14px;
-      background: var(--white);
-      border-radius: 20px;
-      padding: 8px 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
-    }
-
-    .notice-icon {
-      color: var(--primary-gold);
-      font-size: 16px;
-    }
-
-    .notice-text {
-      flex: 1;
-      font-size: 12px;
-      color: var(--text-dark);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .detail-chip {
-      background: var(--gold-grad);
-      color: var(--white);
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 10px;
-      border-radius: 12px;
-      border: none;
-      cursor: pointer;
     }
 
     /* Wallet Card */
     .wallet-card {
-      margin: 6px 14px 12px;
+      margin: 8px 14px 12px;
       background: var(--white);
       border-radius: 14px;
       padding: 14px 16px;
@@ -194,30 +162,11 @@
       justify-content: space-between;
     }
 
-    .balance-info span.label {
-      font-size: 12px;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-
     .balance-amount {
       font-size: 22px;
       font-weight: 800;
       color: var(--text-dark);
       margin-top: 4px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .refresh-btn {
-      background: none;
-      border: none;
-      color: var(--primary-gold);
-      font-size: 16px;
-      cursor: pointer;
     }
 
     .wallet-btns {
@@ -229,9 +178,9 @@
       background: #FFF6D6;
       color: #B88E14;
       border: 1px solid var(--primary-gold);
-      padding: 8px 14px;
+      padding: 8px 12px;
       border-radius: 20px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
     }
@@ -240,53 +189,22 @@
       background: var(--gold-grad);
       color: var(--white);
       border: none;
-      padding: 8px 16px;
+      padding: 8px 14px;
       border-radius: 20px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 3px 8px rgba(232, 190, 39, 0.35);
-    }
-
-    /* Category Tabs */
-    .category-bar {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      padding: 4px 14px 12px;
-    }
-
-    .cat-item {
-      background: var(--white);
-      border-radius: 12px;
-      padding: 10px 4px;
-      text-align: center;
-      cursor: pointer;
-      border: 1.5px solid transparent;
-      transition: all 0.2s;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.02);
-    }
-
-    .cat-item.active {
-      background: linear-gradient(180deg, #FFFDF2 0%, #FFF3C4 100%);
-      border-color: var(--primary-gold);
-    }
-
-    .cat-emoji {
-      font-size: 22px;
-      display: block;
-      margin-bottom: 4px;
-    }
-
-    .cat-name {
       font-size: 12px;
       font-weight: 700;
-      color: var(--text-dark);
+      cursor: pointer;
     }
 
-    /* Section Title */
+    /* Section Header */
     .section-header {
-      padding: 4px 14px 10px;
+      padding: 6px 14px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-left {
       display: flex;
       align-items: center;
       gap: 8px;
@@ -305,7 +223,7 @@
       color: var(--text-dark);
     }
 
-    /* Game Grid */
+    /* Dynamic Game Grid */
     .game-grid {
       padding: 0 14px 16px;
       display: grid;
@@ -319,28 +237,15 @@
       color: var(--white);
       position: relative;
       overflow: hidden;
-      min-height: 112px;
+      min-height: 110px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       cursor: pointer;
       box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-      transition: transform 0.15s;
     }
-
-    .game-card:active {
-      transform: scale(0.97);
-    }
-
-    .card-wingo { background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%); }
-    .card-k3 { background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%); }
-    .card-5d { background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%); }
-    .card-aviator { background: linear-gradient(135deg, #EF4444 0%, #B91C1C 100%); }
-    .card-mines { background: linear-gradient(135deg, #10B981 0%, #047857 100%); }
-    .card-chicken { background: linear-gradient(135deg, #EC4899 0%, #BE185D 100%); }
 
     .game-tag {
-      display: inline-block;
       background: rgba(0, 0, 0, 0.25);
       font-size: 10px;
       font-weight: 700;
@@ -350,7 +255,7 @@
     }
 
     .game-title {
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 800;
       margin-top: 6px;
     }
@@ -364,59 +269,10 @@
       position: absolute;
       right: 10px;
       bottom: 8px;
-      font-size: 38px;
-      opacity: 0.9;
+      font-size: 36px;
     }
 
-    /* Recent Winners Feed */
-    .winners-list {
-      margin: 0 14px 16px;
-      background: var(--white);
-      border-radius: 14px;
-      padding: 10px 12px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
-    }
-
-    .winner-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 0;
-      border-bottom: 1px solid #F1F3F7;
-      font-size: 13px;
-    }
-
-    .winner-row:last-child {
-      border-bottom: none;
-    }
-
-    .winner-user {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--text-dark);
-      font-weight: 600;
-    }
-
-    .avatar-dot {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: #FFF3C4;
-      color: #B88E14;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 12px;
-    }
-
-    .winner-amt {
-      color: var(--green);
-      font-weight: 800;
-    }
-
-    /* Tab Panels (Activity / Promotion / Wallet / Account) */
+    /* Cards & Lists */
     .view-panel {
       display: none;
       padding: 14px;
@@ -429,25 +285,46 @@
     .info-card {
       background: var(--white);
       border-radius: 14px;
-      padding: 16px;
+      padding: 14px;
       margin-bottom: 12px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.03);
     }
 
-    .logout-btn {
+    .input-field {
       width: 100%;
-      height: 46px;
-      border-radius: 23px;
-      border: 1px solid var(--red);
-      background: var(--white);
-      color: var(--red);
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      margin-top: 10px;
+      height: 42px;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 0 12px;
+      font-size: 14px;
+      margin-bottom: 10px;
     }
 
-    /* Bottom Navigation */
+    .tx-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #F1F5F9;
+      font-size: 13px;
+    }
+
+    .tx-row:last-child {
+      border-bottom: none;
+    }
+
+    .badge {
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .badge-pending { background: #FEF3C7; color: #B45309; }
+    .badge-approved { background: #DCFCE7; color: #15803D; }
+    .badge-rejected { background: #FEE2E2; color: #B91C1C; }
+
+    /* Bottom Nav */
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -457,7 +334,7 @@
       background: var(--white);
       border-top: 1px solid #EAECEF;
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       align-items: center;
       z-index: 60;
     }
@@ -466,7 +343,6 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
       gap: 3px;
       color: var(--text-muted);
       font-size: 11px;
@@ -478,271 +354,125 @@
       color: var(--primary-gold);
     }
 
-    .nav-icon {
-      font-size: 20px;
-    }
-
-    .nav-center {
-      width: 46px;
-      height: 46px;
-      background: var(--gold-grad);
-      color: var(--white);
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      margin-top: -18px;
-      box-shadow: 0 4px 10px rgba(232, 190, 39, 0.45);
-      border: 3px solid var(--white);
-    }
-
-    /* Toast */
     .toast {
       position: fixed;
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      background: rgba(0, 0, 0, 0.85);
+      background: rgba(0,0,0,0.85);
       color: #fff;
-      padding: 12px 20px;
+      padding: 10px 18px;
       border-radius: 8px;
       font-size: 13px;
-      z-index: 999;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.25s;
-      text-align: center;
+      z-index: 999;
     }
 
-    .toast.show {
-      opacity: 1;
-    }
+    .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
 
   <div class="app-container">
-    <!-- Sticky Header -->
+    <!-- Top Header -->
     <div class="top-header">
       <div class="brand-logo">
         <span class="brand-icon">N</span>
         <span>IN999</span>
       </div>
-      <div class="header-actions">
-        <span style="font-size:11px; opacity:0.95;" id="headerUser">UID: 884920</span>
-        <button class="support-pill" onclick="showToast('24/7 Support: @IN999Help')">🎧 Support</button>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span style="font-size:11px;" id="headerUser">UID: 884920</span>
+        <button class="admin-pill" onclick="window.location.href='admin.html'">⚙️ Admin</button>
       </div>
     </div>
 
-    <!-- HOME VIEW -->
+    <!-- HOME TAB -->
     <div id="view-home" class="view-panel active" style="padding:0;">
-      <!-- Banner -->
+      <!-- Dynamic Banners -->
       <div class="banner-wrap">
-        <div class="hero-banner">
-          <span class="banner-badge">Welcome Bonus</span>
-          <h2>First Deposit +100%</h2>
-          <p>Play WinGo, Aviator & Mines with instant virtual wallet payouts.</p>
-          <span class="banner-art">🏆</span>
-        </div>
+        <div class="banner-slider" id="bannerSlider"></div>
       </div>
 
-      <!-- Announcement Bar -->
-      <div class="notice-bar">
-        <span class="notice-icon">🔊</span>
-        <div class="notice-text">Welcome to IN999! Check daily check-in rewards in Activity.</div>
-        <button class="detail-chip" onclick="switchNav('activity')">Detail</button>
-      </div>
-
-      <!-- Wallet Bar -->
+      <!-- Wallet Card -->
       <div class="wallet-card">
-        <div class="balance-info">
-          <span class="label">💰 Total Virtual Balance</span>
-          <div class="balance-amount">
-            <span id="balanceDisplay">₹1,000.00</span>
-            <button class="refresh-btn" onclick="refreshBalance()" title="Refresh">↻</button>
-          </div>
+        <div>
+          <span style="font-size:12px; color:var(--text-muted);">💰 Virtual Balance</span>
+          <div class="balance-amount" id="balanceDisplay">₹1,000.00</div>
         </div>
         <div class="wallet-btns">
-          <button class="btn-withdraw" onclick="switchNav('wallet')">Withdraw</button>
-          <button class="btn-deposit" onclick="addDemoFunds()">+ Deposit</button>
+          <button class="btn-withdraw" onclick="openWalletModal('Withdraw')">Withdraw</button>
+          <button class="btn-deposit" onclick="openWalletModal('Deposit')">+ Deposit</button>
         </div>
       </div>
 
-      <!-- Category Selector -->
-      <div class="category-bar">
-        <div class="cat-item active" onclick="filterCategory('all', this)">
-          <span class="cat-emoji">🔥</span>
-          <span class="cat-name">All Games</span>
-        </div>
-        <div class="cat-item" onclick="filterCategory('lottery', this)">
-          <span class="cat-emoji">🎱</span>
-          <span class="cat-name">Lottery</span>
-        </div>
-        <div class="cat-item" onclick="filterCategory('mini', this)">
-          <span class="cat-emoji">🚀</span>
-          <span class="cat-name">Mini Games</span>
-        </div>
-        <div class="cat-item" onclick="filterCategory('slots', this)">
-          <span class="cat-emoji">🎰</span>
-          <span class="cat-name">Original</span>
-        </div>
-      </div>
-
-      <!-- Games Section -->
+      <!-- Dynamic Games List -->
       <div class="section-header">
-        <span class="section-bar"></span>
-        <span class="section-title">Popular Games</span>
+        <div class="section-left">
+          <span class="section-bar"></span>
+          <span class="section-title">Games</span>
+        </div>
+        <span style="font-size:11px; color:var(--text-muted);">Swipe banners • Tap to play</span>
       </div>
 
-      <div class="game-grid" id="gameGrid">
-        <div class="game-card card-wingo" data-cat="lottery" onclick="openGame('wingo.html', 'WinGo 1Min')">
-          <span class="game-tag">HOT • 1 MIN</span>
-          <div>
-            <div class="game-title">WinGo</div>
-            <div class="game-sub">Guess Color & Number</div>
-          </div>
-          <span class="game-icon">🟢</span>
-        </div>
-
-        <div class="game-card card-aviator" data-cat="mini" onclick="openGame('aviator.html', 'Aviator')">
-          <span class="game-tag">CRASH • 100X</span>
-          <div>
-            <div class="game-title">Aviator</div>
-            <div class="game-sub">Cash out before fly away</div>
-          </div>
-          <span class="game-icon">✈️</span>
-        </div>
-
-        <div class="game-card card-mines" data-cat="mini" onclick="openGame('mines.html', 'Mines')">
-          <span class="game-tag">INSTANT</span>
-          <div>
-            <div class="game-title">Mines</div>
-            <div class="game-sub">Uncover gems, avoid bombs</div>
-          </div>
-          <span class="game-icon">💎</span>
-        </div>
-
-        <div class="game-card card-chicken" data-cat="slots" onclick="openGame('chicken.html', 'Chicken Road')">
-          <span class="game-tag">NEW</span>
-          <div>
-            <div class="game-title">Chicken Road</div>
-            <div class="game-sub">Cross lanes for multipliers</div>
-          </div>
-          <span class="game-icon">🐔</span>
-        </div>
-
-        <div class="game-card card-k3" data-cat="lottery" onclick="openGame('k3.html', 'K3 Lotre')">
-          <span class="game-tag">DICE • 1 MIN</span>
-          <div>
-            <div class="game-title">K3 Lotre</div>
-            <div class="game-sub">Big / Small / Odd / Even</div>
-          </div>
-          <span class="game-icon">🎲</span>
-        </div>
-
-        <div class="game-card card-5d" data-cat="lottery" onclick="openGame('5d.html', '5D Lotre')">
-          <span class="game-tag">5 DIGIT</span>
-          <div>
-            <div class="game-title">5D Lotre</div>
-            <div class="game-sub">High-low number draw</div>
-          </div>
-          <span class="game-icon">🔢</span>
-        </div>
-      </div>
-
-      <!-- Winning Information -->
-      <div class="section-header">
-        <span class="section-bar"></span>
-        <span class="section-title">Winning Information</span>
-      </div>
-
-      <div class="winners-list">
-        <div class="winner-row">
-          <div class="winner-user">
-            <span class="avatar-dot">R</span>
-            <span>Mem***841 • WinGo</span>
-          </div>
-          <span class="winner-amt">+₹4,900.00</span>
-        </div>
-        <div class="winner-row">
-          <div class="winner-user">
-            <span class="avatar-dot">A</span>
-            <span>Mem***209 • Aviator</span>
-          </div>
-          <span class="winner-amt">+₹12,450.00</span>
-        </div>
-        <div class="winner-row">
-          <div class="winner-user">
-            <span class="avatar-dot">K</span>
-            <span>Mem***673 • Mines</span>
-          </div>
-          <span class="winner-amt">+₹1,850.00</span>
-        </div>
-      </div>
+      <div class="game-grid" id="gameGrid"></div>
     </div>
 
-    <!-- ACTIVITY VIEW -->
-    <div id="view-activity" class="view-panel">
-      <div class="info-card">
-        <h3 style="margin-bottom:6px;">🎁 Daily Check-in Bonus</h3>
-        <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">Claim your daily virtual coin reward to test games.</p>
-        <button class="btn-deposit" style="width:100%; height:42px;" onclick="claimDaily()">Claim +₹200.00 Bonus</button>
-      </div>
-    </div>
-
-    <!-- PROMOTION VIEW -->
-    <div id="view-promotion" class="view-panel">
-      <div class="info-card">
-        <h3 style="margin-bottom:6px;">🤝 Refer & Earn</h3>
-        <p style="font-size:13px; color:var(--text-muted); margin-bottom:10px;">Share your invite link with friends:</p>
-        <div style="background:#F2F3F7; padding:10px; border-radius:8px; font-size:12px; font-weight:700; word-break:break-all;">
-          https://adminfine.github.io/Betx/login.html?ref=884920
-        </div>
-      </div>
-    </div>
-
-    <!-- WALLET VIEW -->
+    <!-- WALLET & REQUESTS TAB -->
     <div id="view-wallet" class="view-panel">
-      <div class="info-card" style="text-align:center;">
-        <span style="font-size:13px; color:var(--text-muted);">Available Balance</span>
-        <h2 style="font-size:28px; margin:8px 0 16px;" id="walletTabBalance">₹1,000.00</h2>
-        <div style="display:flex; gap:10px;">
-          <button class="btn-deposit" style="flex:1; height:42px;" onclick="addDemoFunds()">Add +₹500 Demo</button>
-          <button class="btn-withdraw" style="flex:1; height:42px;" onclick="showToast('Demo withdrawal request submitted')">Withdraw</button>
-        </div>
+      <div class="info-card">
+        <h3 style="margin-bottom:10px;">💳 Submit Deposit / Withdrawal Request</h3>
+        <select id="reqType" class="input-field">
+          <option value="Deposit">Deposit Request</option>
+          <option value="Withdraw">Withdrawal Request</option>
+        </select>
+        <input type="number" id="reqAmount" class="input-field" placeholder="Enter Amount (₹)" />
+        <input type="text" id="reqNote" class="input-field" placeholder="UTR / UPI ID / Reference Note" />
+        <button class="btn-deposit" style="width:100%; height:42px; font-size:14px;" onclick="submitRequest()">Submit Request</button>
+      </div>
+
+      <div class="info-card">
+        <h3 style="margin-bottom:8px;">📋 My Deposit & Withdrawal History</h3>
+        <div id="userTxList"></div>
       </div>
     </div>
 
-    <!-- ACCOUNT VIEW -->
+    <!-- PLAY HISTORY TAB -->
+    <div id="view-history" class="view-panel">
+      <div class="info-card">
+        <h3 style="margin-bottom:8px;">🎮 Games Played Log</h3>
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">Shows which games you opened and when.</p>
+        <div id="userPlayList"></div>
+      </div>
+    </div>
+
+    <!-- ACCOUNT TAB -->
     <div id="view-account" class="view-panel">
       <div class="info-card">
-        <h3 id="accountIdentity" style="margin-bottom:4px;">User Account</h3>
-        <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">Status: Verified Member • UID 884920</p>
-        <button class="logout-btn" onclick="logoutUser()">Log out</button>
+        <h3 id="accountIdentity" style="margin-bottom:4px;">Player</h3>
+        <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">Manage banners, games & requests in Admin Panel.</p>
+        <button class="btn-deposit" style="width:100%; height:42px; margin-bottom:10px;" onclick="window.location.href='admin.html'">Open Admin Panel</button>
+        <button class="btn-withdraw" style="width:100%; height:42px; color:var(--red); border-color:var(--red);" onclick="logoutUser()">Log out</button>
       </div>
     </div>
 
     <!-- Bottom Navigation -->
     <div class="bottom-nav">
       <div class="nav-item active" id="nav-home" onclick="switchNav('home')">
-        <span class="nav-icon">🏠</span>
+        <span style="font-size:19px;">🏠</span>
         <span>Home</span>
       </div>
-      <div class="nav-item" id="nav-activity" onclick="switchNav('activity')">
-        <span class="nav-icon">🎁</span>
-        <span>Activity</span>
-      </div>
-      <div class="nav-item" id="nav-promotion" onclick="switchNav('promotion')">
-        <span class="nav-center">💎</span>
-        <span>Promotion</span>
-      </div>
       <div class="nav-item" id="nav-wallet" onclick="switchNav('wallet')">
-        <span class="nav-icon">💳</span>
+        <span style="font-size:19px;">💳</span>
         <span>Wallet</span>
       </div>
+      <div class="nav-item" id="nav-history" onclick="switchNav('history')">
+        <span style="font-size:19px;">🎮</span>
+        <span>Played</span>
+      </div>
       <div class="nav-item" id="nav-account" onclick="switchNav('account')">
-        <span class="nav-icon">👤</span>
+        <span style="font-size:19px;">👤</span>
         <span>Account</span>
       </div>
     </div>
@@ -751,89 +481,178 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // 1. Check login session
+    // 1. Auth Guard
     const sessionRaw = localStorage.getItem('in999_session');
-    if (!sessionRaw) {
-      window.location.href = 'login.html';
-    } else {
-      const session = JSON.parse(sessionRaw);
-      document.getElementById('accountIdentity').textContent = session.user || 'Player';
-      const shortId = Math.abs(hashCode(session.user || '884920')).toString().slice(0, 6);
-      document.getElementById('headerUser').textContent = 'UID: ' + shortId;
+    if (!sessionRaw) window.location.href = 'login.html';
+    const currentUser = sessionRaw ? JSON.parse(sessionRaw).user : 'Guest';
+    document.getElementById('accountIdentity').textContent = currentUser;
+    document.getElementById('headerUser').textContent = currentUser;
+
+    // 2. Default Data Initializers (Banners & HTML Games)
+    const defaultBanners = [
+      { title: 'Welcome Bonus +100%', subtitle: 'Instant virtual coins on first deposit', image: '' },
+      { title: 'WinGo & Aviator Live', subtitle: 'Tap any game card below to start playing', image: '' }
+    ];
+
+    const defaultGames = [
+      { title: 'WinGo', subtitle: 'Guess Color & Number', tag: 'HOT • 1 MIN', icon: '🟢', file: 'wingo.html', color: 'linear-gradient(135deg, #F59E0B, #D97706)' },
+      { title: 'Aviator', subtitle: 'Cash out before fly away', tag: 'CRASH', icon: '✈️', file: 'aviator.html', color: 'linear-gradient(135deg, #EF4444, #B91C1C)' },
+      { title: 'Mines', subtitle: 'Uncover gems, avoid bombs', tag: 'INSTANT', icon: '💎', file: 'mines.html', color: 'linear-gradient(135deg, #10B981, #047857)' },
+      { title: 'Chicken Road', subtitle: 'Cross lanes for multipliers', tag: 'NEW', icon: '🐔', file: 'chicken.html', color: 'linear-gradient(135deg, #EC4899, #BE185D)' }
+    ];
+
+    function getBanners() {
+      return JSON.parse(localStorage.getItem('betx_banners')) || defaultBanners;
     }
 
-    // 2. Initialize Virtual Balance
+    function getGames() {
+      return JSON.parse(localStorage.getItem('betx_games')) || defaultGames;
+    }
+
+    // 3. Render Banners
+    function renderBanners() {
+      const banners = getBanners();
+      const slider = document.getElementById('bannerSlider');
+      slider.innerHTML = banners.map(b => `
+        <div class="banner-slide">
+          ${b.image ? `<img src="${b.image}" alt="${b.title}">` : ''}
+          <div class="banner-overlay">
+            <h2>${b.title}</h2>
+            <p>${b.subtitle}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 4. Render HTML Games
+    function renderGames() {
+      const games = getGames();
+      const grid = document.getElementById('gameGrid');
+      grid.innerHTML = games.map(g => `
+        <div class="game-card" style="background:${g.color};" onclick="playGame('${g.title}', '${g.file}')">
+          <span class="game-tag">${g.tag || 'HTML GAME'}</span>
+          <div>
+            <div class="game-title">${g.title}</div>
+            <div class="game-sub">${g.subtitle}</div>
+          </div>
+          <span class="game-icon">${g.icon || '🎮'}</span>
+        </div>
+      `).join('');
+    }
+
+    // 5. Log Which Game User Played & Open HTML File
+    function playGame(gameTitle, fileName) {
+      const logs = JSON.parse(localStorage.getItem('betx_play_logs')) || [];
+      logs.unshift({
+        user: currentUser,
+        game: gameTitle,
+        file: fileName,
+        time: new Date().toLocaleString()
+      });
+      localStorage.setItem('betx_play_logs', JSON.stringify(logs));
+      renderPlayLogs();
+
+      fetch(fileName, { method: 'HEAD' })
+        .then(res => {
+          if (res.ok) {
+            window.location.href = fileName;
+          } else {
+            showToast(`Logged "${gameTitle}"! Upload ${fileName} to GitHub to launch.`);
+          }
+        })
+        .catch(() => {
+          showToast(`Logged "${gameTitle}"! Upload ${fileName} to GitHub to launch.`);
+        });
+    }
+
+    // 6. Balance & Deposit / Withdrawal Requests
     let balance = parseFloat(localStorage.getItem('in999_balance'));
     if (isNaN(balance)) {
       balance = 1000.00;
       localStorage.setItem('in999_balance', balance.toFixed(2));
     }
-    updateBalanceUI();
+    document.getElementById('balanceDisplay').textContent = '₹' + balance.toFixed(2);
 
-    function updateBalanceUI() {
-      const formatted = '₹' + balance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      document.getElementById('balanceDisplay').textContent = formatted;
-      document.getElementById('walletTabBalance').textContent = formatted;
+    function openWalletModal(type) {
+      document.getElementById('reqType').value = type;
+      switchNav('wallet');
     }
 
-    function refreshBalance() {
-      updateBalanceUI();
-      showToast('Balance refreshed');
-    }
+    function submitRequest() {
+      const type = document.getElementById('reqType').value;
+      const amount = parseFloat(document.getElementById('reqAmount').value);
+      const note = document.getElementById('reqNote').value.trim();
 
-    function addDemoFunds() {
-      balance += 500;
-      localStorage.setItem('in999_balance', balance.toFixed(2));
-      updateBalanceUI();
-      showToast('+₹500.00 virtual coins added!');
-    }
-
-    function claimDaily() {
-      if (localStorage.getItem('in999_daily_claimed')) {
-        showToast('Daily bonus already claimed today!');
+      if (!amount || amount <= 0) {
+        showToast('Enter a valid amount');
         return;
       }
-      balance += 200;
-      localStorage.setItem('in999_balance', balance.toFixed(2));
-      localStorage.setItem('in999_daily_claimed', 'true');
-      updateBalanceUI();
-      showToast('+₹200.00 daily bonus added!');
-    }
+      if (type === 'Withdraw' && amount > balance) {
+        showToast('Insufficient balance');
+        return;
+      }
 
-    function filterCategory(category, el) {
-      document.querySelectorAll('.cat-item').forEach(c => c.classList.remove('active'));
-      el.classList.add('active');
-
-      document.querySelectorAll('.game-card').forEach(card => {
-        if (category === 'all' || card.dataset.cat === category) {
-          card.style.display = 'flex';
-        } else {
-          card.style.display = 'none';
-        }
+      const requests = JSON.parse(localStorage.getItem('betx_requests')) || [];
+      requests.unshift({
+        id: 'TX' + Date.now().toString().slice(-6),
+        user: currentUser,
+        type: type,
+        amount: amount,
+        note: note || 'No reference',
+        status: 'Pending',
+        time: new Date().toLocaleString()
       });
+      localStorage.setItem('betx_requests', JSON.stringify(requests));
+
+      document.getElementById('reqAmount').value = '';
+      document.getElementById('reqNote').value = '';
+      renderUserRequests();
+      showToast(`${type} request of ₹${amount} sent to Admin!`);
     }
 
-    function openGame(file, gameName) {
-      // Check if game page exists before redirecting, or show ready prompt
-      fetch(file, { method: 'HEAD' })
-        .then(res => {
-          if (res.ok) {
-            window.location.href = file;
-          } else {
-            showToast(gameName + ' page (' + file + ') is next to create!');
-          }
-        })
-        .catch(() => {
-          showToast(gameName + ' page (' + file + ') is next to create!');
-        });
+    function renderUserRequests() {
+      const requests = (JSON.parse(localStorage.getItem('betx_requests')) || []).filter(r => r.user === currentUser);
+      const container = document.getElementById('userTxList');
+      if (!requests.length) {
+        container.innerHTML = '<p style="font-size:12px; color:var(--text-muted);">No deposit or withdrawal requests yet.</p>';
+        return;
+      }
+      container.innerHTML = requests.map(r => `
+        <div class="tx-row">
+          <div>
+            <strong>${r.type} • ₹${r.amount}</strong><br>
+            <span style="font-size:11px; color:var(--text-muted);">${r.note} • ${r.time}</span>
+          </div>
+          <span class="badge badge-${r.status.toLowerCase()}">${r.status}</span>
+        </div>
+      `).join('');
     }
 
-    function switchNav(tabName) {
+    function renderPlayLogs() {
+      const logs = (JSON.parse(localStorage.getItem('betx_play_logs')) || []).filter(l => l.user === currentUser);
+      const container = document.getElementById('userPlayList');
+      if (!logs.length) {
+        container.innerHTML = '<p style="font-size:12px; color:var(--text-muted);">No games played yet.</p>';
+        return;
+      }
+      container.innerHTML = logs.map(l => `
+        <div class="tx-row">
+          <div>
+            <strong>${l.game}</strong> <span style="font-size:11px; color:var(--text-muted);">(${l.file})</span><br>
+            <span style="font-size:11px; color:var(--text-muted);">${l.time}</span>
+          </div>
+          <span style="font-size:11px; font-weight:700; color:#D97706;">Played</span>
+        </div>
+      `).join('');
+    }
+
+    function switchNav(tab) {
       document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-
-      document.getElementById('view-' + tabName).classList.add('active');
-      document.getElementById('nav-' + tabName).classList.add('active');
+      document.getElementById('view-' + tab).classList.add('active');
+      document.getElementById('nav-' + tab).classList.add('active');
+      if (tab === 'wallet') renderUserRequests();
+      if (tab === 'history') renderPlayLogs();
     }
 
     function logoutUser() {
@@ -841,21 +660,17 @@
       window.location.href = 'login.html';
     }
 
-    function hashCode(str) {
-      let hash = 0;
-      for (let i = 0; i < str.length; i++) {
-        hash = ((hash << 5) - hash) + str.charCodeAt(i);
-        hash |= 0;
-      }
-      return hash;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2400);
     }
 
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      toast.textContent = msg;
-      toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 2200);
-    }
+    renderBanners();
+    renderGames();
+    renderUserRequests();
+    renderPlayLogs();
   </script>
 </body>
 </html>
