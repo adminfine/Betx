@@ -6,22 +6,205 @@
 <title>BetX Arcade</title>
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, sans-serif; background: #090d16; color: #f8fafc; }
-  .top { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: #111827; border-bottom: 1px solid #1e293b; }
-  .brand { font-weight: 700; font-size: 1.15rem; color: #38bdf8; }
-  .nav { display: flex; align-items: center; gap: 10px; }
-  .coins { background: #1e293b; color: #facc15; padding: 5px 11px; border-radius: 999px; font-weight: 700; font-size: 0.9rem; }
-  .link-btn { background: none; border: none; color: #38bdf8; font-size: 0.9rem; cursor: pointer; padding: 4px; width: auto; margin: 0; }
-  .wrap { max-width: 720px; margin: 18px auto; padding: 0 14px; }
-  .box { background: #111827; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
-  .notice { background: #172554; border-left: 4px solid #38bdf8; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-size: 0.95rem; }
-  input, button { width: 100%; padding: 10px 12px; margin-top: 8px; border-radius: 8px; border: 1px solid #334155; font-size: 1rem; }
-  input { background: #090d16; color: #fff; }
-  button { background: #0284c7; color: #fff; border: none; font-weight: 600; cursor: pointer; }
-  button.alt { background: #334155; }
-  .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at top, #0f172a 0%, #060911 100%);
+    color: #f8fafc;
+    min-height: 100vh;
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px;
+    background: rgba(17, 24, 39, 0.9);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid #1e293b;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .brand {
+    font-weight: 800;
+    font-size: 1.2rem;
+    background: linear-gradient(90deg, #38bdf8, #818cf8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .coins {
+    background: #1e293b;
+    color: #facc15;
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.92rem;
+    border: 1px solid rgba(250, 204, 21, 0.25);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+  .coins.pop-win {
+    transform: scale(1.14);
+    box-shadow: 0 0 16px rgba(34, 197, 94, 0.6);
+    color: #4ade80;
+  }
+  .coins.pop-loss {
+    transform: scale(0.94);
+    box-shadow: 0 0 14px rgba(239, 68, 68, 0.5);
+    color: #f87171;
+  }
+  .wrap { max-width: 740px; margin: 20px auto; padding: 0 14px; }
+  .notice {
+    background: #172554;
+    border-left: 4px solid #38bdf8;
+    padding: 12px 14px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    font-weight: 600;
+    animation: slideDown 0.25s ease;
+  }
+  .notice.win { background: rgba(20, 83, 45, 0.65); border-left-color: #22c55e; color: #bbf7d0; }
+  .notice.loss { background: rgba(127, 29, 29, 0.65); border-left-color: #ef4444; color: #fecaca; }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
   @media (min-width: 600px) { .grid { grid-template-columns: 1fr 1fr; } }
-  .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #1e293b; }
+
+  .box {
+    background: #111827;
+    border: 1px solid #1e293b;
+    border-radius: 14px;
+    padding: 18px;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .box:hover {
+    transform: translateY(-2px);
+    border-color: #38bdf8;
+    box-shadow: 0 10px 24px rgba(2, 132, 199, 0.14);
+  }
+  .box.win-glow { animation: winFlash 0.7s ease; }
+  .box.loss-shake { animation: lossShake 0.45s ease; }
+
+  @keyframes winFlash {
+    0% { box-shadow: 0 0 0 rgba(34, 197, 94, 0); border-color: #22c55e; }
+    50% { box-shadow: 0 0 28px rgba(34, 197, 94, 0.55); border-color: #4ade80; }
+    100% { box-shadow: none; border-color: #1e293b; }
+  }
+  @keyframes lossShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); border-color: #ef4444; }
+    50% { transform: translateX(6px); }
+    75% { transform: translateX(-4px); }
+  }
+
+  /* Visual Stage inside each card */
+  .stage {
+    height: 76px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #090d16;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    margin: 10px 0 12px;
+    perspective: 500px;
+  }
+
+  /* Coin Flip Animation */
+  .coin-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #facc15, #ca8a04);
+    color: #090d16;
+    font-weight: 900;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 14px rgba(250, 204, 21, 0.4);
+  }
+  .spinning .coin-icon {
+    animation: flipCoin 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  @keyframes flipCoin {
+    0% { transform: rotateY(0deg) scale(1); }
+    50% { transform: rotateY(900deg) scale(1.25); }
+    100% { transform: rotateY(1800deg) scale(1); }
+  }
+
+  /* Dice Roll Animation */
+  .dice-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #38bdf8, #2563eb);
+    color: #fff;
+    font-weight: 800;
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.4);
+  }
+  .spinning .dice-icon {
+    animation: rollDice 0.8s ease-in-out;
+  }
+  @keyframes rollDice {
+    0% { transform: rotate(0deg) scale(1); }
+    30% { transform: rotate(-180deg) scale(1.2); }
+    70% { transform: rotate(360deg) scale(1.15); }
+    100% { transform: rotate(720deg) scale(1); }
+  }
+
+  /* Wheel / Arcade Pulse Animation */
+  .wheel-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 4px dashed #a855f7;
+    background: radial-gradient(circle, #3b0764, #090d16);
+    color: #e9d5ff;
+    font-weight: 800;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 14px rgba(168, 85, 247, 0.4);
+  }
+  .spinning .wheel-icon {
+    animation: spinWheel 0.85s cubic-bezier(0.15, 0.85, 0.35, 1);
+  }
+  @keyframes spinWheel {
+    0% { transform: rotate(0deg) scale(1); }
+    50% { transform: rotate(540deg) scale(1.2); }
+    100% { transform: rotate(1080deg) scale(1); }
+  }
+
+  input, button {
+    width: 100%;
+    padding: 11px 12px;
+    margin-top: 8px;
+    border-radius: 9px;
+    border: 1px solid #334155;
+    font-size: 1rem;
+  }
+  input { background: #090d16; color: #fff; }
+  button {
+    background: linear-gradient(90deg, #0284c7, #2563eb);
+    color: #fff;
+    border: none;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.2s ease;
+  }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.6; cursor: not-allowed; }
   .hidden { display: none; }
 </style>
 </head>
@@ -29,49 +212,17 @@
 
 <div class="top">
   <div class="brand" id="brandTitle">BetX</div>
-  <div class="nav">
-    <span class="coins" id="coinBadge">1,000 Coins</span>
-    <button class="link-btn" onclick="showTab('games')">Games</button>
-    <button class="link-btn" onclick="showTab('admin')">Admin</button>
-  </div>
+  <span class="coins" id="coinBadge">1,000 Coins</span>
 </div>
 
 <div class="wrap">
   <div id="noticeBox" class="notice hidden"></div>
-
-  <!-- GAMES LOBBY -->
-  <div id="gamesTab">
-    <div class="grid" id="gamesGrid"></div>
-  </div>
-
-  <!-- ADMIN PANEL -->
-  <div id="adminTab" class="hidden">
-    <div class="box">
-      <h3 style="margin-top:0">Site Settings</h3>
-      <input type="text" id="siteNameInput" placeholder="Website Name">
-      <button onclick="saveSiteName()">Save Website Name</button>
-    </div>
-
-    <div class="box">
-      <h3 style="margin-top:0">Adjust Coins</h3>
-      <input type="number" id="coinSetInput" placeholder="New Coin Balance">
-      <button onclick="setCoins()">Update Balance</button>
-      <button class="alt" onclick="resetDemo()">Reset All Data (+1,000 Coins)</button>
-    </div>
-
-    <div class="box">
-      <h3 style="margin-top:0">Add & Manage Games</h3>
-      <input type="text" id="newGameTitle" placeholder="Game Title (e.g. Turbo Crash)">
-      <input type="text" id="newGameCat" value="Arcade" placeholder="Category">
-      <input type="number" id="newGameMin" value="10" placeholder="Min Stake">
-      <input type="number" id="newGameMax" value="500" placeholder="Max Stake">
-      <button onclick="addGame()">Add Game</button>
-      <div id="adminGamesList" style="margin-top:12px"></div>
-    </div>
-  </div>
+  <div class="grid" id="gamesGrid"></div>
 </div>
 
 <script>
+const STORAGE_KEY = 'betx_arcade_v1';
+
 const DEFAULT_STATE = {
   siteName: 'BetX',
   coins: 1000,
@@ -82,114 +233,113 @@ const DEFAULT_STATE = {
   ]
 };
 
-let state = JSON.parse(localStorage.getItem('betx_arcade_v1')) || structuredClone(DEFAULT_STATE);
+let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(DEFAULT_STATE);
+let busy = false;
 
 function saveState() {
-  localStorage.setItem('betx_arcade_v1', JSON.stringify(state));
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   render();
 }
 
-function notify(text) {
+function notify(text, type = '') {
   const el = document.getElementById('noticeBox');
   el.textContent = text;
+  el.className = 'notice ' + type;
   el.classList.remove('hidden');
 }
 
-function showTab(tab) {
-  document.getElementById('gamesTab').classList.toggle('hidden', tab !== 'games');
-  document.getElementById('adminTab').classList.toggle('hidden', tab !== 'admin');
+function pulseCoins(win) {
+  const badge = document.getElementById('coinBadge');
+  badge.classList.remove('pop-win', 'pop-loss');
+  void badge.offsetWidth;
+  badge.classList.add(win ? 'pop-win' : 'pop-loss');
+  setTimeout(() => badge.classList.remove('pop-win', 'pop-loss'), 600);
+}
+
+function getGameVisual(title, index) {
+  const t = title.toLowerCase();
+  if (t.includes('flip') || t.includes('coin')) {
+    return `<div class="coin-icon" id="vis_${index}">2X</div>`;
+  }
+  if (t.includes('dice')) {
+    return `<div class="dice-icon" id="vis_${index}">50+</div>`;
+  }
+  return `<div class="wheel-icon" id="vis_${index}">SPIN</div>`;
 }
 
 function playGame(id) {
+  if (busy) return;
   const game = state.games.find(g => g.id === id);
   const stake = Number(document.getElementById('stake_' + id).value);
   if (!game || !game.active) return;
+
   if (isNaN(stake) || stake < game.min || stake > game.max) {
     return notify(`Stake must be between ${game.min} and ${game.max} coins.`);
   }
   if (stake > state.coins) {
-    return notify('Not enough coins. Top up in Admin.');
+    return notify('Not enough coins.', 'loss');
   }
-  const win = Math.random() < 0.48;
-  state.coins += win ? stake : -stake;
-  saveState();
-  notify(win ? `WON +${stake} coins on ${game.title}!` : `LOST -${stake} coins on ${game.title}.`);
-}
 
-function saveSiteName() {
-  const val = document.getElementById('siteNameInput').value.trim();
-  if (val) {
-    state.siteName = val;
+  busy = true;
+  const card = document.getElementById('card_' + id);
+  const btn = document.getElementById('btn_' + id);
+  const vis = document.getElementById('vis_' + id);
+
+  card.classList.add('spinning');
+  btn.disabled = true;
+  btn.textContent = 'Playing...';
+
+  // Live number shuffle during animation
+  const ticker = setInterval(() => {
+    if (vis) vis.textContent = Math.floor(Math.random() * 99) + 1;
+  }, 80);
+
+  setTimeout(() => {
+    clearInterval(ticker);
+    const win = Math.random() < 0.48;
+    const roll = win ? Math.floor(Math.random() * 49) + 51 : Math.floor(Math.random() * 50) + 1;
+
+    state.coins += win ? stake : -stake;
     saveState();
-    notify('Website name updated.');
-  }
-}
 
-function setCoins() {
-  const val = Number(document.getElementById('coinSetInput').value);
-  if (!isNaN(val) && val >= 0) {
-    state.coins = Math.floor(val);
-    saveState();
-    notify(`Balance set to ${state.coins} coins.`);
-  }
-}
+    const updatedCard = document.getElementById('card_' + id);
+    const updatedVis = document.getElementById('vis_' + id);
+    if (updatedVis) updatedVis.textContent = win ? 'WIN' : roll;
+    if (updatedCard) updatedCard.classList.add(win ? 'win-glow' : 'loss-shake');
 
-function addGame() {
-  const title = document.getElementById('newGameTitle').value.trim();
-  if (!title) return;
-  state.games.push({
-    id: Date.now(),
-    title,
-    category: document.getElementById('newGameCat').value.trim() || 'Arcade',
-    min: Number(document.getElementById('newGameMin').value) || 10,
-    max: Number(document.getElementById('newGameMax').value) || 500,
-    active: true
-  });
-  document.getElementById('newGameTitle').value = '';
-  saveState();
-  notify('Game added.');
-}
-
-function toggleGame(id) {
-  const g = state.games.find(x => x.id === id);
-  if (g) {
-    g.active = !g.active;
-    saveState();
-  }
-}
-
-function resetDemo() {
-  state = structuredClone(DEFAULT_STATE);
-  saveState();
-  notify('Reset complete.');
+    pulseCoins(win);
+    notify(
+      win ? `WON +${stake} coins on ${game.title}!` : `LOST -${stake} coins on ${game.title}.`,
+      win ? 'win' : 'loss'
+    );
+    busy = false;
+  }, 800);
 }
 
 function render() {
   document.title = state.siteName;
   document.getElementById('brandTitle').textContent = state.siteName;
   document.getElementById('coinBadge').textContent = `${state.coins.toLocaleString()} Coins`;
-  document.getElementById('siteNameInput').value = state.siteName;
-  document.getElementById('coinSetInput').value = state.coins;
 
   const grid = document.getElementById('gamesGrid');
   grid.innerHTML = state.games.filter(g => g.active).map(g => `
-    <div class="box">
-      <div style="color:#38bdf8;font-size:.8rem">${g.category}</div>
-      <h4 style="margin:6px 0">${g.title}</h4>
-      <div style="color:#94a3b8;font-size:.85rem">Min: ${g.min} | Max: ${g.max}</div>
+    <div class="box" id="card_${g.id}">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="color:#38bdf8;font-size:.8rem;font-weight:600">${g.category}</span>
+        <span style="color:#94a3b8;font-size:.8rem">Min ${g.min} · Max ${g.max}</span>
+      </div>
+      <h4 style="margin:6px 0 0">${g.title}</h4>
+      <div class="stage">${getGameVisual(g.title, g.id)}</div>
       <input type="number" id="stake_${g.id}" value="${g.min}" min="${g.min}" max="${g.max}">
-      <button onclick="playGame(${g.id})">Play</button>
-    </div>
-  `).join('');
-
-  const adminList = document.getElementById('adminGamesList');
-  adminList.innerHTML = state.games.map(g => `
-    <div class="row">
-      <span>${g.title} (${g.active ? 'ON' : 'OFF'})</span>
-      <button style="width:auto;margin:0;padding:6px 12px" onclick="toggleGame(${g.id})">Switch</button>
+      <button id="btn_${g.id}" onclick="playGame(${g.id})">Play Round</button>
     </div>
   `).join('');
 }
+
+window.addEventListener('storage', () => {
+  state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || state;
+  render();
+});
 
 render();
 </script>
