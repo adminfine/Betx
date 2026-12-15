@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Spribe Games - INR</title>
+  <style>
+    :root {
+      --bg-black: #0E0E10;
+      --bg-panel: #18181B;
+      --bg-card: #222226;
+      --accent-red: #E11D48;
+      --accent-green: #28A745;
+      --accent-gold: #F59E0B;
+      --text-white: #F4F4F5;
+      --text-muted: #9CA3AF;
+      --border-dark: #2C2C32;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+    }
+
+    body {
+      background-color: #070708;
+      color: var(--text-white);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .game-shell {
+      width: 100%;
+      max-width: 430px;
+      background-color: var(--bg-black);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 25px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Top Bar (Exact Spribe Style) */
+    .topbar {
+      background-color: #141417;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-dark);
+    }
+
+    .logo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .back-link {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--bg-card);
+      padding: 4px 9px;
+      border-radius: 12px;
+    }
+
+    .spribe-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 900;
+      font-size: 22px;
+      color: var(--accent-red);
+      letter-spacing: -0.4px;
+    }
+
+    .inr-val {
+      color: #22C55E;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    /* All Spribe Games Switcher Strip */
+    .game-strip {
+      display: flex;
+      gap: 6px;
+      padding: 8px 12px;
+      background: #121215;
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-bottom: 1px solid var(--border-dark);
+    }
+
+    .game-strip::-webkit-scrollbar { display: none; }
+
+    .g-pill {
+      padding: 5px 12px;
+      border-radius: 14px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid #2E2E36;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .g-pill.active {
+      background: var(--accent-red);
+      color: #fff;
+      border-color: var(--accent-red);
+    }
+
+    /* Stage Container */
+    .stage-box {
+      position: relative;
+      min-height: 245px;
+      margin: 10px 12px;
+      border-radius: 14px;
+      background: radial-gradient(circle at 20% 80%, #3B0A16 0%, #16161A 55%, #0D0D10 100%);
+      border: 1px solid #2A2A32;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .stage-badge {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #FBBF24;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 10px;
+    }
+
+    .stage-mult {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #22C55E;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Aviator View */
+    .av-mult { font-size: 44px; font-weight: 900; z-index: 3; }
+    .av-mult.crashed { color: #EF4444; }
+    .av-plane { position: absolute; left: 14%; bottom: 18%; font-size: 32px; transition: transform 0.08s linear; }
+
+    /* Mines Grid */
+    .mines-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      width: 100%;
+      max-width: 260px;
+      margin-top: 16px;
+    }
+
+    .mine-tile {
+      aspect-ratio: 1;
+      background: #222228;
+      border: 1px solid #383842;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .mine-tile.safe { background: #14532D; border-color: #22C55E; }
+    .mine-tile.bomb { background: #7F1D1D; border-color: #EF4444; }
+
+    /* Dice Slider */
+    .dice-wrap { width: 100%; text-align: center; margin-top: 14px; }
+    .dice-big { font-size: 38px; font-weight: 900; margin-bottom: 8px; }
+    .dice-slider { width: 90%; accent-color: var(--accent-green); }
+
+    /* HiLo Card */
+    .hilo-card {
+      width: 96px;
+      height: 132px;
+      background: #F4F4F5;
+      color: #111;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 34px;
+      font-weight: 900;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+      margin-bottom: 10px;
+    }
+
+    .hilo-btns { display: flex; gap: 10px; }
+    .hilo-choice { padding: 7px 16px; border-radius: 10px; border: none; font-weight: 800; cursor: pointer; }
+
+    /* Mini Roulette & Plinko & Goal & Keno */
+    .roul-row { display: flex; gap: 8px; margin-top: 14px; }
+    .roul-btn { padding: 12px 16px; border-radius: 10px; border: 2px solid transparent; color: #fff; font-weight: 800; cursor: pointer; }
+    .roul-btn.selected { border-color: #FBBF24; transform: scale(1.05); }
+
+    .plinko-buckets { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; width: 100%; margin-top: 18px; }
+    .bucket { background: #27272A; padding: 8px 2px; text-align: center; border-radius: 6px; font-size: 11px; font-weight: 800; }
+    .bucket.hit { background: var(--accent-red); color: #fff; }
+
+    .goal-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; max-width: 260px; margin-top: 14px; }
+    .goal-cell { height: 42px; background: #14532D; border: 1px solid #22C55E; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; }
+
+    .keno-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; width: 100%; max-width: 270px; margin-top: 14px; }
+    .keno-num { padding: 7px 0; background: #222228; border-radius: 6px; text-align: center; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .keno-num.picked { background: #2563EB; color: #fff; }
+    .keno-num.matched { background: #22C55E; color: #000; }
+
+    /* Shared Spribe Bet Panel */
+    .bet-panel {
+      background: var(--bg-panel);
+      margin: 0 12px 12px;
+      border-radius: 14px;
+      padding: 12px;
+      border: 1px solid var(--border-dark);
+    }
+
+    .bet-grid {
+      display: grid;
+      grid-template-columns: 115px 1fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .stepper-box {
+      background: var(--bg-black);
+      border: 1px solid var(--border-dark);
+      border-radius: 12px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .step-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid #3F3F46;
+      background: var(--bg-card);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .bet-input {
+      width: 52px;
+      background: transparent;
+      border: none;
+      color: #fff;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 800;
+      outline: none;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .quick-btn {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid #2E2E36;
+      border-radius: 10px;
+      padding: 5px 0;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .action-btn {
+      width: 100%;
+      min-height: 92px;
+      border-radius: 14px;
+      border: 2px solid #4ADE80;
+      background: linear-gradient(180deg, #2EB84C 0%, #1F8E38 100%);
+      color: #FFFFFF;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .action-btn.cashout {
+      background: linear-gradient(180deg, #F59E0B 0%, #D97706 100%);
+      border-color: #FDE047;
+    }
+
+    .btn-label { font-size: 18px; }
+    .btn-amt { font-size: 14px; opacity: 0.95; }
+
+    /* Live Feed */
+    .feed-panel {
+      background: var(--bg-panel);
+      margin: 0 12px 16px;
+      border-radius: 14px;
+      padding: 10px 12px;
+      border: 1px solid var(--border-dark);
+      flex: 1;
+    }
+
+    .feed-head {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 0.7fr 1fr;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 4px 6px 8px;
+      border-bottom: 1px solid var(--border-dark);
+    }
+
+    .bet-row {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 0.7fr 1fr;
+      align-items: center;
+      background: #141417;
+      margin-top: 6px;
+      padding: 8px;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+
+    .win-tag { color: #22C55E; font-weight: 800; text-align: right; }
+
+    .toast {
+      position: fixed;
+      top: 45%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.9);
+      border: 1px solid #3F3F46;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <!-- Top Header -->
+    <div class="topbar">
+      <div class="logo-wrap">
+        <a href="index.html" class="back-link">← Lobby</a>
+        <span class="spribe-title" id="gameHeaderTitle">Aviator</span>
+      </div>
+      <span class="inr-val" id="balanceText">₹1,000.00 INR</span>
+    </div>
+
+    <!-- All Spribe Games Switcher -->
+    <div class="game-strip" id="gameStrip">
+      <button class="g-pill active" data-g="aviator" onclick="selectGame('aviator', this)">✈️ Aviator</button>
+      <button class="g-pill" data-g="mines" onclick="selectGame('mines', this)">💣 Mines</button>
+      <button class="g-pill" data-g="plinko" onclick="selectGame('plinko', this)">⚪ Plinko</button>
+      <button class="g-pill" data-g="dice" onclick="selectGame('dice', this)">🎲 Dice</button>
+      <button class="g-pill" data-g="hilo" onclick="selectGame('hilo', this)">🃏 HiLo</button>
+      <button class="g-pill" data-g="roulette" onclick="selectGame('roulette', this)">🎡 Mini Roulette</button>
+      <button class="g-pill" data-g="goal" onclick="selectGame('goal', this)">⚽ Goal</button>
+      <button class="g-pill" data-g="keno" onclick="selectGame('keno', this)">🔢 Keno</button>
+    </div>
+
+    <!-- Shared Stage -->
+    <div class="stage-box">
+      <span class="stage-badge">SPRIBE TURBO • INR</span>
+      <span class="stage-mult" id="stageMult">1.00x</span>
+
+      <!-- 1. AVIATOR -->
+      <div id="view-aviator" style="text-align:center; width:100%;">
+        <div class="av-plane" id="avPlane">✈️</div>
+        <div class="av-mult" id="avMult">1.00x</div>
+        <div style="font-size:12px; color:#9CA3AF; margin-top:4px;" id="avStatus">Ready for takeoff</div>
+      </div>
+
+      <!-- 2. MINES -->
+      <div id="view-mines" class="hidden" style="width:100%; display:flex; flex-direction:column; align-items:center;">
+        <div style="font-size:12px; color:#D1D5DB; margin-top:10px;" id="minesStatus">Press Bet to start (3 Bombs)</div>
+        <div class="mines-grid" id="minesGrid"></div>
+      </div>
+
+      <!-- 3. PLINKO -->
+      <div id="view-plinko" class="hidden" style="width:100%; text-align:center;">
+        <div style="font-size:32px; margin-top:12px;" id="plinkoBall">⚪</div>
+        <div style="font-size:12px; color:#9CA3AF;" id="plinkoStatus">Drop ball into multiplier slots</div>
+        <div class="plinko-buckets" id="plinkoBuckets"></div>
+      </div>
+
+      <!-- 4. DICE -->
+      <div id="view-dice" class="hidden dice-wrap">
+        <div class="dice-big" id="diceResult">50.00</div>
+        <div style="font-size:12px; color:#9CA3AF; margin-bottom:8px;">Roll Under <strong id="diceTarget">50</strong> • Win <strong id="diceWinMult">1.96x</strong></div>
+        <input type="range" min="10" max="90" value="50" class="dice-slider" id="diceSlider" oninput="updateDiceCalc()" />
+      </div>
+
+      <!-- 5. HILO -->
+      <div id="view-hilo" class="hidden" style="display:flex; flex-direction:column; align-items:center; margin-top:12px;">
+        <div class="hilo-card" id="hiloCard">7♠</div>
+        <div class="hilo-btns">
+          <button class="hilo-choice" style="background:#22C55E; color:#000;" onclick="playHilo('high')">▲ Higher</button>
+          <button class="hilo-choice" style="background:#EF4444; color:#fff;" onclick="playHilo('low')">▼ Lower</button>
+        </div>
+      </div>
+
+      <!-- 6. MINI ROULETTE -->
+      <div id="view-roulette" class="hidden" style="text-align:center; margin-top:12px;">
+        <div style="font-size:34px; font-weight:900;" id="roulResult">🎡</div>
+        <div class="roul-row">
+          <button class="roul-btn selected" style="background:#DC2626;" onclick="pickRoul('red', this)">Red (2x)</button>
+          <button class="roul-btn" style="background:#16A34A;" onclick="pickRoul('green', this)">0 Green (12x)</button>
+          <button class="roul-btn" style="background:#27272A;" onclick="pickRoul('black', this)">Black (2x)</button>
+        </div>
+      </div>
+
+      <!-- 7. GOAL -->
+      <div id="view-goal" class="hidden" style="width:100%; display:flex; flex-direction:column; align-items:center;">
+        <div style="font-size:12px; color:#D1D5DB; margin-top:10px;" id="goalStatus">Press Bet, then pick safe turf tiles</div>
+        <div class="goal-grid" id="goalGrid"></div>
+      </div>
+
+      <!-- 8. KENO -->
+      <div id="view-keno" class="hidden" style="width:100%; display:flex; flex-direction:column; align-items:center;">
+        <div style="font-size:11px; color:#D1D5DB; margin-top:10px;">Pick up to 5 numbers & press Bet</div>
+        <div class="keno-grid" id="kenoGrid"></div>
+      </div>
+    </div>
+
+    <!-- Shared Spribe Bet Panel -->
+    <div class="bet-panel">
+      <div class="bet-grid">
+        <div>
+          <div class="stepper-box">
+            <button class="step-btn" onclick="stepBet(-10)">−</button>
+            <input type="number" class="bet-input" id="betAmount" value="10" min="1" oninput="syncBtn()" />
+            <button class="step-btn" onclick="stepBet(10)">+</button>
+          </div>
+          <div class="quick-grid">
+            <button class="quick-btn" onclick="setBet(10)">₹10</button>
+            <button class="quick-btn" onclick="setBet(50)">₹50</button>
+            <button class="quick-btn" onclick="setBet(100)">₹100</button>
+            <button class="quick-btn" onclick="setBet(500)">₹500</button>
+          </div>
+        </div>
+
+        <button class="action-btn" id="mainBtn" onclick="triggerGameAction()">
+          <span class="btn-label" id="btnLabel">Bet</span>
+          <span class="btn-amt" id="btnAmt">₹10.00 INR</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Shared Live Bets Table -->
+    <div class="feed-panel">
+      <div class="feed-head">
+        <span>Player</span>
+        <span>Bet INR</span>
+        <span>X</span>
+        <span style="text-align:right;">Win INR</span>
+      </div>
+      <div id="liveFeed"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Balance Sync
+    let balance = parseFloat(localStorage.getItem('in999_balance'));
+    if (isNaN(balance)) {
+      balance = 1000.00;
+      localStorage.setItem('in999_balance', balance.toFixed(2));
+    }
+
+    function updateBalance() {
+      localStorage.setItem('in999_balance', balance.toFixed(2));
+      document.getElementById('balanceText').textContent =
+        '₹' + balance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' INR';
+    }
+
+    function getBet() {
+      const v = parseFloat(document.getElementById('betAmount').value);
+      return isNaN(v) || v < 1 ? 10 : v;
+    }
+
+    function stepBet(d) {
+      document.getElementById('betAmount').value = Math.max(1, getBet() + d);
+      syncBtn();
+    }
+
+    function setBet(v) {
+      document.getElementById('betAmount').value = v;
+      syncBtn();
+    }
+
+    function syncBtn() {
+      if (!roundActive) {
+        document.getElementById('mainBtn').classList.remove('cashout');
+        document.getElementById('btnLabel').textContent = 'Bet';
+        document.getElementById('btnAmt').textContent = `₹${getBet().toFixed(2)} INR`;
+      }
+    }
+
+    // Recent Feed
+    const recentBets = [
+      { player: 'd***3', bet: 100, mult: '2.40x', win: 240 },
+      { player: 'd***4', bet: 200, mult: '1.85x', win: 370 },
+      { player: 'd***1', bet: 50, mult: '5.10x', win: 255 }
+    ];
+
+    function pushWin(bet, mult, win) {
+      recentBets.unshift({ player: 'You', bet, mult: mult.toFixed(2) + 'x', win });
+      renderFeed();
+    }
+
+    function renderFeed() {
+      document.getElementById('liveFeed').innerHTML = recentBets.slice(0, 6).map(r => `
+        <div class="bet-row">
+          <span>${r.player}</span>
+          <span>₹${r.bet.toFixed(2)}</span>
+          <span style="color:#F59E0B; font-weight:700;">${r.mult}</span>
+          <span class="win-tag">+₹${r.win.toFixed(2)}</span>
+        </div>
+      `).join('');
+    }
+
+    // Game Switching
+    const titles = {
+      aviator: 'Aviator',
+      mines: 'Mines',
+      plinko: 'Plinko',
+      dice: 'Dice',
+      hilo: 'HiLo',
+      roulette: 'Mini Roulette',
+      goal: 'Goal',
+      keno: 'Keno'
+    };
+
+    let currentGame = 'aviator';
+    let roundActive = false;
+    let activeStake = 0;
+    let currentMult = 1.00;
+    let avTimer = null;
+
+    function selectGame(gameKey, btnEl) {
+      clearInterval(avTimer);
+      roundActive = false;
+      activeStake = 0;
+      currentMult = 1.00;
+      currentGame = gameKey;
+
+      document.getElementById('gameHeaderTitle').textContent = titles[gameKey];
+      document.getElementById('stageMult').textContent = '1.00x';
+      document.querySelectorAll('.g-pill').forEach(p => p.classList.toggle('active', p.dataset.g === gameKey));
+      Object.keys(titles).forEach(k => {
+        document.getElementById('view-' + k).classList.toggle('hidden', k !== gameKey);
+      });
+      syncBtn();
+    }
+
+    // Unified Action Button Handler
+    function triggerGameAction() {
+      const stake = getBet();
+
+      // Cashout handling for Aviator / Mines / Goal
+      if (roundActive) {
+        const win = +(activeStake * currentMult).toFixed(2);
+        balance += win;
+        updateBalance();
+        pushWin(activeStake, currentMult, win);
+        showToast(`Cashed out +₹${win.toFixed(2)} INR (${currentMult.toFixed(2)}x)`);
+        clearInterval(avTimer);
+        roundActive = false;
+        syncBtn();
+        return;
+      }
+
+      if (stake > balance) return showToast('Insufficient INR balance');
+      balance -= stake;
+      updateBalance();
+      activeStake = stake;
+
+      if (currentGame === 'aviator') startAviator();
+      else if (currentGame === 'mines') startMines();
+      else if (currentGame === 'plinko') playPlinko();
+      else if (currentGame === 'dice') playDice();
+      else if (currentGame === 'hilo') startHilo();
+      else if (currentGame === 'roulette') playRoulette();
+      else if (currentGame === 'goal') startGoal();
+      else if (currentGame === 'keno') playKeno();
+    }
+
+    function setCashoutMode(mult) {
+      currentMult = mult;
+      document.getElementById('stageMult').textContent = mult.toFixed(2) + 'x';
+      const btn = document.getElementById('mainBtn');
+      btn.classList.add('cashout');
+      document.getElementById('btnLabel').textContent = 'Cash Out';
+      document.getElementById('btnAmt').textContent = `₹${(activeStake * mult).toFixed(2)} INR`;
+    }
+
+    // 1. AVIATOR
+    function startAviator() {
+      roundActive = true;
+      let mult = 1.00;
+      const crash = +(1.15 + Math.random() * 6.5).toFixed(2);
+      const multEl = document.getElementById('avMult');
+      const planeEl = document.getElementById('avPlane');
+      multEl.classList.remove('crashed');
+      document.getElementById('avStatus').textContent = 'Flying...';
+
+      avTimer = setInterval(() => {
+        mult = +(mult + 0.04 + mult * 0.01).toFixed(2);
+        multEl.textContent = mult.toFixed(2) + 'x';
+        const p = Math.min(1, (mult - 1) / 5);
+        planeEl.style.transform = `translate(${p * 150}px, ${-p * 75}px) rotate(-14deg)`;
+        setCashoutMode(mult);
+
+        if (mult >= crash) {
+          clearInterval(avTimer);
+          roundActive = false;
+          multEl.textContent = `Flew away ${crash.toFixed(2)}x`;
+          multEl.classList.add('crashed');
+          document.getElementById('avStatus').textContent = 'Round ended';
+          planeEl.style.transform = 'translate(0,0)';
+          syncBtn();
+        }
+      }, 95);
+    }
+
+    // 2. MINES
+    let bombSet = new Set();
+    let safeHits = 0;
+    function initMinesUI() {
+      const grid = document.getElementById('minesGrid');
+      grid.innerHTML = Array.from({ length: 25 }, (_, i) =>
+        `<div class="mine-tile" onclick="tapMine(${i}, this)">?</div>`
+      ).join('');
+    }
+    function startMines() {
+      roundActive = true;
+      safeHits = 0;
+      bombSet.clear();
+      while (bombSet.size < 3) bombSet.add(Math.floor(Math.random() * 25));
+      initMinesUI();
+      document.getElementById('minesStatus').textContent = 'Tap tiles for diamonds 💎';
+      setCashoutMode(1.00);
+    }
+    function tapMine(idx, el) {
+      if (!roundActive || el.classList.contains('safe')) return;
+      if (bombSet.has(idx)) {
+        el.classList.add('bomb');
+        el.textContent = '💣';
+        roundActive = false;
+        document.getElementById('minesStatus').textContent = 'Boom! Hit a bomb.';
+        syncBtn();
+      } else {
+        el.classList.add('safe');
+        el.textContent = '💎';
+        safeHits++;
+        const nextMult = +(1 + safeHits * 0.28).toFixed(2);
+        setCashoutMode(nextMult);
+      }
+    }
+
+    // 3. PLINKO
+    const plinkoMults = [5.5, 2.1, 1.1, 0.5, 1.1, 2.1, 5.5];
+    function initPlinko() {
+      document.getElementById('plinkoBuckets').innerHTML = plinkoMults.map((m, i) =>
+        `<div class="bucket" id="bk-${i}">${m}x</div>`
+      ).join('');
+    }
+    function playPlinko() {
+      document.querySelectorAll('.bucket').forEach(b => b.classList.remove('hit'));
+      const slot = Math.floor(Math.random() * plinkoMults.length);
+      const mult = plinkoMults[slot];
+      document.getElementById('bk-' + slot).classList.add('hit');
+      document.getElementById('stageMult').textContent = mult + 'x';
+      const win = +(activeStake * mult).toFixed(2);
+      balance += win;
+      updateBalance();
+      pushWin(activeStake, mult, win);
+      document.getElementById('plinkoStatus').textContent = `Landed in ${mult}x (+₹${win.toFixed(2)} INR)`;
+    }
+
+    // 4. DICE
+    function updateDiceCalc() {
+      const target = parseInt(document.getElementById('diceSlider').value);
+      document.getElementById('diceTarget').textContent = target;
+      const mult = +(98 / target).toFixed(2);
+      document.getElementById('diceWinMult').textContent = mult + 'x';
+    }
+    function playDice() {
+      const target = parseInt(document.getElementById('diceSlider').value);
+      const roll = +(Math.random() * 100).toFixed(2);
+      const el = document.getElementById('diceResult');
+      el.textContent = roll.toFixed(2);
+      if (roll < target) {
+        const mult = +(98 / target).toFixed(2);
+        const win = +(activeStake * mult).toFixed(2);
+        balance += win;
+        updateBalance();
+        pushWin(activeStake, mult, win);
+        el.style.color = '#22C55E';
+        showToast(`Rolled ${roll} — Won +₹${win.toFixed(2)} INR!`);
+      } else {
+        el.style.color = '#EF4444';
+        showToast(`Rolled ${roll} — Missed!`);
+      }
+    }
+
+    // 5. HILO
+    let currentCardVal = 7;
+    const suits = ['♠', '♥', '♦', '♣'];
+    function startHilo() {
+      currentCardVal = Math.floor(Math.random() * 11) + 2;
+      document.getElementById('hiloCard').textContent = currentCardVal + suits[Math.floor(Math.random() * 4)];
+      showToast('Pick Higher or Lower!');
+    }
+    function playHilo(dir) {
+      if (!activeStake) return showToast('Press Bet first');
+      const nextVal = Math.floor(Math.random() * 13) + 1;
+      document.getElementById('hiloCard').textContent = nextVal + suits[Math.floor(Math.random() * 4)];
+      const won = (dir === 'high' && nextVal >= currentCardVal) || (dir === 'low' && nextVal <= currentCardVal);
+      if (won) {
+        const win = +(activeStake * 1.90).toFixed(2);
+        balance += win;
+        updateBalance();
+        pushWin(activeStake, 1.90, win);
+        showToast(`Won +₹${win.toFixed(2)} INR!`);
+      } else {
+        showToast('Wrong call!');
+      }
+      activeStake = 0;
+    }
+
+    // 6. MINI ROULETTE
+    let roulChoice = 'red';
+    function pickRoul(c, el) {
+      roulChoice = c;
+      document.querySelectorAll('.roul-btn').forEach(b => b.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+    function playRoulette() {
+      const num = Math.floor(Math.random() * 13);
+      const color = num === 0 ? 'green' : num % 2 === 0 ? 'black' : 'red';
+      document.getElementById('roulResult').textContent = `${num} (${color.toUpperCase()})`;
+      if (color === roulChoice) {
+        const mult = color === 'green' ? 12 : 2;
+        const win = +(activeStake * mult).toFixed(2);
+        balance += win;
+        updateBalance();
+        pushWin(activeStake, mult, win);
+        showToast(`Hit ${num} ${color}! +₹${win.toFixed(2)} INR`);
+      } else {
+        showToast(`Landed ${num} ${color}`);
+      }
+    }
+
+    // 7. GOAL
+    let goalStep = 0;
+    function initGoalUI() {
+      document.getElementById('goalGrid').innerHTML = Array.from({ length: 12 }, (_, i) =>
+        `<div class="goal-cell" onclick="kickGoal(${i}, this)">🌱</div>`
+      ).join('');
+    }
+    function startGoal() {
+      roundActive = true;
+      goalStep = 0;
+      initGoalUI();
+      document.getElementById('goalStatus').textContent = 'Tap grass tiles to advance';
+      setCashoutMode(1.00);
+    }
+    function kickGoal(idx, el) {
+      if (!roundActive || el.textContent !== '🌱') return;
+      if (Math.random() < 0.25) {
+        el.textContent = '💥';
+        el.style.background = '#7F1D1D';
+        roundActive = false;
+        document.getElementById('goalStatus').textContent = 'Blocked! Round over.';
+        syncBtn();
+      } else {
+        el.textContent = '⚽';
+        goalStep++;
+        setCashoutMode(+(1 + goalStep * 0.35).toFixed(2));
+      }
+    }
+
+    // 8. KENO
+    const kenoPicks = new Set();
+    function initKeno() {
+      document.getElementById('kenoGrid').innerHTML = Array.from({ length: 20 }, (_, i) => {
+        const n = i + 1;
+        return `<div class="keno-num" id="kn-${n}" onclick="toggleKeno(${n}, this)">${n}</div>`;
+      }).join('');
+    }
+    function toggleKeno(n, el) {
+      if (kenoPicks.has(n)) {
+        kenoPicks.delete(n);
+        el.classList.remove('picked');
+      } else if (kenoPicks.size < 5) {
+        kenoPicks.add(n);
+        el.classList.add('picked');
+      }
+    }
+    function playKeno() {
+      if (kenoPicks.size === 0) {
+        balance += activeStake;
+        updateBalance();
+        return showToast('Pick 1 to 5 numbers first');
+      }
+      document.querySelectorAll('.keno-num').forEach(el => el.classList.remove('matched'));
+      const draws = new Set();
+      while (draws.size < 5) draws.add(Math.floor(Math.random() * 20) + 1);
+      let hits = 0;
+      draws.forEach(d => {
+        const el = document.getElementById('kn-' + d);
+        if (el) el.classList.add('matched');
+        if (kenoPicks.has(d)) hits++;
+      });
+      if (hits > 0) {
+        const mult = +(hits * 1.8).toFixed(2);
+        const win = +(activeStake * mult).toFixed(2);
+        balance += win;
+        updateBalance();
+        pushWin(activeStake, mult, win);
+        showToast(`Matched ${hits} numbers! +₹${win.toFixed(2)} INR`);
+      } else {
+        showToast('0 matches — try again!');
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    // Check URL ?game= parameter if launched directly from lobby card
+    const urlGame = new URLSearchParams(window.location.search).get('game');
+    updateBalance();
+    renderFeed();
+    initMinesUI();
+    initPlinko();
+    updateDiceCalc();
+    initGoalUI();
+    initKeno();
+    if (urlGame && titles[urlGame]) {
+      selectGame(urlGame);
+    }
+  </script>
+</body>
+</html>
