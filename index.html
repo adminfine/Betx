@@ -1,347 +1,865 @@
+```html
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BetX Arcade</title>
-<style>
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: system-ui, -apple-system, sans-serif;
-    background: radial-gradient(circle at top, #0f172a 0%, #060911 100%);
-    color: #f8fafc;
-    min-height: 100vh;
-  }
-  .top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 14px 16px;
-    background: rgba(17, 24, 39, 0.9);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid #1e293b;
-    position: sticky;
-    top: 0;
-    z-index: 10;
-  }
-  .brand {
-    font-weight: 800;
-    font-size: 1.2rem;
-    background: linear-gradient(90deg, #38bdf8, #818cf8);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-  .coins {
-    background: #1e293b;
-    color: #facc15;
-    padding: 6px 13px;
-    border-radius: 999px;
-    font-weight: 700;
-    font-size: 0.92rem;
-    border: 1px solid rgba(250, 204, 21, 0.25);
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
-  }
-  .coins.pop-win {
-    transform: scale(1.14);
-    box-shadow: 0 0 16px rgba(34, 197, 94, 0.6);
-    color: #4ade80;
-  }
-  .coins.pop-loss {
-    transform: scale(0.94);
-    box-shadow: 0 0 14px rgba(239, 68, 68, 0.5);
-    color: #f87171;
-  }
-  .wrap { max-width: 740px; margin: 20px auto; padding: 0 14px; }
-  .notice {
-    background: #172554;
-    border-left: 4px solid #38bdf8;
-    padding: 12px 14px;
-    border-radius: 10px;
-    margin-bottom: 16px;
-    font-weight: 600;
-    animation: slideDown 0.25s ease;
-  }
-  .notice.win { background: rgba(20, 83, 45, 0.65); border-left-color: #22c55e; color: #bbf7d0; }
-  .notice.loss { background: rgba(127, 29, 29, 0.65); border-left-color: #ef4444; color: #fecaca; }
-
-  @keyframes slideDown {
-    from { opacity: 0; transform: translateY(-8px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
-  @media (min-width: 600px) { .grid { grid-template-columns: 1fr 1fr; } }
-
-  .box {
-    background: #111827;
-    border: 1px solid #1e293b;
-    border-radius: 14px;
-    padding: 18px;
-    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-    position: relative;
-    overflow: hidden;
-  }
-  .box:hover {
-    transform: translateY(-2px);
-    border-color: #38bdf8;
-    box-shadow: 0 10px 24px rgba(2, 132, 199, 0.14);
-  }
-  .box.win-glow { animation: winFlash 0.7s ease; }
-  .box.loss-shake { animation: lossShake 0.45s ease; }
-
-  @keyframes winFlash {
-    0% { box-shadow: 0 0 0 rgba(34, 197, 94, 0); border-color: #22c55e; }
-    50% { box-shadow: 0 0 28px rgba(34, 197, 94, 0.55); border-color: #4ade80; }
-    100% { box-shadow: none; border-color: #1e293b; }
-  }
-  @keyframes lossShake {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-6px); border-color: #ef4444; }
-    50% { transform: translateX(6px); }
-    75% { transform: translateX(-4px); }
-  }
-
-  /* Visual Stage inside each card */
-  .stage {
-    height: 76px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #090d16;
-    border: 1px solid #1e293b;
-    border-radius: 10px;
-    margin: 10px 0 12px;
-    perspective: 500px;
-  }
-
-  /* Coin Flip Animation */
-  .coin-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #facc15, #ca8a04);
-    color: #090d16;
-    font-weight: 900;
-    font-size: 1.1rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 0 14px rgba(250, 204, 21, 0.4);
-  }
-  .spinning .coin-icon {
-    animation: flipCoin 0.8s cubic-bezier(0.25, 1, 0.5, 1);
-  }
-  @keyframes flipCoin {
-    0% { transform: rotateY(0deg) scale(1); }
-    50% { transform: rotateY(900deg) scale(1.25); }
-    100% { transform: rotateY(1800deg) scale(1); }
-  }
-
-  /* Dice Roll Animation */
-  .dice-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #38bdf8, #2563eb);
-    color: #fff;
-    font-weight: 800;
-    font-size: 1.2rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 0 14px rgba(56, 189, 248, 0.4);
-  }
-  .spinning .dice-icon {
-    animation: rollDice 0.8s ease-in-out;
-  }
-  @keyframes rollDice {
-    0% { transform: rotate(0deg) scale(1); }
-    30% { transform: rotate(-180deg) scale(1.2); }
-    70% { transform: rotate(360deg) scale(1.15); }
-    100% { transform: rotate(720deg) scale(1); }
-  }
-
-  /* Wheel / Arcade Pulse Animation */
-  .wheel-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    border: 4px dashed #a855f7;
-    background: radial-gradient(circle, #3b0764, #090d16);
-    color: #e9d5ff;
-    font-weight: 800;
-    font-size: 0.95rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 0 14px rgba(168, 85, 247, 0.4);
-  }
-  .spinning .wheel-icon {
-    animation: spinWheel 0.85s cubic-bezier(0.15, 0.85, 0.35, 1);
-  }
-  @keyframes spinWheel {
-    0% { transform: rotate(0deg) scale(1); }
-    50% { transform: rotate(540deg) scale(1.2); }
-    100% { transform: rotate(1080deg) scale(1); }
-  }
-
-  input, button {
-    width: 100%;
-    padding: 11px 12px;
-    margin-top: 8px;
-    border-radius: 9px;
-    border: 1px solid #334155;
-    font-size: 1rem;
-  }
-  input { background: #090d16; color: #fff; }
-  button {
-    background: linear-gradient(90deg, #0284c7, #2563eb);
-    color: #fff;
-    border: none;
-    font-weight: 700;
-    cursor: pointer;
-    transition: transform 0.12s ease, opacity 0.2s ease;
-  }
-  button:active { transform: scale(0.97); }
-  button:disabled { opacity: 0.6; cursor: not-allowed; }
-  .hidden { display: none; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Royal Velvet | VIP Casino & Arcade Access</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Cinzel for Luxury Accents -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Cinzel', 'serif'],
+                    },
+                    colors: {
+                        obsidian: '#06070a',
+                        charcoal: '#0e1015',
+                        gold: {
+                            300: '#fde68a',
+                            400: '#fbbf24',
+                            500: '#d4af37',
+                            600: '#b48a1e',
+                        }
+                    },
+                    animation: {
+                        'blob': 'blob 12s infinite',
+                        'fade-in': 'fadeIn 0.35s ease-out forwards',
+                        'shake': 'shake 0.4s cubic-bezier(.36,.07,.19,.97) both',
+                        'shimmer': 'shimmer 2.5s linear infinite',
+                    },
+                    keyframes: {
+                        blob: {
+                            '0%': { transform: 'translate(0px, 0px) scale(1)' },
+                            '33%': { transform: 'translate(30px, -40px) scale(1.08)' },
+                            '66%': { transform: 'translate(-20px, 25px) scale(0.94)' },
+                            '100%': { transform: 'translate(0px, 0px) scale(1)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-1px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(2px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-4px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(4px, 0, 0)' }
+                        },
+                        shimmer: {
+                            '0%': { backgroundPosition: '-200% 0' },
+                            '100%': { backgroundPosition: '200% 0' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
 </head>
-<body>
+<body class="bg-obsidian text-slate-100 font-sans min-h-screen flex items-center justify-center p-4 sm:p-6 relative overflow-x-hidden selection:bg-amber-500 selection:text-obsidian">
 
-<div class="top">
-  <div class="brand" id="brandTitle">BetX</div>
-  <span class="coins" id="coinBadge">1,000 Coins</span>
-</div>
-
-<div class="wrap">
-  <div id="noticeBox" class="notice hidden"></div>
-  <div class="grid" id="gamesGrid"></div>
-</div>
-
-<script>
-const STORAGE_KEY = 'betx_arcade_v1';
-
-const DEFAULT_STATE = {
-  siteName: 'BetX',
-  coins: 1000,
-  games: [
-    { id: 1, title: 'Volt Flip (2x)', category: 'Quick Play', min: 10, max: 500, active: true },
-    { id: 2, title: 'Neon Dice (Over 50)', category: 'Arcade', min: 10, max: 1000, active: true },
-    { id: 3, title: 'Lucky Spin (2x)', category: 'Arcade', min: 20, max: 500, active: true }
-  ]
-};
-
-let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(DEFAULT_STATE);
-let busy = false;
-
-function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  render();
-}
-
-function notify(text, type = '') {
-  const el = document.getElementById('noticeBox');
-  el.textContent = text;
-  el.className = 'notice ' + type;
-  el.classList.remove('hidden');
-}
-
-function pulseCoins(win) {
-  const badge = document.getElementById('coinBadge');
-  badge.classList.remove('pop-win', 'pop-loss');
-  void badge.offsetWidth;
-  badge.classList.add(win ? 'pop-win' : 'pop-loss');
-  setTimeout(() => badge.classList.remove('pop-win', 'pop-loss'), 600);
-}
-
-function getGameVisual(title, index) {
-  const t = title.toLowerCase();
-  if (t.includes('flip') || t.includes('coin')) {
-    return `<div class="coin-icon" id="vis_${index}">2X</div>`;
-  }
-  if (t.includes('dice')) {
-    return `<div class="dice-icon" id="vis_${index}">50+</div>`;
-  }
-  return `<div class="wheel-icon" id="vis_${index}">SPIN</div>`;
-}
-
-function playGame(id) {
-  if (busy) return;
-  const game = state.games.find(g => g.id === id);
-  const stake = Number(document.getElementById('stake_' + id).value);
-  if (!game || !game.active) return;
-
-  if (isNaN(stake) || stake < game.min || stake > game.max) {
-    return notify(`Stake must be between ${game.min} and ${game.max} coins.`);
-  }
-  if (stake > state.coins) {
-    return notify('Not enough coins.', 'loss');
-  }
-
-  busy = true;
-  const card = document.getElementById('card_' + id);
-  const btn = document.getElementById('btn_' + id);
-  const vis = document.getElementById('vis_' + id);
-
-  card.classList.add('spinning');
-  btn.disabled = true;
-  btn.textContent = 'Playing...';
-
-  // Live number shuffle during animation
-  const ticker = setInterval(() => {
-    if (vis) vis.textContent = Math.floor(Math.random() * 99) + 1;
-  }, 80);
-
-  setTimeout(() => {
-    clearInterval(ticker);
-    const win = Math.random() < 0.48;
-    const roll = win ? Math.floor(Math.random() * 49) + 51 : Math.floor(Math.random() * 50) + 1;
-
-    state.coins += win ? stake : -stake;
-    saveState();
-
-    const updatedCard = document.getElementById('card_' + id);
-    const updatedVis = document.getElementById('vis_' + id);
-    if (updatedVis) updatedVis.textContent = win ? 'WIN' : roll;
-    if (updatedCard) updatedCard.classList.add(win ? 'win-glow' : 'loss-shake');
-
-    pulseCoins(win);
-    notify(
-      win ? `WON +${stake} coins on ${game.title}!` : `LOST -${stake} coins on ${game.title}.`,
-      win ? 'win' : 'loss'
-    );
-    busy = false;
-  }, 800);
-}
-
-function render() {
-  document.title = state.siteName;
-  document.getElementById('brandTitle').textContent = state.siteName;
-  document.getElementById('coinBadge').textContent = `${state.coins.toLocaleString()} Coins`;
-
-  const grid = document.getElementById('gamesGrid');
-  grid.innerHTML = state.games.filter(g => g.active).map(g => `
-    <div class="box" id="card_${g.id}">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <span style="color:#38bdf8;font-size:.8rem;font-weight:600">${g.category}</span>
-        <span style="color:#94a3b8;font-size:.8rem">Min ${g.min} · Max ${g.max}</span>
-      </div>
-      <h4 style="margin:6px 0 0">${g.title}</h4>
-      <div class="stage">${getGameVisual(g.title, g.id)}</div>
-      <input type="number" id="stake_${g.id}" value="${g.min}" min="${g.min}" max="${g.max}">
-      <button id="btn_${g.id}" onclick="playGame(${g.id})">Play Round</button>
+    <!-- Ambient Luxury Casino Lighting Orbs -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div class="absolute top-[-12%] left-[-8%] w-[28rem] h-[28rem] bg-amber-500/15 rounded-full mix-blend-screen filter blur-3xl opacity-80 animate-blob"></div>
+        <div class="absolute top-[25%] right-[-10%] w-[26rem] h-[26rem] bg-emerald-600/15 rounded-full mix-blend-screen filter blur-3xl opacity-75 animate-blob" style="animation-delay: 3s;"></div>
+        <div class="absolute bottom-[-15%] left-[25%] w-[28rem] h-[28rem] bg-yellow-600/10 rounded-full mix-blend-screen filter blur-3xl opacity-70 animate-blob" style="animation-delay: 6s;"></div>
+        <!-- Fine Luxury Diamond/Grid Mesh Overlay -->
+        <div class="absolute inset-0 bg-[linear-gradient(to_right,#d4af370a_1px,transparent_1px),linear-gradient(to_bottom,#d4af370a_1px,transparent_1px)] bg-[size:28px_28px]"></div>
     </div>
-  `).join('');
-}
 
-window.addEventListener('storage', () => {
-  state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || state;
-  render();
-});
+    <!-- Toast Notification Banner -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-render();
-</script>
+    <!-- Main Glassmorphic VIP Auth Card -->
+    <main class="relative z-10 w-full max-w-md my-auto">
+        <!-- Outer Metallic Gold Rim Glow -->
+        <div class="p-[1px] rounded-3xl bg-gradient-to-b from-amber-400/40 via-amber-500/10 to-emerald-500/20 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.85)]">
+            <div id="auth-card" class="bg-charcoal/90 backdrop-blur-2xl rounded-[calc(1.5rem-1px)] p-6 sm:p-8 transition-all duration-300">
+                
+                <!-- Security Badge & Luxury Brand Header -->
+                <div class="flex flex-col items-center text-center mb-6">
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/70 border border-emerald-500/30 text-emerald-400 text-[11px] font-medium tracking-wide uppercase mb-4">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                        <span>256-Bit Encrypted VIP Lounge</span>
+                    </div>
+
+                    <!-- Crown / Spade Emblem -->
+                    <div class="relative w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 via-yellow-500 to-amber-700 p-[1px] shadow-lg shadow-amber-500/20 mb-3.5">
+                        <div class="w-full h-full bg-obsidian/90 rounded-[calc(1rem-1px)] flex items-center justify-center">
+                            <i data-lucide="crown" class="w-7 h-7 text-amber-400"></i>
+                        </div>
+                    </div>
+
+                    <div class="text-xs font-display tracking-[0.25em] text-amber-400/90 uppercase mb-1">Royal Velvet</div>
+                    <h1 id="page-title" class="text-2xl sm:text-3xl font-bold tracking-tight text-white">VIP Member Sign In</h1>
+                    <p id="page-subtitle" class="text-xs sm:text-sm text-slate-400 mt-1.5">Enter the private lounge & access your arcade vault</p>
+                </div>
+
+                <!-- Separate View Switcher Pill Tabs -->
+                <div id="view-tabs" class="relative grid grid-cols-2 p-1 bg-obsidian/90 border border-amber-500/20 rounded-2xl mb-7">
+                    <div id="tab-indicator" class="absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] bg-gradient-to-r from-amber-500/20 to-amber-600/10 border border-amber-400/40 rounded-xl shadow-md transition-transform duration-300 ease-out"></div>
+                    <button type="button" id="tab-login" onclick="switchView('login')" class="relative z-10 py-2.5 text-sm font-semibold text-amber-300 transition-colors duration-200 rounded-xl focus:outline-none">
+                        Member Login
+                    </button>
+                    <button type="button" id="tab-register" onclick="switchView('register')" class="relative z-10 py-2.5 text-sm font-semibold text-slate-400 hover:text-slate-200 transition-colors duration-200 rounded-xl focus:outline-none">
+                        VIP Register
+                    </button>
+                </div>
+
+                <!-- ==================== LOGIN PAGE VIEW ==================== -->
+                <section id="login-view" class="animate-fade-in">
+                    <form id="login-form" novalidate class="space-y-4">
+                        <!-- Username or Email Field -->
+                        <div>
+                            <label for="login-identifier" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5 ml-1">Username or Email</label>
+                            <div class="relative group">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500 group-focus-within:text-amber-400 transition-colors">
+                                    <i data-lucide="user-check" class="w-4 h-4"></i>
+                                </div>
+                                <input type="text" id="login-identifier" name="identifier" autocomplete="username" placeholder="vip_player or player@royalvelvet.io"
+                                    class="w-full pl-10 pr-4 py-3 bg-obsidian/70 border border-white/10 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-400 transition-all">
+                            </div>
+                            <p id="login-identifier-error" class="hidden text-xs text-rose-400 mt-1.5 ml-1 flex items-center gap-1">
+                                <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span>Enter a valid username (3+ chars) or email address.</span>
+                            </p>
+                        </div>
+
+                        <!-- Password Field -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5 ml-1 mr-1">
+                                <label for="login-password" class="block text-xs font-medium uppercase tracking-wider text-slate-400">Password</label>
+                                <button type="button" onclick="openForgotModal()" class="text-xs text-amber-400 hover:text-amber-300 transition-colors focus:outline-none">
+                                    Forgot password?
+                                </button>
+                            </div>
+                            <div class="relative group">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500 group-focus-within:text-amber-400 transition-colors">
+                                    <i data-lucide="key-round" class="w-4 h-4"></i>
+                                </div>
+                                <input type="password" id="login-password" name="password" autocomplete="current-password" placeholder="••••••••"
+                                    class="w-full pl-10 pr-11 py-3 bg-obsidian/70 border border-white/10 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-400 transition-all">
+                                <button type="button" onclick="togglePassword('login-password', this)" aria-label="Toggle password visibility"
+                                    class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-amber-300 transition-colors focus:outline-none">
+                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                            <p id="login-password-error" class="hidden text-xs text-rose-400 mt-1.5 ml-1 flex items-center gap-1">
+                                <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span>Password must be at least 8 characters.</span>
+                            </p>
+                        </div>
+
+                        <!-- Remember Me -->
+                        <div class="flex items-center justify-between pt-1">
+                            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none group">
+                                <input type="checkbox" id="remember-me" class="w-4 h-4 rounded border-amber-500/30 bg-obsidian text-amber-500 focus:ring-amber-500/40 focus:ring-offset-0 cursor-pointer accent-amber-500">
+                                <span class="text-xs text-slate-400 group-hover:text-slate-300 transition-colors">Remember this device</span>
+                            </label>
+                            <span class="text-[11px] text-emerald-400/90 flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                Tables Live
+                            </span>
+                        </div>
+
+                        <!-- Gold Gradient Submit Button -->
+                        <button type="submit" id="login-submit-btn"
+                            class="w-full mt-2 py-3.5 px-4 bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 active:scale-[0.99] text-obsidian font-bold text-sm rounded-xl shadow-lg shadow-amber-500/25 border border-amber-300/40 transition-all duration-200 flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                            <span>Enter VIP Lounge</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </form>
+
+                    <!-- Switch Footer Link -->
+                    <p class="text-center text-xs text-slate-400 mt-6 pt-5 border-t border-white/10">
+                        New to Royal Velvet?
+                        <button type="button" onclick="switchView('register')" class="text-amber-400 hover:text-amber-300 font-semibold ml-1 transition-colors focus:outline-none">
+                            Claim 10,000 Free Coins &rarr;
+                        </button>
+                    </p>
+                </section>
+
+                <!-- ==================== REGISTER PAGE VIEW ==================== -->
+                <section id="register-view" class="hidden animate-fade-in">
+                    <form id="register-form" novalidate class="space-y-3.5">
+                        <!-- Username Field -->
+                        <div>
+                            <label for="reg-username" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5 ml-1">Player Username</label>
+                            <div class="relative group">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500 group-focus-within:text-amber-400 transition-colors">
+                                    <i data-lucide="at-sign" class="w-4 h-4"></i>
+                                </div>
+                                <input type="text" id="reg-username" name="username" autocomplete="username" placeholder="aces_high_99"
+                                    class="w-full pl-10 pr-4 py-2.5 bg-obsidian/70 border border-white/10 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-400 transition-all">
+                            </div>
+                            <p id="reg-username-error" class="hidden text-xs text-rose-400 mt-1 ml-1 flex items-center gap-1">
+                                <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span>3–20 chars: letters, numbers, or underscores only.</span>
+                            </p>
+                        </div>
+
+                        <!-- Email Field -->
+                        <div>
+                            <label for="reg-email" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5 ml-1">Email Address</label>
+                            <div class="relative group">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500 group-focus-within:text-amber-400 transition-colors">
+                                    <i data-lucide="mail" class="w-4 h-4"></i>
+                                </div>
+                                <input type="email" id="reg-email" name="email" autocomplete="email" placeholder="player@domain.com"
+                                    class="w-full pl-10 pr-4 py-2.5 bg-obsidian/70 border border-white/10 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-400 transition-all">
+                            </div>
+                            <p id="reg-email-error" class="hidden text-xs text-rose-400 mt-1 ml-1 flex items-center gap-1">
+                                <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span>Please enter a valid email address.</span>
+                            </p>
+                        </div>
+
+                        <!-- Phone Number with Country Code Selector -->
+                        <div>
+                            <label for="reg-phone" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5 ml-1">Mobile Number</label>
+                            <div class="flex gap-2">
+                                <div class="relative w-28 shrink-0">
+                                    <select id="reg-country-code" aria-label="Country code"
+                                        class="w-full appearance-none pl-3 pr-7 py-2.5 bg-obsidian/70 border border-white/10 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-400 transition-all cursor-pointer">
+                                        <option value="+91" selected>🇮🇳 +91</option>
+                                        <option value="+1">🇺🇸 +1</option>
+                                        <option value="+44">🇬🇧 +44</option>
+                                        <option value="+971">🇦🇪 +971</option>
+                                    </select>
+                                    <div class="absolute inset-y-0 right-2 flex items-center pointer-events-none text-slate-400">
+                                        <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                                    </div>
+                                </div>
+                                <div class="relative flex-1 group">
+                                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500 group-focus-within:text-amber-400 transition-colors">
+                                        <i data-lucide="smartphone" class="w-4 h-4"></i>
+                                    </div>
+                                    <input type="tel" id="reg-phone" name="phone" autocomplete="tel-national" placeholder="98765 43210"
+                                        class="w-full pl-10 pr-4 py-2.5 bg-obsidian/70 border border-white/10 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-400 transition-all">
+                                </div>
+                            </div>
+                            <p id="reg-phone-error" class="hidden text-xs text-rose-400 mt-1 ml-1 flex items-center gap-1">
+                                <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span>Enter a valid 7–15 digit phone number.</span>
+                            </p>
+                        </div>
+
+                        <!-- Password Field + Strength Meter -->
+                        <div>
+                            <label for="reg-password" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5 ml-1">Password</label>
+                            <div class="relative group">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500 group-focus-within:text-amber-400 transition-colors">
+                                    <i data-lucide="lock" class="w-4 h-4"></i>
+                                </div>
+                                <input type="password" id="reg-password" name="password" autocomplete="new-password" placeholder="Min. 8 characters"
+                                    class="w-full pl-10 pr-11 py-2.5 bg-obsidian/70 border border-white/10 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-400 transition-all">
+                                <button type="button" onclick="togglePassword('reg-password', this)" aria-label="Toggle password visibility"
+                                    class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-amber-300 transition-colors focus:outline-none">
+                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                            
+                            <!-- Password Strength Bar -->
+                            <div class="mt-2 px-1">
+                                <div class="flex gap-1.5 h-1.5">
+                                    <div id="strength-bar-1" class="flex-1 rounded-full bg-slate-800 transition-colors duration-300"></div>
+                                    <div id="strength-bar-2" class="flex-1 rounded-full bg-slate-800 transition-colors duration-300"></div>
+                                    <div id="strength-bar-3" class="flex-1 rounded-full bg-slate-800 transition-colors duration-300"></div>
+                                    <div id="strength-bar-4" class="flex-1 rounded-full bg-slate-800 transition-colors duration-300"></div>
+                                </div>
+                                <div class="flex justify-between items-center mt-1">
+                                    <span id="strength-label" class="text-[11px] text-slate-500">Vault security strength</span>
+                                    <span class="text-[11px] text-slate-500">8+ chars</span>
+                                </div>
+                            </div>
+
+                            <p id="reg-password-error" class="hidden text-xs text-rose-400 mt-1 ml-1 flex items-center gap-1">
+                                <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span>Password must be at least 8 characters long.</span>
+                            </p>
+                        </div>
+
+                        <!-- Confirm Password Field -->
+                        <div>
+                            <label for="reg-confirm-password" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5 ml-1">Confirm Password</label>
+                            <div class="relative group">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500 group-focus-within:text-amber-400 transition-colors">
+                                    <i data-lucide="shield" class="w-4 h-4"></i>
+                                </div>
+                                <input type="password" id="reg-confirm-password" name="confirmPassword" autocomplete="new-password" placeholder="Re-enter your password"
+                                    class="w-full pl-10 pr-11 py-2.5 bg-obsidian/70 border border-white/10 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-400 transition-all">
+                                <button type="button" onclick="togglePassword('reg-confirm-password', this)" aria-label="Toggle confirm password visibility"
+                                    class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-amber-300 transition-colors focus:outline-none">
+                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                            <p id="reg-confirm-error" class="hidden text-xs text-rose-400 mt-1 ml-1 flex items-center gap-1">
+                                <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span>Passwords do not match.</span>
+                            </p>
+                        </div>
+
+                        <!-- Optional VIP Promo / Referral Code -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5 ml-1 mr-1">
+                                <label for="reg-promo" class="block text-xs font-medium uppercase tracking-wider text-slate-400">VIP Promo / Referral Code</label>
+                                <span class="text-[11px] text-emerald-400 font-medium">Optional (+2,500 Bonus Coins)</span>
+                            </div>
+                            <div class="relative group">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500 group-focus-within:text-emerald-400 transition-colors">
+                                    <i data-lucide="ticket" class="w-4 h-4"></i>
+                                </div>
+                                <input type="text" id="reg-promo" name="promo" placeholder="e.g. ROYAL2026"
+                                    class="w-full pl-10 pr-4 py-2.5 bg-obsidian/70 border border-white/10 rounded-xl text-sm uppercase tracking-wider text-amber-300 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-400 transition-all">
+                            </div>
+                        </div>
+
+                        <!-- 18+ & Responsible Gaming Checkbox -->
+                        <div class="pt-1">
+                            <label class="inline-flex items-start gap-2.5 cursor-pointer select-none group">
+                                <input type="checkbox" id="reg-terms" class="mt-0.5 w-4 h-4 rounded border-amber-500/30 bg-obsidian text-amber-500 focus:ring-amber-500/40 focus:ring-offset-0 cursor-pointer accent-amber-500">
+                                <span class="text-xs text-slate-400 leading-relaxed group-hover:text-slate-300 transition-colors">
+                                    I confirm I am <strong class="text-slate-200">18 years or older</strong> and agree to the
+                                    <a href="#terms" onclick="event.preventDefault(); showToast('VIP House Rules & Terms displayed.', 'info')" class="text-amber-400 hover:underline">House Rules</a> &amp;
+                                    <a href="#responsible" onclick="event.preventDefault(); showToast('Responsible Gaming Policy: Play with virtual coins responsibly.', 'info')" class="text-emerald-400 hover:underline">Responsible Gaming Policy</a>.
+                                </span>
+                            </label>
+                            <p id="reg-terms-error" class="hidden text-xs text-rose-400 mt-1.5 ml-1 flex items-center gap-1">
+                                <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span>You must verify you are 18+ and accept the terms.</span>
+                            </p>
+                        </div>
+
+                        <!-- Gold Gradient Submit Button -->
+                        <button type="submit" id="register-submit-btn"
+                            class="w-full mt-2 py-3.5 px-4 bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 active:scale-[0.99] text-obsidian font-bold text-sm rounded-xl shadow-lg shadow-amber-500/25 border border-amber-300/40 transition-all duration-200 flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                            <span>Create VIP Account</span>
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        </button>
+                    </form>
+
+                    <!-- Switch Footer Link -->
+                    <p class="text-center text-xs text-slate-400 mt-5 pt-4 border-t border-white/10">
+                        Already hold a VIP pass?
+                        <button type="button" onclick="switchView('login')" class="text-amber-400 hover:text-amber-300 font-semibold ml-1 transition-colors focus:outline-none">
+                            Sign in here
+                        </button>
+                    </p>
+                </section>
+
+                <!-- ==================== AUTHENTICATED SESSION PREVIEW ==================== -->
+                <section id="success-view" class="hidden animate-fade-in text-center py-2">
+                    <div class="relative w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-400 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-emerald-500/15">
+                        <i data-lucide="badge-check" class="w-9 h-9"></i>
+                    </div>
+                    <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-[11px] font-semibold uppercase tracking-wider mb-2">
+                        VIP Tier • Verified Session
+                    </span>
+                    <h2 id="success-title" class="text-2xl font-bold text-white">Welcome to the Lounge</h2>
+                    <p id="success-message" class="text-xs sm:text-sm text-slate-400 mt-1.5 mb-5 leading-relaxed">
+                        Your encrypted arcade vault is unlocked and ready for play.
+                    </p>
+
+                    <!-- Player & Virtual Coin Wallet Card -->
+                    <div class="bg-obsidian/85 border border-amber-500/25 rounded-2xl p-4 mb-5 text-left space-y-3">
+                        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                            <div>
+                                <p class="text-[11px] uppercase tracking-wider text-slate-500">Logged-In Member</p>
+                                <p id="session-username" class="text-sm font-semibold text-white mt-0.5">@vip_player</p>
+                            </div>
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-400 font-medium">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                Online
+                            </span>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-0.5">
+                            <div>
+                                <p class="text-[11px] uppercase tracking-wider text-slate-500">Starter Virtual Balance</p>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <i data-lucide="coins" class="w-5 h-5 text-amber-400"></i>
+                                    <span id="session-coin-balance" class="text-xl font-bold text-amber-300 tracking-tight">10,000 Virtual Coins</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="resetToAuth()"
+                        class="w-full py-3 px-4 bg-slate-800/90 hover:bg-slate-700 text-slate-200 font-semibold text-sm rounded-xl border border-white/10 transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="log-out" class="w-4 h-4 text-amber-400"></i>
+                        <span>Sign Out of VIP Session</span>
+                    </button>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== FORGOT PASSWORD MODAL ==================== -->
+    <div id="forgot-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-obsidian/80 backdrop-blur-md animate-fade-in">
+        <div class="w-full max-w-sm bg-charcoal border border-amber-500/30 rounded-3xl p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-400">
+                        <i data-lucide="key" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-white">Reset Vault Key</h3>
+                </div>
+                <button type="button" onclick="closeForgotModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+                Enter your registered email address and we will dispatch an encrypted recovery link.
+            </p>
+            <form id="forgot-form" novalidate class="space-y-4">
+                <div>
+                    <input type="email" id="forgot-email" placeholder="player@royalvelvet.io"
+                        class="w-full px-3.5 py-2.5 bg-obsidian/80 border border-white/10 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-400">
+                    <p id="forgot-email-error" class="hidden text-xs text-rose-400 mt-1.5">Please enter a valid email address.</p>
+                </div>
+                <div class="flex gap-2.5">
+                    <button type="button" onclick="closeForgotModal()" class="flex-1 py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 px-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-obsidian text-xs font-bold rounded-xl transition-colors">
+                        Send Reset Link
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // State & Regex Patterns
+        let currentView = 'login';
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+        const usernameRegex = /^[a-zA-Z0-9_]{3,20}$/;
+        const phoneRegex = /^[0-9\s-]{7,15}$/;
+
+        // DOM Elements
+        const loginView = document.getElementById('login-view');
+        const registerView = document.getElementById('register-view');
+        const successView = document.getElementById('success-view');
+        const viewTabs = document.getElementById('view-tabs');
+        const tabIndicator = document.getElementById('tab-indicator');
+        const tabLogin = document.getElementById('tab-login');
+        const tabRegister = document.getElementById('tab-register');
+        const pageTitle = document.getElementById('page-title');
+        const pageSubtitle = document.getElementById('page-subtitle');
+        const authCard = document.getElementById('auth-card');
+
+        /**
+         * Switches smoothly between Login and Register views and updates URL hash
+         */
+        function switchView(view, updateHash = true) {
+            currentView = view;
+            successView.classList.add('hidden');
+            viewTabs.classList.remove('hidden');
+
+            if (view === 'login') {
+                tabIndicator.style.transform = 'translateX(0%)';
+                tabLogin.classList.replace('text-slate-400', 'text-amber-300');
+                tabRegister.classList.replace('text-amber-300', 'text-slate-400');
+
+                registerView.classList.add('hidden');
+                loginView.classList.remove('hidden');
+
+                pageTitle.textContent = 'VIP Member Sign In';
+                pageSubtitle.textContent = 'Enter the private lounge & access your arcade vault';
+            } else {
+                tabIndicator.style.transform = 'translateX(100%)';
+                tabRegister.classList.replace('text-slate-400', 'text-amber-300');
+                tabLogin.classList.replace('text-amber-300', 'text-slate-400');
+
+                loginView.classList.add('hidden');
+                registerView.classList.remove('hidden');
+
+                pageTitle.textContent = 'Join Royal Velvet';
+                pageSubtitle.textContent = 'Create your VIP profile & claim 10,000 starter coins';
+            }
+
+            if (updateHash) {
+                history.replaceState(null, '', `#${view}`);
+            }
+        }
+
+        // Support direct hash navigation (#login or #register)
+        window.addEventListener('DOMContentLoaded', () => {
+            const hash = window.location.hash.replace('#', '');
+            if (hash === 'register') {
+                switchView('register', false);
+            } else {
+                switchView('login', false);
+            }
+        });
+
+        window.addEventListener('hashchange', () => {
+            const hash = window.location.hash.replace('#', '');
+            if (hash === 'register' || hash === 'login') {
+                switchView(hash, false);
+            }
+        });
+
+        /**
+         * Toggles password input visibility
+         */
+        function togglePassword(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const isPassword = input.type === 'password';
+            input.type = isPassword ? 'text' : 'password';
+
+            btn.innerHTML = isPassword
+                ? '<i data-lucide="eye-off" class="w-4 h-4 text-amber-400"></i>'
+                : '<i data-lucide="eye" class="w-4 h-4"></i>';
+            lucide.createIcons();
+        }
+
+        /**
+         * Updates field border and error message state
+         */
+        function setFieldState(inputEl, errorEl, isValid) {
+            if (!isValid) {
+                inputEl.classList.remove('border-white/10', 'focus:border-amber-400', 'focus:ring-amber-500/40', 'border-emerald-500/50');
+                inputEl.classList.add('border-rose-500/70', 'focus:border-rose-500', 'focus:ring-rose-500/30');
+                if (errorEl) errorEl.classList.remove('hidden');
+            } else {
+                inputEl.classList.remove('border-rose-500/70', 'focus:border-rose-500', 'focus:ring-rose-500/30');
+                inputEl.classList.add('border-emerald-500/50', 'focus:border-amber-400', 'focus:ring-amber-500/40');
+                if (errorEl) errorEl.classList.add('hidden');
+            }
+        }
+
+        function triggerCardShake() {
+            authCard.classList.remove('animate-shake');
+            void authCard.offsetWidth;
+            authCard.classList.add('animate-shake');
+        }
+
+        /**
+         * Non-blocking Toast Banner
+         */
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const styles = {
+                success: 'bg-charcoal/95 border-emerald-500/40 text-emerald-300',
+                error: 'bg-charcoal/95 border-rose-500/40 text-rose-300',
+                info: 'bg-charcoal/95 border-amber-500/40 text-amber-300'
+            };
+
+            const icons = {
+                success: 'check-circle-2',
+                error: 'alert-octagon',
+                info: 'sparkles'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border backdrop-blur-xl shadow-2xl text-xs font-medium animate-fade-in transition-all duration-300 ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type] || icons.info}" class="w-4 h-4 shrink-0"></i>
+                <span class="flex-1 text-slate-200">${message}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // ==================== REAL-TIME VALIDATION ====================
+
+        const loginIdentifier = document.getElementById('login-identifier');
+        const loginIdentifierErr = document.getElementById('login-identifier-error');
+        const loginPassword = document.getElementById('login-password');
+        const loginPasswordErr = document.getElementById('login-password-error');
+
+        function validateIdentifier(val) {
+            const trimmed = val.trim();
+            return emailRegex.test(trimmed) || usernameRegex.test(trimmed);
+        }
+
+        loginIdentifier.addEventListener('input', () => {
+            if (loginIdentifier.value.trim().length > 0) {
+                setFieldState(loginIdentifier, loginIdentifierErr, validateIdentifier(loginIdentifier.value));
+            }
+        });
+
+        loginPassword.addEventListener('input', () => {
+            if (loginPassword.value.length > 0) {
+                setFieldState(loginPassword, loginPasswordErr, loginPassword.value.length >= 8);
+            }
+        });
+
+        // Register Form Inputs
+        const regUsername = document.getElementById('reg-username');
+        const regUsernameErr = document.getElementById('reg-username-error');
+        const regEmail = document.getElementById('reg-email');
+        const regEmailErr = document.getElementById('reg-email-error');
+        const regPhone = document.getElementById('reg-phone');
+        const regPhoneErr = document.getElementById('reg-phone-error');
+        const regPassword = document.getElementById('reg-password');
+        const regPasswordErr = document.getElementById('reg-password-error');
+        const regConfirm = document.getElementById('reg-confirm-password');
+        const regConfirmErr = document.getElementById('reg-confirm-error');
+        const regPromo = document.getElementById('reg-promo');
+        const regTerms = document.getElementById('reg-terms');
+        const regTermsErr = document.getElementById('reg-terms-error');
+
+        regUsername.addEventListener('input', () => {
+            setFieldState(regUsername, regUsernameErr, usernameRegex.test(regUsername.value.trim()));
+        });
+
+        regEmail.addEventListener('input', () => {
+            setFieldState(regEmail, regEmailErr, emailRegex.test(regEmail.value.trim()));
+        });
+
+        regPhone.addEventListener('input', () => {
+            const digitsOnly = regPhone.value.replace(/\D/g, '');
+            setFieldState(regPhone, regPhoneErr, phoneRegex.test(regPhone.value.trim()) && digitsOnly.length >= 7);
+        });
+
+        regPassword.addEventListener('input', () => {
+            const val = regPassword.value;
+            setFieldState(regPassword, regPasswordErr, val.length >= 8);
+            updatePasswordStrength(val);
+
+            if (regConfirm.value.length > 0) {
+                setFieldState(regConfirm, regConfirmErr, regConfirm.value === val && val.length >= 8);
+            }
+        });
+
+        regConfirm.addEventListener('input', () => {
+            setFieldState(regConfirm, regConfirmErr, regConfirm.value === regPassword.value && regConfirm.value.length > 0);
+        });
+
+        regTerms.addEventListener('change', () => {
+            if (regTerms.checked) regTermsErr.classList.add('hidden');
+        });
+
+        /**
+         * Updates the 4-bar password strength meter
+         */
+        function updatePasswordStrength(password) {
+            const bars = [
+                document.getElementById('strength-bar-1'),
+                document.getElementById('strength-bar-2'),
+                document.getElementById('strength-bar-3'),
+                document.getElementById('strength-bar-4')
+            ];
+            const label = document.getElementById('strength-label');
+
+            let score = 0;
+            if (password.length >= 8) score++;
+            if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score++;
+            if (/\d/.test(password)) score++;
+            if (/[^A-Za-z0-9]/.test(password)) score++;
+
+            const colors = ['bg-slate-800', 'bg-rose-500', 'bg-amber-500', 'bg-yellow-400', 'bg-emerald-500'];
+            const labels = ['Vault security strength', 'Weak key', 'Fair key', 'Strong key', 'VIP Vault-Grade key'];
+            const textColors = ['text-slate-500', 'text-rose-400', 'text-amber-400', 'text-yellow-300', 'text-emerald-400'];
+
+            bars.forEach((bar, index) => {
+                bar.className = `flex-1 rounded-full transition-colors duration-300 ${index < score ? colors[score] : 'bg-slate-800'}`;
+            });
+
+            label.textContent = password.length === 0 ? labels[0] : labels[score];
+            label.className = `text-[11px] font-medium transition-colors ${password.length === 0 ? textColors[0] : textColors[score]}`;
+        }
+
+        // ==================== FORM SUBMISSIONS ====================
+
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const isIdValid = validateIdentifier(loginIdentifier.value);
+            const isPassValid = loginPassword.value.length >= 8;
+
+            setFieldState(loginIdentifier, loginIdentifierErr, isIdValid);
+            setFieldState(loginPassword, loginPasswordErr, isPassValid);
+
+            if (!isIdValid || !isPassValid) {
+                triggerCardShake();
+                showToast('Please verify your credentials to enter the lounge.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('login-submit-btn');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.classList.add('opacity-80', 'cursor-not-allowed');
+            btn.innerHTML = `
+                <svg class="animate-spin h-4 w-4 text-obsidian" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>Unlocking VIP Vault...</span>
+            `;
+
+            setTimeout(() => {
+                btn.disabled = false;
+                btn.classList.remove('opacity-80', 'cursor-not-allowed');
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+
+                const rawId = loginIdentifier.value.trim();
+                const displayUser = rawId.includes('@') ? rawId.split('@')[0] : rawId;
+
+                showSuccessScreen(
+                    `Welcome Back, ${displayUser}`,
+                    'Your private table access and virtual chip vault are active.',
+                    `@${displayUser}`,
+                    '10,000 Virtual Coins'
+                );
+                showToast('VIP Lounge access granted!', 'success');
+            }, 1100);
+        });
+
+        document.getElementById('register-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const isUserValid = usernameRegex.test(regUsername.value.trim());
+            const isEmailValid = emailRegex.test(regEmail.value.trim());
+            const digitsOnly = regPhone.value.replace(/\D/g, '');
+            const isPhoneValid = phoneRegex.test(regPhone.value.trim()) && digitsOnly.length >= 7;
+            const isPassValid = regPassword.value.length >= 8;
+            const isConfirmValid = regConfirm.value === regPassword.value && isPassValid;
+            const isTermsValid = regTerms.checked;
+
+            setFieldState(regUsername, regUsernameErr, isUserValid);
+            setFieldState(regEmail, regEmailErr, isEmailValid);
+            setFieldState(regPhone, regPhoneErr, isPhoneValid);
+            setFieldState(regPassword, regPasswordErr, isPassValid);
+            setFieldState(regConfirm, regConfirmErr, isConfirmValid);
+
+            if (!isTermsValid) {
+                regTermsErr.classList.remove('hidden');
+            } else {
+                regTermsErr.classList.add('hidden');
+            }
+
+            if (!isUserValid || !isEmailValid || !isPhoneValid || !isPassValid || !isConfirmValid || !isTermsValid) {
+                triggerCardShake();
+                showToast('Please complete all required VIP registration fields.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('register-submit-btn');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.classList.add('opacity-80', 'cursor-not-allowed');
+            btn.innerHTML = `
+                <svg class="animate-spin h-4 w-4 text-obsidian" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>Minting VIP Pass...</span>
+            `;
+
+            setTimeout(() => {
+                btn.disabled = false;
+                btn.classList.remove('opacity-80', 'cursor-not-allowed');
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+
+                const hasPromo = regPromo.value.trim().length > 0;
+                const coinTotal = hasPromo ? '12,500 Virtual Coins (Promo Applied!)' : '10,000 Virtual Coins';
+                const uname = regUsername.value.trim();
+
+                showSuccessScreen(
+                    `Welcome, ${uname}!`,
+                    'Your VIP Arcade pass has been minted and credited with starter coins.',
+                    `@${uname}`,
+                    coinTotal
+                );
+                showToast(hasPromo ? 'Account created + 2,500 promo bonus coins!' : 'VIP Account created!', 'success');
+            }, 1200);
+        });
+
+        /**
+         * Displays Authenticated VIP Session Preview
+         */
+        function showSuccessScreen(title, message, username, balance) {
+            loginView.classList.add('hidden');
+            registerView.classList.add('hidden');
+            viewTabs.classList.add('hidden');
+            successView.classList.remove('hidden');
+
+            pageTitle.textContent = 'Authenticated Session';
+            pageSubtitle.textContent = 'Royal Velvet Private Arcade';
+
+            document.getElementById('success-title').textContent = title;
+            document.getElementById('success-message').textContent = message;
+            document.getElementById('session-username').textContent = username;
+            document.getElementById('session-coin-balance').textContent = balance;
+            lucide.createIcons();
+        }
+
+        /**
+         * Signs out and returns to the active Login/Register screen
+         */
+        function resetToAuth() {
+            document.getElementById('login-form').reset();
+            document.getElementById('register-form').reset();
+            updatePasswordStrength('');
+
+            [loginIdentifier, loginPassword, regUsername, regEmail, regPhone, regPassword, regConfirm].forEach(el => {
+                el.classList.remove('border-emerald-500/50', 'border-rose-500/70');
+                el.classList.add('border-white/10');
+            });
+
+            switchView(currentView);
+            showToast('Signed out of VIP session.', 'info');
+        }
+
+        // ==================== FORGOT PASSWORD MODAL ====================
+
+        const forgotModal = document.getElementById('forgot-modal');
+        const forgotEmail = document.getElementById('forgot-email');
+        const forgotEmailErr = document.getElementById('forgot-email-error');
+
+        function openForgotModal() {
+            const currentVal = loginIdentifier.value.trim();
+            if (emailRegex.test(currentVal)) {
+                forgotEmail.value = currentVal;
+            }
+            forgotEmailErr.classList.add('hidden');
+            forgotModal.classList.remove('hidden');
+            lucide.createIcons();
+            forgotEmail.focus();
+        }
+
+        function closeForgotModal() {
+            forgotModal.classList.add('hidden');
+        }
+
+        document.getElementById('forgot-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const val = forgotEmail.value.trim();
+            if (!emailRegex.test(val)) {
+                forgotEmailErr.classList.remove('hidden');
+                return;
+            }
+            forgotEmailErr.classList.add('hidden');
+            closeForgotModal();
+            showToast(`Recovery link sent to ${val}`, 'success');
+        });
+    </script>
 </body>
 </html>
+```
