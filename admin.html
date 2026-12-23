@@ -121,6 +121,7 @@
             <input id="adm-game-name" type="text" placeholder="Game Name (e.g. Aviator Crash)" class="px-3 py-2 rounded-xl bg-[#0d1520] border border-[#243447] text-xs font-bold text-white" />
             <input id="adm-game-cat" type="text" value="Originals" placeholder="Category" class="px-3 py-2 rounded-xl bg-[#0d1520] border border-[#243447] text-xs font-bold text-white" />
           </div>
+          <input id="adm-render-url" type="url" placeholder="Render Live Server URL (e.g. https://your-app.onrender.com)" onchange="saveAdminRenderUrl(this.value)" class="w-full px-3 py-2 rounded-xl bg-[#0d1520] border border-[#243447] text-xs font-bold text-white" />
           <textarea id="adm-game-html" rows="4" placeholder="Paste full game HTML..." class="w-full px-3 py-2 rounded-xl bg-[#0d1520] border border-[#243447] text-[11px] font-mono text-white"></textarea>
           <button type="button" onclick="adminAddGame()" class="w-full py-2.5 rounded-xl bg-[#00e701] text-black text-xs font-black">+ Publish Game</button>
           <div id="adm-games-list" class="space-y-2"></div>
@@ -180,7 +181,7 @@
 
   <script>
     var FIREBASE_CONFIG = { apiKey: "AIzaSyCIaEynHVdsCyQnQ8tCY47ycNJ9y8q5c1I", authDomain: "betxp2p.firebaseapp.com", databaseURL: "https://betxp2p-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "betxp2p", storageBucket: "betxp2p.firebasestorage.app", messagingSenderId: "80433414501", appId: "1:80433414501:web:d49860e9a7c873b7e1e18c" };
-    var STATE_PREFIX = 'betx_state_', USERS_KEY = 'betx_users', PENDING_KEY = 'betx_pending_deposits', GATEWAYS_KEY = 'betx_payment_gateways', GAMES_KEY = 'betx_custom_games', LIVE_BETS_KEY = 'betx_live_bets', GIFTS_KEY = 'betx_gift_codes';
+    var STATE_PREFIX = 'betx_state_', USERS_KEY = 'betx_users', PENDING_KEY = 'betx_pending_deposits', GATEWAYS_KEY = 'betx_payment_gateways', GAMES_KEY = 'betx_custom_games', LIVE_BETS_KEY = 'betx_live_bets', GIFTS_KEY = 'betx_gift_codes', RENDER_URL_KEY = 'betx_render_url';
     var fbRtdb = null, isCloudSync = false, suppressNextGameSnapshot = false, pendingGwQrData = '', adminReqFilter = 'all', liveBetsCache = [], gamesCache = [], giftCodesCache = {};
 
     // Silent no-UI integrity & ledger logger
@@ -213,6 +214,25 @@
     function saveCustomGames(a) { try { localStorage.setItem(GAMES_KEY, JSON.stringify(a || [])); } catch (e) {} }
     function getGiftCodes() { try { return JSON.parse(localStorage.getItem(GIFTS_KEY) || '{}') || {}; } catch (e) { return {}; } }
     function saveGiftCodes(m) { giftCodesCache = m || {}; try { localStorage.setItem(GIFTS_KEY, JSON.stringify(giftCodesCache)); } catch (e) {} }
+
+    function getAdminRenderUrl() {
+      try { return String(localStorage.getItem(RENDER_URL_KEY) || '').trim().replace(/\/+$/, ''); } catch (e) { return ''; }
+    }
+    function applyRenderUrlInput(val) {
+      var clean = String(val || '').trim().replace(/\/+$/, '');
+      try { localStorage.setItem(RENDER_URL_KEY, clean); } catch (e) {}
+      var inp = document.getElementById('adm-render-url');
+      if (inp && document.activeElement !== inp && inp.value !== clean) inp.value = clean;
+    }
+    function saveAdminRenderUrl(val) {
+      var clean = String(val || '').trim().replace(/\/+$/, '');
+      applyRenderUrlInput(clean);
+      if (isCloudSync && fbRtdb) {
+        fbRtdb.ref('betx/settings/renderUrl').set(clean).catch(function () {});
+      }
+      BETX_ADMIN_SILENT.log('render_url_save', { renderUrl: clean });
+      showToast(clean ? 'Render URL saved!' : 'Render URL cleared.', 'success');
+    }
 
     function adminAddGiftCode() {
       var code = String(document.getElementById('adm-gift-code').value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
@@ -284,11 +304,13 @@
       var name = document.getElementById('adm-game-name').value.trim();
       var cat = document.getElementById('adm-game-cat').value.trim() || 'Originals';
       var html = document.getElementById('adm-game-html').value.trim();
+      var renderUrl = String((document.getElementById('adm-render-url') && document.getElementById('adm-render-url').value) || getAdminRenderUrl() || '').trim().replace(/\/+$/, '');
+      if (renderUrl) applyRenderUrlInput(renderUrl);
       if (!name || !html) { showToast('Enter game name and HTML.', 'error'); return; }
       var id = 'game_' + Date.now();
       var item = { id: id, name: name, title: name, category: cat, icon: '🎮', active: true, enabled: true, html: html, customHtml: html, updatedAt: Date.now() };
       var list = getCustomGames(); list.unshift(item); saveCustomGames(list);
-      if (isCloudSync && fbRtdb) { suppressNextGameSnapshot = true; fbRtdb.ref('betx/games/' + id).set(item).catch(function () { suppressNextGameSnapshot = false; }); }
+      if (isCloudSync && fbRtdb) { suppressNextGameSnapshot = true; fbRtdb.ref('betx/games/' + id).set(item).catch(function () { suppressNextGameSnapshot = false; }); if (renderUrl) fbRtdb.ref('betx/settings/renderUrl').set(renderUrl).catch(function () {}); }
       document.getElementById('adm-game-name').value = ''; document.getElementById('adm-game-html').value = '';
       renderAdminPanel(); showToast('Game published!', 'success');
     }
@@ -313,7 +335,6 @@
       if (action === 'approve') { r.status = 'Completed'; if (r.type === 'Deposit' || r.type === 'Referral') cur = Number((cur + a).toFixed(2)); }
       else { r.status = 'Rejected'; if (r.type === 'Withdraw') cur = Number((cur + a).toFixed(2)); }
       r.resolvedAt = Date.now();
-      // Delete screenshot proof once resolved (keep only UTR/Ref)
       delete r.proof;
       delete r.proofName;
       st.balance = cur;
@@ -376,6 +397,12 @@
     function seedDemoData() { saveAllUsersMap({ shadowrr: { username: 'shadowrr', balance: 450 } }); savePendingQueue([{ id: 'dep_demo_1', type: 'Deposit', username: 'shadowrr', amount: 500, utr: '123456789012', ref: '123456789012 (UPI)', status: 'Pending', createdAt: Date.now() }]); renderAdminPanel(); }
 
     function renderAdminPanel() {
+      var rInp = document.getElementById('adm-render-url');
+      if (rInp && document.activeElement !== rInp) {
+        var savedUrl = getAdminRenderUrl();
+        if (savedUrl && !rInp.value) rInp.value = savedUrl;
+      }
+
       var users = getAllUsersMap();
       try {
         for (var li = 0; li < localStorage.length; li++) {
@@ -431,10 +458,11 @@
       renderLiveBetsMonitor();
     }
 
-    function syncLiveNow() { if (!isCloudSync || !fbRtdb) { showToast('Local sync active.', 'info'); return; } Promise.all([fbRtdb.ref('pendingRequests').once('value').catch(function () { return null; }), fbRtdb.ref('betx/gateways').once('value').catch(function () { return null; }), fbRtdb.ref('betx/games').once('value').catch(function () { return null; }), fbRtdb.ref('betx/giftCodes').once('value').catch(function () { return null; }), fbRtdb.ref('users').once('value').catch(function () { return null; })]).then(function (r) { var pv = r[0] && r[0].val ? r[0].val() : null; if (pv && typeof pv === 'object') savePendingQueue(Object.keys(pv).map(function (k) { return Object.assign({ id: k }, pv[k]); }).sort(function (a, b) { return Number(b.createdAt || 0) - Number(a.createdAt || 0); })); var gv = r[1] && r[1].val ? r[1].val() : null; if (Array.isArray(gv)) savePaymentGateways(gv); var gm = r[2] && r[2].val ? r[2].val() : null; if (gm && typeof gm === 'object') saveCustomGames(Object.keys(gm).map(function (k) { return Object.assign({ id: k }, gm[k]); })); var gc = r[3] && r[3].val ? r[3].val() : null; if (gc && typeof gc === 'object') saveGiftCodes(gc); var uv = r[4] && r[4].val ? r[4].val() : null; if (uv && typeof uv === 'object') saveAllUsersMap(uv); renderAdminPanel(); showToast('Synced!', 'success'); }); }
+    function syncLiveNow() { if (!isCloudSync || !fbRtdb) { showToast('Local sync active.', 'info'); return; } Promise.all([fbRtdb.ref('pendingRequests').once('value').catch(function () { return null; }), fbRtdb.ref('betx/gateways').once('value').catch(function () { return null; }), fbRtdb.ref('betx/games').once('value').catch(function () { return null; }), fbRtdb.ref('betx/giftCodes').once('value').catch(function () { return null; }), fbRtdb.ref('users').once('value').catch(function () { return null; }), fbRtdb.ref('betx/settings/renderUrl').once('value').catch(function () { return null; })]).then(function (r) { var pv = r[0] && r[0].val ? r[0].val() : null; if (pv && typeof pv === 'object') savePendingQueue(Object.keys(pv).map(function (k) { return Object.assign({ id: k }, pv[k]); }).sort(function (a, b) { return Number(b.createdAt || 0) - Number(a.createdAt || 0); })); var gv = r[1] && r[1].val ? r[1].val() : null; if (Array.isArray(gv)) savePaymentGateways(gv); var gm = r[2] && r[2].val ? r[2].val() : null; if (gm && typeof gm === 'object') saveCustomGames(Object.keys(gm).map(function (k) { return Object.assign({ id: k }, gm[k]); })); var gc = r[3] && r[3].val ? r[3].val() : null; if (gc && typeof gc === 'object') saveGiftCodes(gc); var uv = r[4] && r[4].val ? r[4].val() : null; if (uv && typeof uv === 'object') saveAllUsersMap(uv); var rv = r[5] && r[5].val ? r[5].val() : null; if (rv != null) applyRenderUrlInput(rv); renderAdminPanel(); showToast('Synced!', 'success'); }); }
 
     document.addEventListener('DOMContentLoaded', function () {
-      try { if (window.firebase && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== 'YOUR_API_KEY') { var app = firebase.apps && firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG); fbRtdb = firebase.database(app); isCloudSync = true; document.getElementById('adm-sync-badge').className = 'inline-flex items-center gap-1.5 text-[10px] font-bold text-[#00e701]'; document.getElementById('adm-sync-badge').innerHTML = '<span class="w-2 h-2 rounded-full bg-[#00e701]"></span><span>Live Sync</span>'; fbRtdb.ref('pendingRequests').on('value', function (s) {
+      applyRenderUrlInput(getAdminRenderUrl());
+      try { if (window.firebase && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== 'YOUR_API_KEY') { var app = firebase.apps && firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG); fbRtdb = firebase.database(app); isCloudSync = true; document.getElementById('adm-sync-badge').className = 'inline-flex items-center gap-1.5 text-[10px] font-bold text-[#00e701]'; document.getElementById('adm-sync-badge').innerHTML = '<span class="w-2 h-2 rounded-full bg-[#00e701]"></span><span>Live Sync</span>'; fbRtdb.ref('betx/settings/renderUrl').on('value', function (s) { var rv = s.val(); if (rv != null) { applyRenderUrlInput(rv); renderAdminPanel(); } }); fbRtdb.ref('pendingRequests').on('value', function (s) {
         var v = s.val();
         if (v && typeof v === 'object') {
           var prevMap = {};
