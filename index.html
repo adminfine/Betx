@@ -315,7 +315,8 @@
   </div>
 
   <script>
-    var FIREBASE_CONFIG = { apiKey: "AIzaSyCIAEynhVdsCyQnQ8tCY47ycNJ9y8q5c1I", authDomain: "betxp2p.firebaseapp.com", databaseURL: "https://betxp2p-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "betxp2p", storageBucket: "betxp2p.firebasestorage.app", messagingSenderId: "80433414501", appId: "1:80433414501:web:d49860e9a7c873b7e1e18c" };
+    var MIN_BET = 10;
+    var FIREBASE_CONFIG = { apiKey: "AIzaSyCIaEynhVdsCyQnQ8tCY47ycNJ9y8q5c1I", authDomain: "betxp2p.firebaseapp.com", databaseURL: "https://betxp2p-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "betxp2p", storageBucket: "betxp2p.firebasestorage.app", messagingSenderId: "80433414501", appId: "1:80433414501:web:d49860e9a7c873b7e1e18c" };
     var STATE_PREFIX = 'betx_state_', SESSION_KEY = 'betx_session', USERS_KEY = 'betx_users', PENDING_KEY = 'betx_pending_deposits', GAMES_KEY = 'betx_custom_games', CATS_KEY = 'betx_game_categories', SETTINGS_KEY = 'betx_admin_settings', RISK_KEY = 'betx_risk_control', LIVE_BETS_KEY = 'betx_live_bets', GATEWAYS_KEY = 'betx_payment_gateways', RENDER_URL_KEY = 'betx_render_url';
     var fbApp = null, fbRtdb = null, isCloudSync = false, customGamesCache = [], gatewaysCache = [], adminGiftCodesCache = {}, refListenerRef = null, refListenerCb = null, userWalletListenerRef = null, userWalletListenerCb = null, userReqListenerRef = null, userReqListenerCb = null, vaultMode = 'deposit', depositMode = 'local', processedBetEvents = {}, betxAckedEvents = {}, pendingDepositProofData = '', pendingDepositProofName = '', lastSubmittedProofName = '', lastSubmittedProofData = '', frameSyncTimer = null, storageListenerBound = false;
     var balance = 0, vaultBalance = 0, isLoggedIn = false, currentUsername = 'Player', transactions = [], betHistory = [], redeemedCodes = [], creditedRefIds = [], activeCategory = 'all', allGamesCategory = 'all', activeCustomGameRecord = null;
@@ -369,6 +370,12 @@
         .replace(/https:\/\/[a-z0-9-]+\.onrender\.com/gi, clean);
       var bootTag = '<script>window.BETX_RENDER_URL=' + JSON.stringify(clean) + ';window.RENDER_URL=window.BETX_RENDER_URL;<\/script>';
       return /<head[^>]*>/i.test(code) ? code.replace(/<head([^>]*)>/i, '<head$1>' + bootTag) : (bootTag + code);
+    }
+    function validateBetStake(amt) {
+      var val = Number(amt);
+      if (!isFinite(val) || val < MIN_BET) { showToast('Minimum bet is ' + fmtINR(MIN_BET) + '.', 'error'); return null; }
+      if (balance < val) { showToast('Insufficient balance.', 'error'); return null; }
+      return Number(val.toFixed(2));
     }
     function showToast(msg, type) { var c = document.getElementById('toast-container'); if (!c) return; var cls = type === 'success' ? 'bg-[#0d2417] border-[#00e701]/60 text-[#00e701]' : (type === 'error' ? 'bg-[#261116] border-red-500/60 text-red-200' : (type === 'warning' ? 'bg-[#241c0c] border-amber-500/60 text-amber-200' : 'bg-[#16202c] border-[#243447] text-white')); var el = document.createElement('div'); el.className = 'px-4 py-2.5 rounded-xl border text-xs font-bold shadow-xl ' + cls; el.textContent = msg; c.appendChild(el); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2800); }
     function openModal(id) { var el = document.getElementById(id); if (el) { el.classList.remove('hidden'); el.classList.add('flex'); } }
@@ -484,12 +491,27 @@
       if (data.type === 'GAME_READY') { ensurePlaySession(); clearInterval(frameSyncTimer); sendBalanceToGameFrame(); return; }
       var eventId = String(data.eventId || '');
       if (eventId && (betxAckedEvents[eventId] || BETX_SILENT_AUDIT.isDuplicateEvent('msg_' + eventId))) { if (ev.source && ev.source.postMessage) ev.source.postMessage({ type: 'WALLET_ACK', eventId: eventId, balance: balance }, '*'); return; }
-      if (data.type === 'BETX_WALLET_DELTA') { ensurePlaySession(); var delta = Number(data.delta || 0); if (!isNaN(delta)) { if (eventId) betxAckedEvents[eventId] = true; syncBalanceToStorageAndCloud(balance + delta); if (ev.source && ev.source.postMessage) ev.source.postMessage({ type: 'WALLET_ACK', eventId: eventId, balance: balance }, '*'); } }
+      if (data.type === 'BETX_WALLET_DELTA') {
+        ensurePlaySession();
+        var delta = Number(data.delta || 0);
+        if (!isNaN(delta)) {
+          if (delta < 0 && balance < Math.abs(delta)) {
+            if (ev.source && ev.source.postMessage) ev.source.postMessage({ type: 'WALLET_ACK', eventId: eventId, balance: balance, rejected: true }, '*');
+            showToast('Insufficient balance for bet.', 'error');
+            return;
+          }
+          if (eventId) betxAckedEvents[eventId] = true;
+          syncBalanceToStorageAndCloud(balance + delta);
+          if (ev.source && ev.source.postMessage) ev.source.postMessage({ type: 'WALLET_ACK', eventId: eventId, balance: balance }, '*');
+        }
+      }
       if (data.type === 'BETX_BET_EVENT') {
+        var betAmt = Number(data.betAmount || 0);
+        if (data.status === 'Placed' && (!Number.isFinite(betAmt) || betAmt < MIN_BET)) return;
         if (eventId) processedBetEvents[eventId] = true;
-        reportLiveBet({ roundId: data.roundId || eventId || ('rnd_' + Date.now()), gameId: data.gameId || 'custom', gameName: data.gameName || 'Custom Game', gameType: data.gameType || 'custom', betAmount: data.betAmount, multiplier: data.multiplier, payout: data.payout, status: data.status || 'Running', meta: Object.assign({}, data.meta || {}, eventId ? { eventId: eventId } : {}) });
+        reportLiveBet({ roundId: data.roundId || eventId || ('rnd_' + Date.now()), gameId: data.gameId || 'custom', gameName: data.gameName || 'Custom Game', gameType: data.gameType || 'custom', betAmount: betAmt, multiplier: data.multiplier, payout: data.payout, status: data.status || 'Running', meta: Object.assign({}, data.meta || {}, eventId ? { eventId: eventId } : {}) });
         if (data.status === 'Cashed Out' || data.status === 'Won' || data.status === 'Lost' || data.status === 'Settled') {
-          recordBetEntry({ id: eventId || data.roundId, game: data.gameName || 'Custom Game', bet: Number(data.betAmount || 0), multiplier: Number(data.multiplier || 1), payout: Number(data.payout || 0), status: data.status });
+          recordBetEntry({ id: eventId || data.roundId, game: data.gameName || 'Custom Game', bet: betAmt, multiplier: Number(data.multiplier || 1), payout: Number(data.payout || 0), status: data.status });
         }
       }
     });
@@ -725,8 +747,8 @@
       ensurePlaySession();
       var btn = document.getElementById('aviator-action-btn');
       if (!aviatorRunning) {
-        var b = Number(document.getElementById('aviator-bet').value);
-        if (!b || b > balance) { showToast('Insufficient balance.', 'error'); return; }
+        var b = validateBetStake(document.getElementById('aviator-bet').value);
+        if (b === null) return;
         aviatorBet = b;
         syncBalanceToStorageAndCloud(balance - b);
         aviatorMult = 1;
@@ -759,8 +781,8 @@
     }
     function minesAction() {
       ensurePlaySession();
-      var b = Number(document.getElementById('mines-bet').value);
-      if (!b || b > balance) { showToast('Insufficient balance.', 'error'); return; }
+      var b = validateBetStake(document.getElementById('mines-bet').value);
+      if (b === null) return;
       var won = Math.random() > 0.5, mult = won ? 1.5 : 0, pay = won ? Number((b * mult).toFixed(2)) : 0;
       var rid = 'mn_' + Date.now();
       syncBalanceToStorageAndCloud(balance - b + pay);
@@ -770,8 +792,8 @@
     }
     function chickenAction() {
       ensurePlaySession();
-      var b = Number(document.getElementById('chicken-bet').value);
-      if (!b || b > balance) { showToast('Insufficient balance.', 'error'); return; }
+      var b = validateBetStake(document.getElementById('chicken-bet').value);
+      if (b === null) return;
       var won = Math.random() > 0.45, mult = won ? 1.6 : 0, pay = won ? Number((b * mult).toFixed(2)) : 0;
       var rid = 'ch_' + Date.now();
       syncBalanceToStorageAndCloud(balance - b + pay);
