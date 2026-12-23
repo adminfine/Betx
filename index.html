@@ -318,15 +318,13 @@
     var MIN_BET = 10;
     var FIREBASE_CONFIG = { apiKey: "AIzaSyCIaEynhVdsCyQnQ8tCY47ycNJ9y8q5c1I", authDomain: "betxp2p.firebaseapp.com", databaseURL: "https://betxp2p-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "betxp2p", storageBucket: "betxp2p.firebasestorage.app", messagingSenderId: "80433414501", appId: "1:80433414501:web:d49860e9a7c873b7e1e18c" };
     var STATE_PREFIX = 'betx_state_', SESSION_KEY = 'betx_session', USERS_KEY = 'betx_users', PENDING_KEY = 'betx_pending_deposits', GAMES_KEY = 'betx_custom_games', CATS_KEY = 'betx_game_categories', SETTINGS_KEY = 'betx_admin_settings', RISK_KEY = 'betx_risk_control', LIVE_BETS_KEY = 'betx_live_bets', GATEWAYS_KEY = 'betx_payment_gateways', RENDER_URL_KEY = 'betx_render_url';
-    var fbApp = null, fbRtdb = null, isCloudSync = false, customGamesCache = [], gatewaysCache = [], adminGiftCodesCache = {}, refListenerRef = null, refListenerCb = null, userWalletListenerRef = null, userWalletListenerCb = null, userReqListenerRef = null, userReqListenerCb = null, vaultMode = 'deposit', depositMode = 'local', processedBetEvents = {}, betxAckedEvents = {}, pendingDepositProofData = '', pendingDepositProofName = '', lastSubmittedProofName = '', lastSubmittedProofData = '', frameSyncTimer = null, storageListenerBound = false;
-    var balance = 0, vaultBalance = 0, isLoggedIn = false, currentUsername = 'Player', transactions = [], betHistory = [], redeemedCodes = [], creditedRefIds = [], activeCategory = 'all', allGamesCategory = 'all', activeCustomGameRecord = null;
+    var fbApp = null, fbRtdb = null, isCloudSync = false, customGamesCache = [], gatewaysCache = [], adminGiftCodesCache = {}, refListenerRef = null, refListenerCb = null, userWalletListenerRef = null, userWalletListenerCb = null, vaultMode = 'deposit', depositMode = 'local', processedBetEvents = {}, betxAckedEvents = {}, pendingDepositProofData = '', pendingDepositProofName = '', lastSubmittedProofName = '', lastSubmittedProofData = '', frameSyncTimer = null, storageListenerBound = false;
+    var balance = 0, vaultBalance = 0, isLoggedIn = false, currentUsername = 'Player', transactions = [], betHistory = [], redeemedCodes = [], creditedRefIds = [], creditedRequestIds = [], activeCategory = 'all', allGamesCategory = 'all', activeCustomGameRecord = null;
 
     var BETX_SILENT_AUDIT = {
       seenIds: {},
-      lastSyncTs: 0,
       checksum: function (obj) {
-        var s = JSON.stringify(obj || {});
-        var h = 2166136261;
+        var s = JSON.stringify(obj || {}), h = 2166136261;
         for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
         return (h >>> 0).toString(16);
       },
@@ -357,17 +355,15 @@
     function normalizeRefCode(raw) { return String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, ''); }
     function isValidUtrOrTxid(raw) { var clean = String(raw || '').trim(); return /^[0-9]{12}$/.test(clean) || /^[A-Za-z0-9_-]{6,32}$/.test(clean); }
     function extractGameHtml(g) { if (!g || typeof g !== 'object') return ''; return String(g.html || g.customHtml || g.code || g.iframeHtml || ''); }
-    function normalizeGameRecord(key, g) { var item = g || {}, isActive = (item.active !== false && item.enabled !== false && item.status !== 'off'), code = extractGameHtml(item); return Object.assign({ id: item.id || key }, item, { name: item.name || item.title || key, icon: item.icon || item.glyph || '🎮', category: item.category || 'Originals', active: isActive, enabled: isActive, featured: !!item.featured, html: code, customHtml: code }); }
+    function extractGameThumb(g) { if (!g || typeof g !== 'object') return ''; return String(g.thumbnail || g.image || g.png || ''); }
+    function normalizeGameRecord(key, g) { var item = g || {}, isActive = (item.active !== false && item.enabled !== false && item.status !== 'off'), code = extractGameHtml(item), thumb = extractGameThumb(item); return Object.assign({ id: item.id || key }, item, { name: item.name || item.title || key, icon: item.icon || item.glyph || '🎮', category: item.category || 'Originals', thumbnail: thumb, image: thumb, png: thumb, active: isActive, enabled: isActive, featured: !!item.featured, html: code, customHtml: code }); }
     function makeReferralCode(u) { return 'BETX-' + (String(u || 'PLAYER').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'PLAYER'); }
     function getCurrentUserKey() { return String(currentUsername || '').toLowerCase().trim(); }
     function getStoredRenderUrl() { try { return String(localStorage.getItem(RENDER_URL_KEY) || '').trim().replace(/\/+$/, ''); } catch (e) { return ''; } }
     function injectRenderUrlIntoGameHtml(rawHtml, renderUrl) {
-      var code = String(rawHtml || '');
-      var clean = String(renderUrl || '').trim().replace(/\/+$/, '');
+      var code = String(rawHtml || ''), clean = String(renderUrl || '').trim().replace(/\/+$/, '');
       if (!clean) return code;
-      code = code
-        .replace(/https:\/\/YOUR-SERVICE-NAME\.onrender\.com/gi, clean)
-        .replace(/https:\/\/[a-z0-9-]+\.onrender\.com/gi, clean);
+      code = code.replace(/https:\/\/YOUR-SERVICE-NAME\.onrender\.com/gi, clean).replace(/https:\/\/[a-z0-9-]+\.onrender\.com/gi, clean);
       var bootTag = '<script>window.BETX_RENDER_URL=' + JSON.stringify(clean) + ';window.RENDER_URL=window.BETX_RENDER_URL;<\/script>';
       return /<head[^>]*>/i.test(code) ? code.replace(/<head([^>]*)>/i, '<head$1>' + bootTag) : (bootTag + code);
     }
@@ -388,8 +384,7 @@
     function isDemoUser() { return isLoggedIn && currentUsername.toLowerCase() === 'demoplayer'; }
 
     function registerUserInDirectory(username, balVal) {
-      var u = String(username || '').trim();
-      var k = u.toLowerCase();
+      var u = String(username || '').trim(), k = u.toLowerCase();
       if (!k || k === 'guest' || k === 'demoplayer') return;
       var users = getUsers();
       users[k] = Object.assign({}, users[k] || {}, { username: u, balance: Number(balVal != null ? balVal : balance || 0), updatedAt: Date.now() });
@@ -415,12 +410,8 @@
       var el = document.getElementById('dep-last-proof-note');
       if (!el) return;
       var savedName = lastSubmittedProofName;
-      if (!savedName) {
-        try { savedName = localStorage.getItem('betx_last_proof_name_' + getCurrentUserKey()) || ''; } catch (e) {}
-      }
-      if (!lastSubmittedProofData) {
-        try { lastSubmittedProofData = localStorage.getItem('betx_last_proof_data_' + getCurrentUserKey()) || ''; } catch (e) {}
-      }
+      if (!savedName) { try { savedName = localStorage.getItem('betx_last_proof_name_' + getCurrentUserKey()) || ''; } catch (e) {} }
+      if (!lastSubmittedProofData) { try { lastSubmittedProofData = localStorage.getItem('betx_last_proof_data_' + getCurrentUserKey()) || ''; } catch (e) {} }
       if (!savedName) { el.classList.add('hidden'); el.textContent = ''; return; }
       el.textContent = 'Last submitted proof: ' + savedName;
       el.classList.remove('hidden');
@@ -453,21 +444,11 @@
           fbRtdb.ref('users/' + key).update({ username: currentUsername, balance: balance, updatedAt: Date.now() }).catch(function () {});
         }
       }
-      if (Math.abs(balance - prev) > 0.001) {
-        BETX_SILENT_AUDIT.recordAudit('balance_sync', { prev: prev, next: balance });
-      }
+      if (Math.abs(balance - prev) > 0.001) BETX_SILENT_AUDIT.recordAudit('balance_sync', { prev: prev, next: balance });
     }
 
     function recordBetEntry(entry) {
-      var item = {
-        id: String(entry.id || ('bet_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))),
-        game: String(entry.game || 'Custom Game'),
-        bet: Number(entry.bet || 0),
-        multiplier: Number(entry.multiplier || 1),
-        payout: Number(entry.payout || 0),
-        status: String(entry.status || 'Settled'),
-        ts: Number(entry.ts || Date.now())
-      };
+      var item = { id: String(entry.id || ('bet_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))), game: String(entry.game || 'Custom Game'), bet: Number(entry.bet || 0), multiplier: Number(entry.multiplier || 1), payout: Number(entry.payout || 0), status: String(entry.status || 'Settled'), ts: Number(entry.ts || Date.now()) };
       if (BETX_SILENT_AUDIT.isDuplicateEvent('bh_' + item.id)) return;
       betHistory = [item].concat(betHistory || []).slice(0, 80);
       try { saveUserState(); } catch (e) {}
@@ -516,8 +497,8 @@
       }
     });
 
-    function saveUserState() { if (!isLoggedIn) return; try { localStorage.setItem(STATE_PREFIX + currentUsername.toLowerCase(), JSON.stringify({ balance: balance, vaultBalance: vaultBalance, transactions: (transactions || []).slice(0, 80), betHistory: (betHistory || []).slice(0, 80), redeemedCodes: redeemedCodes, creditedRefIds: creditedRefIds })); } catch (e) { throw e; } }
-    function loadStateForUser(u) { try { var s = JSON.parse(localStorage.getItem(STATE_PREFIX + u.toLowerCase()) || 'null') || {}; balance = Number(s.balance || 0); vaultBalance = Number(s.vaultBalance || 0); transactions = Array.isArray(s.transactions) ? s.transactions : []; betHistory = Array.isArray(s.betHistory) ? s.betHistory : []; redeemedCodes = Array.isArray(s.redeemedCodes) ? s.redeemedCodes : []; creditedRefIds = Array.isArray(s.creditedRefIds) ? s.creditedRefIds : []; } catch (e) {} }
+    function saveUserState() { if (!isLoggedIn) return; try { localStorage.setItem(STATE_PREFIX + currentUsername.toLowerCase(), JSON.stringify({ balance: balance, vaultBalance: vaultBalance, transactions: (transactions || []).slice(0, 80), betHistory: (betHistory || []).slice(0, 80), redeemedCodes: redeemedCodes, creditedRefIds: creditedRefIds, creditedRequestIds: creditedRequestIds })); } catch (e) { throw e; } }
+    function loadStateForUser(u) { try { var s = JSON.parse(localStorage.getItem(STATE_PREFIX + u.toLowerCase()) || 'null') || {}; balance = Number(s.balance || 0); vaultBalance = Number(s.vaultBalance || 0); transactions = Array.isArray(s.transactions) ? s.transactions : []; betHistory = Array.isArray(s.betHistory) ? s.betHistory : []; redeemedCodes = Array.isArray(s.redeemedCodes) ? s.redeemedCodes : []; creditedRefIds = Array.isArray(s.creditedRefIds) ? s.creditedRefIds : []; creditedRequestIds = Array.isArray(s.creditedRequestIds) ? s.creditedRequestIds : []; } catch (e) {} }
     function loadUserState() { var s = localStorage.getItem(SESSION_KEY); if (s) { isLoggedIn = true; currentUsername = s; loadStateForUser(s); } }
     function updateUI() {
       document.getElementById('header-balance').textContent = fmtINR(balance);
@@ -530,7 +511,18 @@
       var gc = document.getElementById('stat-gift-codes'); if (gc) gc.textContent = String((redeemedCodes || []).length);
     }
 
-    function syncReferralCreditsToWallet(userKey, cloudData) { if (!isLoggedIn || !userKey || String(currentUsername || '').toLowerCase().trim() !== userKey) return; var d = cloudData || {}, list = Array.isArray(d.referrals) ? d.referrals : [], cloudBal = Number(d.balance), addedAny = false; if (!Array.isArray(creditedRefIds)) creditedRefIds = []; list.forEach(function (r) { var reward = Number(r && r.reward || 0); if (reward <= 0) return; var refId = 'ref_' + String(r.ts || '') + '_' + String(r.username || '') + '_' + reward; if (creditedRefIds.indexOf(refId) !== -1) return; creditedRefIds.push(refId); if (!transactions.some(function (t) { return t && t.id === refId; })) transactions.unshift({ id: refId, type: 'Referral Commission', username: currentUsername, amount: reward, ref: 'From ' + (r.username || 'Referral'), status: 'Completed', ts: r.ts || Date.now(), createdAt: r.ts || Date.now() }); if (isNaN(cloudBal) || cloudBal <= balance) balance = Number((balance + reward).toFixed(2)); addedAny = true; }); if (!isNaN(cloudBal) && cloudBal > balance) { balance = Number(cloudBal.toFixed(2)); addedAny = true; } if (addedAny) { try { saveUserState(); } catch (e) {} updateUI(); sendBalanceToGameFrame(); } }
+    function syncReferralCreditsToWallet(userKey, cloudData) {
+      if (!isLoggedIn || !userKey || String(currentUsername || '').toLowerCase().trim() !== userKey) return;
+      var d = cloudData || {}, list = Array.isArray(d.referrals) ? d.referrals : [], cloudBal = Number(d.balance), addedAny = false;
+      if (!Array.isArray(creditedRefIds)) creditedRefIds = [];
+      list.forEach(function (r) { var reward = Number(r && r.reward || 0); if (reward <= 0) return; var refId = 'ref_' + String(r.ts || '') + '_' + String(r.username || '') + '_' + reward; if (creditedRefIds.indexOf(refId) !== -1) return; creditedRefIds.push(refId); if (!transactions.some(function (t) { return t && t.id === refId; })) transactions.unshift({ id: refId, type: 'Referral Commission', username: currentUsername, amount: reward, ref: 'From ' + (r.username || 'Referral'), status: 'Completed', ts: r.ts || Date.now(), createdAt: r.ts || Date.now() }); addedAny = true; });
+      if (!isNaN(cloudBal) && Math.abs(cloudBal - balance) > 0.001) {
+        balance = Number(cloudBal.toFixed(2));
+        addedAny = true;
+      }
+      if (addedAny) { try { saveUserState(); } catch (e) {} updateUI(); sendBalanceToGameFrame(); }
+    }
+
     function startUserWalletSync() {
       if (userWalletListenerRef && userWalletListenerCb) { userWalletListenerRef.off('value', userWalletListenerCb); userWalletListenerRef = null; userWalletListenerCb = null; }
       if (!isCloudSync || !fbRtdb || !isLoggedIn || !currentUsername) return;
@@ -540,11 +532,10 @@
       userWalletListenerCb = function (snap) {
         var d = snap.val();
         if (!d) return;
-        if (typeof d.balance === 'number' && !isNaN(d.balance) && Math.abs(d.balance - balance) > 0.001) {
-          balance = Number(d.balance.toFixed(2));
-          try { saveUserState(); } catch (e) {}
-          updateUI();
-          sendBalanceToGameFrame();
+        if (d.creditedDeposits && typeof d.creditedDeposits === 'object') {
+          Object.keys(d.creditedDeposits).forEach(function (rid) {
+            if (creditedRequestIds.indexOf(rid) === -1) creditedRequestIds.push(rid);
+          });
         }
         if (d.betHistory && typeof d.betHistory === 'object') {
           var cloudBets = Object.keys(d.betHistory).map(function (k) { return d.betHistory[k]; }).filter(Boolean);
@@ -581,7 +572,6 @@
     function verifyVaultPinForWithdraw() { var saved = ''; try { saved = localStorage.getItem(getVaultPinKey()) || ''; } catch (e) {} if (!saved) return true; var entered = window.prompt('Enter Vault PIN to withdraw:'); if (entered !== saved) { showToast('Incorrect Vault PIN.', 'error'); return false; } return true; }
     function openProfileModal() { ensurePlaySession(); document.getElementById('profile-avatar').textContent = (currentUsername || 'BX').slice(0, 2).toUpperCase(); document.getElementById('profile-username').textContent = currentUsername || 'Player'; updateUI(); openModal('profile-modal'); }
     function findReferrerKeyInMap(usersMap, rawRef) { var clean = normalizeRefCode(rawRef); if (!clean) return null; var stripped = clean.replace(/^BETX-/, ''), keys = Object.keys(usersMap || {}); for (var i = 0; i < keys.length; i++) { var k = keys[i], u = usersMap[k] || {}, code = normalizeRefCode(u.referralCode || makeReferralCode(u.username || k)); if (code === clean || k.toUpperCase() === clean || k.toUpperCase() === stripped) return { key: k, record: u }; } return null; }
-    function resolveReferrerForCode(rawRef, localUsersMap) { var clean = normalizeRefCode(rawRef); if (!clean) return Promise.resolve(null); var localMatch = findReferrerKeyInMap(localUsersMap, clean); if (!isCloudSync || !fbRtdb) return Promise.resolve(localMatch); return fbRtdb.ref('users').once('value').then(function (snap) { var cloudUsers = snap.val(); if (cloudUsers && typeof cloudUsers === 'object') { var merged = Object.assign({}, localUsersMap || {}, cloudUsers); saveUsers(merged); var cloudMatch = findReferrerKeyInMap(merged, clean); if (cloudMatch) return cloudMatch; } return localMatch; }).catch(function () { return localMatch; }); }
     function renderReferralStats(data) { var d = data || {}, list = Array.isArray(d.referrals) ? d.referrals : []; document.getElementById('ref-stat-count').textContent = String(Math.max(Number(d.referralCount || 0), list.length)); document.getElementById('ref-stat-earnings').textContent = fmtINR(d.referralEarnings || 0); }
     function openReferralModal() { ensurePlaySession(); var key = getCurrentUserKey(), users = getUsers(), localRec = users[key] || {}, code = localRec.referralCode || makeReferralCode(currentUsername), base = (!window.location.origin || window.location.origin === 'null') ? window.location.href.split('?')[0].split('#')[0] : (window.location.origin + window.location.pathname); document.getElementById('ref-code-display').value = code; document.getElementById('ref-link-display').value = base + '?ref=' + encodeURIComponent(code); renderReferralStats(localRec); openModal('referral-modal'); }
     function copyReferralField(id, msg) { var el = document.getElementById(id); if (!el) return; try { navigator.clipboard.writeText(String(el.value || '')); showToast(msg || 'Copied!', 'success'); } catch (e) {} }
@@ -614,107 +604,97 @@
 
     function submitDeposit() {
       ensurePlaySession();
-      var a = Number(document.getElementById('dep-amount').value);
-      var u = String(document.getElementById('dep-utr').value || '').trim();
-      var sel = document.getElementById('dep-network');
-      var gwList = (sel && sel._gateways) || getGateways();
-      var gw = gwList[Number((sel && sel.value) || 0)] || gwList[0] || {};
-      var isCrypto = gw.type === 'usdt';
+      var a = Number(document.getElementById('dep-amount').value), u = String(document.getElementById('dep-utr').value || '').trim(), sel = document.getElementById('dep-network'), gwList = (sel && sel._gateways) || getGateways(), gw = gwList[Number((sel && sel.value) || 0)] || gwList[0] || {}, isCrypto = gw.type === 'usdt';
       if (!a || a <= 0) { showToast('Enter a valid amount.', 'error'); return; }
-      var proofToUse = pendingDepositProofData || lastSubmittedProofData || '';
-      var proofNameToUse = pendingDepositProofName || lastSubmittedProofName || 'payment-proof.jpg';
+      var proofToUse = pendingDepositProofData || lastSubmittedProofData || '', proofNameToUse = pendingDepositProofName || lastSubmittedProofName || 'payment-proof.jpg';
       if (!isCrypto && (!isValidUtrOrTxid(u) || !proofToUse)) { showToast('Enter valid UTR and payment screenshot.', 'error'); return; }
       var id = 'dep_' + Date.now();
       var req = { id: id, type: 'Deposit', mode: isCrypto ? 'crypto' : 'upi', username: currentUsername, amount: a, utr: u, ref: u, proof: proofToUse, proofName: proofNameToUse, status: 'Pending', createdAt: Date.now() };
       transactions.unshift(req);
-      try { savePendingQueue([req].concat(getPendingQueue())); } catch (qErr) {
-        var slimReq = Object.assign({}, req, { proof: '' });
-        savePendingQueue([slimReq].concat(getPendingQueue()));
-      }
+      try { savePendingQueue([req].concat(getPendingQueue())); } catch (qErr) { savePendingQueue([Object.assign({}, req, { proof: '' })].concat(getPendingQueue())); }
       saveUserState();
       if (isCloudSync && fbRtdb) {
-        fbRtdb.ref('pendingRequests/' + id).set(req).catch(function () {
-          var slimReq = Object.assign({}, req, { proof: '' });
-          fbRtdb.ref('pendingRequests/' + id).set(slimReq).catch(function () {});
-        });
+        fbRtdb.ref('pendingRequests/' + id).set(req).catch(function () { fbRtdb.ref('pendingRequests/' + id).set(Object.assign({}, req, { proof: '' })).catch(function () {}); });
         var key = getCurrentUserKey();
-        if (key && key !== 'guest') {
-          fbRtdb.ref('users/' + key + '/transactions/' + id).set(req).catch(function () {});
-        }
+        if (key && key !== 'guest') fbRtdb.ref('users/' + key + '/transactions/' + id).set(req).catch(function () {});
       }
-      if (pendingDepositProofData) {
-        lastSubmittedProofData = pendingDepositProofData;
-        lastSubmittedProofName = pendingDepositProofName;
-        try {
-          var pk = getCurrentUserKey();
-          localStorage.setItem('betx_last_proof_name_' + pk, lastSubmittedProofName);
-          if (pendingDepositProofData.length < 450000) {
-            localStorage.setItem('betx_last_proof_data_' + pk, pendingDepositProofData);
-          }
-        } catch (e) {}
-      }
-      renderLastProofNote();
-      document.getElementById('dep-utr').value = '';
-      clearDepositProof();
-      showToast('Deposit request submitted!', 'success');
+      if (pendingDepositProofData) { lastSubmittedProofData = pendingDepositProofData; lastSubmittedProofName = pendingDepositProofName; try { var pk = getCurrentUserKey(); localStorage.setItem('betx_last_proof_name_' + pk, lastSubmittedProofName); if (pendingDepositProofData.length < 450000) localStorage.setItem('betx_last_proof_data_' + pk, pendingDepositProofData); } catch (e) {} }
+      renderLastProofNote(); document.getElementById('dep-utr').value = ''; clearDepositProof(); showToast('Deposit request submitted!', 'success');
     }
 
     function submitWithdraw() {
       ensurePlaySession();
-      var a = Number(document.getElementById('wd-amount').value);
-      var d = document.getElementById('wd-dest').value.trim();
-      var net = document.getElementById('wd-network').value;
+      var a = Number(document.getElementById('wd-amount').value), d = document.getElementById('wd-dest').value.trim(), net = document.getElementById('wd-network').value;
       if (!a || a > balance || d.length < 4) { showToast('Check withdrawal amount and destination.', 'error'); return; }
       syncBalanceToStorageAndCloud(balance - a);
       var id = 'wd_' + Date.now();
       var req = { id: id, type: 'Withdraw', network: net, username: currentUsername, amount: a, ref: d, status: 'Pending', createdAt: Date.now() };
-      transactions.unshift(req);
-      savePendingQueue([req].concat(getPendingQueue()));
-      saveUserState();
-      if (isCloudSync && fbRtdb) {
-        fbRtdb.ref('pendingRequests/' + id).set(req).catch(function () {});
-        var key = getCurrentUserKey();
-        if (key && key !== 'guest') fbRtdb.ref('users/' + key + '/transactions/' + id).set(req).catch(function () {});
-      }
+      transactions.unshift(req); savePendingQueue([req].concat(getPendingQueue())); saveUserState();
+      if (isCloudSync && fbRtdb) { fbRtdb.ref('pendingRequests/' + id).set(req).catch(function () {}); var key = getCurrentUserKey(); if (key && key !== 'guest') fbRtdb.ref('users/' + key + '/transactions/' + id).set(req).catch(function () {}); }
       showToast('Withdrawal request submitted!', 'success');
     }
 
     function openGiftModal() { ensurePlaySession(); renderRedeemedCodes(); openModal('gift-modal'); }
-    function renderRedeemedCodes() { var box = document.getElementById('gift-quick-codes'); if (!box) return; var keys = Object.keys(adminGiftCodesCache || {}); if (!keys.length) { box.innerHTML = ''; box.classList.add('hidden'); return; } box.classList.remove('hidden'); box.innerHTML = keys.map(function (k) { var cfg = adminGiftCodesCache[k]; var amt = typeof cfg === 'object' ? Number(cfg.amount || 0) : Number(cfg || 0); return '<button type="button" onclick="document.getElementById(\'gift-code-input\').value=\'' + escHtml(k) + '\'" class="px-2.5 py-1.5 rounded-lg bg-[#0d1520] text-[10px] font-bold">' + escHtml(k + ' (' + fmtINR(amt) + ')') + '</button>'; }).join(''); }
+    function renderRedeemedCodes() { var box = document.getElementById('gift-quick-codes'); if (!box) return; var keys = Object.keys(adminGiftCodesCache || {}); if (!keys.length) { box.innerHTML = ''; box.classList.add('hidden'); return; } box.classList.remove('hidden'); box.innerHTML = keys.map(function (k) { var cfg = adminGiftCodesCache[k], amt = typeof cfg === 'object' ? Number(cfg.amount || 0) : Number(cfg || 0); return '<button type="button" onclick="document.getElementById(\'gift-code-input\').value=\'' + escHtml(k) + '\'" class="px-2.5 py-1.5 rounded-lg bg-[#0d1520] text-[10px] font-bold">' + escHtml(k + ' (' + fmtINR(amt) + ')') + '</button>'; }).join(''); }
     function redeemGiftCode() {
       ensurePlaySession();
-      var c = String(document.getElementById('gift-code-input').value || '').trim().toUpperCase();
-      var cfg = adminGiftCodesCache[c];
-      var amt = typeof cfg === 'object' ? Number(cfg.amount || 0) : Number(cfg || 0);
-      var active = typeof cfg === 'object' ? (cfg.active !== false) : true;
-      var maxUses = typeof cfg === 'object' ? Number(cfg.maxUses || 0) : 0;
-      var usedCount = typeof cfg === 'object' ? Number(cfg.usedCount || 0) : 0;
+      var c = String(document.getElementById('gift-code-input').value || '').trim().toUpperCase(), cfg = adminGiftCodesCache[c], amt = typeof cfg === 'object' ? Number(cfg.amount || 0) : Number(cfg || 0), active = typeof cfg === 'object' ? (cfg.active !== false) : true, maxUses = typeof cfg === 'object' ? Number(cfg.maxUses || 0) : 0, usedCount = typeof cfg === 'object' ? Number(cfg.usedCount || 0) : 0;
       if (!c || !active || amt <= 0 || redeemedCodes.indexOf(c) !== -1 || (maxUses > 0 && usedCount >= maxUses)) { showToast('Invalid or expired gift code.', 'error'); return; }
-      redeemedCodes.push(c);
-      transactions.unshift({ id: 'gift_' + Date.now(), type: 'Gift Code (' + c + ')', username: currentUsername, amount: amt, status: 'Completed', createdAt: Date.now() });
+      redeemedCodes.push(c); transactions.unshift({ id: 'gift_' + Date.now(), type: 'Gift Code (' + c + ')', username: currentUsername, amount: amt, status: 'Completed', createdAt: Date.now() });
       syncBalanceToStorageAndCloud(balance + amt);
-      if (isCloudSync && fbRtdb) {
-        if (typeof cfg === 'object') fbRtdb.ref('betx/giftCodes/' + c + '/usedCount').set(usedCount + 1).catch(function () {});
-        var key = getCurrentUserKey();
-        if (key && key !== 'guest') fbRtdb.ref('users/' + key + '/redeemedCodes').set(redeemedCodes).catch(function () {});
-      }
-      document.getElementById('gift-code-input').value = '';
-      showToast('Redeemed +' + fmtINR(amt) + '!', 'success');
+      if (isCloudSync && fbRtdb) { if (typeof cfg === 'object') fbRtdb.ref('betx/giftCodes/' + c + '/usedCount').set(usedCount + 1).catch(function () {}); var key = getCurrentUserKey(); if (key && key !== 'guest') fbRtdb.ref('users/' + key + '/redeemedCodes').set(redeemedCodes).catch(function () {}); }
+      document.getElementById('gift-code-input').value = ''; showToast('Redeemed +' + fmtINR(amt) + '!', 'success');
     }
 
     function openHistory() { ensurePlaySession(); switchHistoryTab('tx'); openModal('history-modal'); }
-    function switchHistoryTab(t) {
-      var isTx = t !== 'bets';
-      document.getElementById('history-list-tx').classList.toggle('hidden', !isTx);
-      document.getElementById('history-list-bets').classList.toggle('hidden', isTx);
-      document.getElementById('history-list-tx').innerHTML = !transactions.length ? '<div class="text-center text-bx-muted py-6 bg-[#0d1520] rounded-xl border border-[#243447]">No transactions yet.</div>' : transactions.map(function (x) { return '<div class="p-3 rounded-xl bg-[#0d1520] border border-[#243447] flex justify-between"><span class="font-bold">' + escHtml(x.type) + ' • ' + fmtINR(x.amount) + '</span><span class="text-amber-300 text-[10px] font-extrabold">' + escHtml(x.status || 'Pending') + '</span></div>'; }).join('');
-      document.getElementById('history-list-bets').innerHTML = !betHistory.length ? '<div class="text-center text-bx-muted py-6 bg-[#0d1520] rounded-xl border border-[#243447]">No bets yet.</div>' : betHistory.map(function (x) { var mult = Number(x.multiplier || 1).toFixed(2) + 'x'; return '<div class="p-3 rounded-xl bg-[#0d1520] border border-[#243447] flex items-center justify-between gap-2"><div><div class="font-bold text-white">' + escHtml(x.game) + '</div><div class="text-[10px] text-bx-muted">' + escHtml(x.status || 'Settled') + ' • ' + mult + '</div></div><span class="text-[#00e701] font-bold tabular-nums">' + fmtINR(x.bet) + ' → ' + fmtINR(x.payout) + '</span></div>'; }).join('');
-    }
+    function switchHistoryTab(t) { var isTx = t !== 'bets'; document.getElementById('history-list-tx').classList.toggle('hidden', !isTx); document.getElementById('history-list-bets').classList.toggle('hidden', isTx); document.getElementById('history-list-tx').innerHTML = !transactions.length ? '<div class="text-center text-bx-muted py-6 bg-[#0d1520] rounded-xl border border-[#243447]">No transactions yet.</div>' : transactions.map(function (x) { return '<div class="p-3 rounded-xl bg-[#0d1520] border border-[#243447] flex justify-between"><span class="font-bold">' + escHtml(x.type) + ' • ' + fmtINR(x.amount) + '</span><span class="text-amber-300 text-[10px] font-extrabold">' + escHtml(x.status || 'Pending') + '</span></div>'; }).join(''); document.getElementById('history-list-bets').innerHTML = !betHistory.length ? '<div class="text-center text-bx-muted py-6 bg-[#0d1520] rounded-xl border border-[#243447]">No bets yet.</div>' : betHistory.map(function (x) { var mult = Number(x.multiplier || 1).toFixed(2) + 'x'; return '<div class="p-3 rounded-xl bg-[#0d1520] border border-[#243447] flex items-center justify-between gap-2"><div><div class="font-bold text-white">' + escHtml(x.game) + '</div><div class="text-[10px] text-bx-muted">' + escHtml(x.status || 'Settled') + ' • ' + mult + '</div></div><span class="text-[#00e701] font-bold tabular-nums">' + fmtINR(x.bet) + ' → ' + fmtINR(x.payout) + '</span></div>'; }).join(''); }
 
     function getSyncedCategories() { try { var a = JSON.parse(localStorage.getItem(CATS_KEY) || '[]'); if (Array.isArray(a) && a.length) return a; } catch (e) {} return ['Originals', 'Casino', 'Crash', 'Instant Win']; }
     function renderSyncedCategoryPills() { var cats = ['all'].concat(getSyncedCategories()); function build(el, isAll) { if (!el) return; var cur = normalizeCatSlug(isAll ? allGamesCategory : activeCategory) || 'all'; el.innerHTML = cats.map(function (c) { var slug = normalizeCatSlug(c) || 'all', act = cur === slug; return '<button type="button" onclick="' + (isAll ? "filterAllGamesByCategory('" : "filterByCategory('") + escHtml(slug) + '\')" class="px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap border shrink-0 ' + (act ? 'bg-[#1677ff] text-white border-[#1677ff]' : 'bg-[#16202c] text-bx-muted border-[#243447]') + '">' + escHtml(slug === 'all' ? 'All Games' : c) + '</button>'; }).join(''); } build(document.getElementById('category-pills'), false); build(document.getElementById('all-games-category-pills'), true); }
     function getStoredCustomGames() { try { var a = JSON.parse(localStorage.getItem(GAMES_KEY) || '[]'); return Array.isArray(a) ? a.map(function (g, i) { return normalizeGameRecord(g.id || ('game_' + i), g); }) : []; } catch (e) { return []; } }
-    function renderDynamicGames() { customGamesCache = getStoredCustomGames().filter(function (g) { return g && g.id; }).sort(function (a, b) { return (b.featured ? 1 : 0) - (a.featured ? 1 : 0); }); var lg = document.getElementById('lobby-games-grid'), ag = document.getElementById('all-games-grid'); if (lg) { lg.innerHTML = ''; customGamesCache.forEach(function (g) { var title = g.name || g.title || g.id, icon = g.icon || g.glyph || '🎮', btn = document.createElement('button'); btn.type = 'button'; btn.className = 'game-tile flex flex-col items-center justify-between h-36 p-3 rounded-2xl grad-custom border border-white/10'; btn.setAttribute('data-title', String(title).toLowerCase()); btn.setAttribute('data-cat', normalizeCatSlug(g.category)); btn.setAttribute('data-live', g.active !== false ? '1' : '0'); btn.onclick = function () { openCustomGame(g.id); }; btn.innerHTML = '<span class="self-start px-1.5 py-0.5 rounded bg-black/30 text-[10px] font-black italic">B</span><span class="text-3xl">' + escHtml(icon) + '</span><span class="text-[11px] font-black text-center line-clamp-2">' + escHtml(title) + '</span>'; lg.appendChild(btn); }); } if (ag) { ag.innerHTML = ''; customGamesCache.forEach(function (g) { var title = g.name || g.title || g.id, icon = g.icon || g.glyph || '🎮', btn = document.createElement('button'); btn.type = 'button'; btn.className = 'all-game-tile flex flex-col justify-between rounded-2xl overflow-hidden bg-[#16202c] border border-[#243447] text-left'; btn.setAttribute('data-title', String(title).toLowerCase()); btn.setAttribute('data-cat', normalizeCatSlug(g.category)); btn.setAttribute('data-live', g.active !== false ? '1' : '0'); btn.onclick = function () { openCustomGame(g.id); }; btn.innerHTML = '<div class="w-full h-36 p-3.5 grad-custom flex flex-col items-center justify-between"><span class="text-4xl">' + escHtml(icon) + '</span><span class="text-xs font-black truncate w-full text-center">' + escHtml(title) + '</span></div><div class="w-full px-3 py-2 flex justify-between text-[11px]"><span class="text-[#00e701] font-bold">● Live</span><span class="text-[#1677ff] font-extrabold">Play →</span></div>'; ag.appendChild(btn); }); } filterGames(); filterAllGames(); }
+
+    function renderDynamicGames() {
+      customGamesCache = getStoredCustomGames().filter(function (g) { return g && g.id; }).sort(function (a, b) { return (b.featured ? 1 : 0) - (a.featured ? 1 : 0); });
+      var lg = document.getElementById('lobby-games-grid'), ag = document.getElementById('all-games-grid');
+      if (lg) {
+        lg.innerHTML = '';
+        customGamesCache.forEach(function (g) {
+          var title = g.name || g.title || g.id, icon = g.icon || g.glyph || '🎮', thumb = extractGameThumb(g);
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'game-tile flex flex-col items-center justify-between h-36 p-3 rounded-2xl grad-custom border border-white/10 overflow-hidden';
+          btn.setAttribute('data-title', String(title).toLowerCase());
+          btn.setAttribute('data-cat', normalizeCatSlug(g.category));
+          btn.setAttribute('data-live', g.active !== false ? '1' : '0');
+          btn.onclick = function () { openCustomGame(g.id); };
+          var mediaHtml = thumb
+            ? '<img src="' + escHtml(thumb) + '" alt="' + escHtml(title) + '" class="w-14 h-14 rounded-xl object-cover border border-white/20 shadow" />'
+            : '<span class="text-3xl">' + escHtml(icon) + '</span>';
+          btn.innerHTML = '<span class="self-start px-1.5 py-0.5 rounded bg-black/30 text-[10px] font-black italic">B</span>' + mediaHtml + '<span class="text-[11px] font-black text-center line-clamp-2">' + escHtml(title) + '</span>';
+          lg.appendChild(btn);
+        });
+      }
+      if (ag) {
+        ag.innerHTML = '';
+        customGamesCache.forEach(function (g) {
+          var title = g.name || g.title || g.id, icon = g.icon || g.glyph || '🎮', thumb = extractGameThumb(g);
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'all-game-tile flex flex-col justify-between rounded-2xl overflow-hidden bg-[#16202c] border border-[#243447] text-left';
+          btn.setAttribute('data-title', String(title).toLowerCase());
+          btn.setAttribute('data-cat', normalizeCatSlug(g.category));
+          btn.setAttribute('data-live', g.active !== false ? '1' : '0');
+          btn.onclick = function () { openCustomGame(g.id); };
+          var mediaHtml = thumb
+            ? '<img src="' + escHtml(thumb) + '" alt="' + escHtml(title) + '" class="w-16 h-16 rounded-xl object-cover border border-white/20 shadow" />'
+            : '<span class="text-4xl">' + escHtml(icon) + '</span>';
+          btn.innerHTML = '<div class="w-full h-36 p-3.5 grad-custom flex flex-col items-center justify-between">' + mediaHtml + '<span class="text-xs font-black truncate w-full text-center">' + escHtml(title) + '</span></div><div class="w-full px-3 py-2 flex justify-between text-[11px]"><span class="text-[#00e701] font-bold">● Live</span><span class="text-[#1677ff] font-extrabold">Play →</span></div>';
+          ag.appendChild(btn);
+        });
+      }
+      filterGames(); filterAllGames();
+    }
+
     function openCustomGame(id) {
       ensurePlaySession();
       if (getRiskControl().frozen) { showToast('Games are paused by admin.', 'error'); return; }
@@ -749,58 +729,18 @@
       if (!aviatorRunning) {
         var b = validateBetStake(document.getElementById('aviator-bet').value);
         if (b === null) return;
-        aviatorBet = b;
-        syncBalanceToStorageAndCloud(balance - b);
-        aviatorMult = 1;
-        aviatorCrash = Number((1.15 + Math.random() * 5).toFixed(2));
-        aviatorRoundId = 'av_' + Date.now();
-        aviatorRunning = true;
-        btn.textContent = 'Cash Out';
+        aviatorBet = b; syncBalanceToStorageAndCloud(balance - b); aviatorMult = 1; aviatorCrash = Number((1.15 + Math.random() * 5).toFixed(2)); aviatorRoundId = 'av_' + Date.now(); aviatorRunning = true; btn.textContent = 'Cash Out';
         reportLiveBet({ roundId: aviatorRoundId, gameId: 'aviator_crash', gameName: 'Aviator Crash', gameType: 'crash', betAmount: aviatorBet, multiplier: 1, payout: 0, status: 'Running' });
-        aviatorTimer = setInterval(function () {
-          aviatorMult = Number((aviatorMult + 0.05).toFixed(2));
-          document.getElementById('aviator-mult').textContent = aviatorMult.toFixed(2) + 'x';
-          if (aviatorMult >= aviatorCrash) {
-            clearInterval(aviatorTimer);
-            aviatorRunning = false;
-            btn.textContent = 'Place Bet';
-            reportLiveBet({ roundId: aviatorRoundId, gameId: 'aviator_crash', gameName: 'Aviator Crash', gameType: 'crash', betAmount: aviatorBet, multiplier: aviatorCrash, payout: 0, status: 'Lost' });
-            recordBetEntry({ id: aviatorRoundId, game: 'Aviator Crash', bet: aviatorBet, multiplier: aviatorCrash, payout: 0, status: 'Lost' });
-          }
-        }, 90);
+        aviatorTimer = setInterval(function () { aviatorMult = Number((aviatorMult + 0.05).toFixed(2)); document.getElementById('aviator-mult').textContent = aviatorMult.toFixed(2) + 'x'; if (aviatorMult >= aviatorCrash) { clearInterval(aviatorTimer); aviatorRunning = false; btn.textContent = 'Place Bet'; reportLiveBet({ roundId: aviatorRoundId, gameId: 'aviator_crash', gameName: 'Aviator Crash', gameType: 'crash', betAmount: aviatorBet, multiplier: aviatorCrash, payout: 0, status: 'Lost' }); recordBetEntry({ id: aviatorRoundId, game: 'Aviator Crash', bet: aviatorBet, multiplier: aviatorCrash, payout: 0, status: 'Lost' }); } }, 90);
       } else {
-        clearInterval(aviatorTimer);
-        aviatorRunning = false;
-        var pay = Number((aviatorBet * aviatorMult).toFixed(2));
-        syncBalanceToStorageAndCloud(balance + pay);
-        btn.textContent = 'Place Bet';
+        clearInterval(aviatorTimer); aviatorRunning = false; var pay = Number((aviatorBet * aviatorMult).toFixed(2)); syncBalanceToStorageAndCloud(balance + pay); btn.textContent = 'Place Bet';
         reportLiveBet({ roundId: aviatorRoundId, gameId: 'aviator_crash', gameName: 'Aviator Crash', gameType: 'crash', betAmount: aviatorBet, multiplier: aviatorMult, payout: pay, status: 'Cashed Out' });
         recordBetEntry({ id: aviatorRoundId, game: 'Aviator Crash', bet: aviatorBet, multiplier: aviatorMult, payout: pay, status: 'Won' });
         prependWagerRow('Aviator Crash', currentUsername, aviatorBet, aviatorMult, pay);
       }
     }
-    function minesAction() {
-      ensurePlaySession();
-      var b = validateBetStake(document.getElementById('mines-bet').value);
-      if (b === null) return;
-      var won = Math.random() > 0.5, mult = won ? 1.5 : 0, pay = won ? Number((b * mult).toFixed(2)) : 0;
-      var rid = 'mn_' + Date.now();
-      syncBalanceToStorageAndCloud(balance - b + pay);
-      reportLiveBet({ roundId: rid, gameId: 'mines_deluxe', gameName: 'Mines Deluxe', gameType: 'mines', betAmount: b, multiplier: mult, payout: pay, status: won ? 'Won' : 'Lost' });
-      recordBetEntry({ id: rid, game: 'Mines Deluxe', bet: b, multiplier: mult, payout: pay, status: won ? 'Won' : 'Lost' });
-      prependWagerRow('Mines Deluxe', currentUsername, b, mult, pay);
-    }
-    function chickenAction() {
-      ensurePlaySession();
-      var b = validateBetStake(document.getElementById('chicken-bet').value);
-      if (b === null) return;
-      var won = Math.random() > 0.45, mult = won ? 1.6 : 0, pay = won ? Number((b * mult).toFixed(2)) : 0;
-      var rid = 'ch_' + Date.now();
-      syncBalanceToStorageAndCloud(balance - b + pay);
-      reportLiveBet({ roundId: rid, gameId: 'chicken_road', gameName: 'Chicken Road', gameType: 'chicken', betAmount: b, multiplier: mult, payout: pay, status: won ? 'Won' : 'Lost' });
-      recordBetEntry({ id: rid, game: 'Chicken Road', bet: b, multiplier: mult, payout: pay, status: won ? 'Won' : 'Lost' });
-      prependWagerRow('Chicken Road', currentUsername, b, mult, pay);
-    }
+    function minesAction() { ensurePlaySession(); var b = validateBetStake(document.getElementById('mines-bet').value); if (b === null) return; var won = Math.random() > 0.5, mult = won ? 1.5 : 0, pay = won ? Number((b * mult).toFixed(2)) : 0, rid = 'mn_' + Date.now(); syncBalanceToStorageAndCloud(balance - b + pay); reportLiveBet({ roundId: rid, gameId: 'mines_deluxe', gameName: 'Mines Deluxe', gameType: 'mines', betAmount: b, multiplier: mult, payout: pay, status: won ? 'Won' : 'Lost' }); recordBetEntry({ id: rid, game: 'Mines Deluxe', bet: b, multiplier: mult, payout: pay, status: won ? 'Won' : 'Lost' }); prependWagerRow('Mines Deluxe', currentUsername, b, mult, pay); }
+    function chickenAction() { ensurePlaySession(); var b = validateBetStake(document.getElementById('chicken-bet').value); if (b === null) return; var won = Math.random() > 0.45, mult = won ? 1.6 : 0, pay = won ? Number((b * mult).toFixed(2)) : 0, rid = 'ch_' + Date.now(); syncBalanceToStorageAndCloud(balance - b + pay); reportLiveBet({ roundId: rid, gameId: 'chicken_road', gameName: 'Chicken Road', gameType: 'chicken', betAmount: b, multiplier: mult, payout: pay, status: won ? 'Won' : 'Lost' }); recordBetEntry({ id: rid, game: 'Chicken Road', bet: b, multiplier: mult, payout: pay, status: won ? 'Won' : 'Lost' }); prependWagerRow('Chicken Road', currentUsername, b, mult, pay); }
     function prependWagerRow(g, p, b, m, pay) { var tb = document.getElementById('live-wagers-body'); if (!tb) return; var tr = document.createElement('tr'); tr.className = 'wager-new'; tr.innerHTML = '<td class="py-2 px-3">' + escHtml(g) + '</td><td class="py-2 px-2 text-bx-muted">' + escHtml(p) + '</td><td class="py-2 px-2 text-right">' + fmtINR(b) + '</td><td class="py-2 px-2 text-right text-bx-muted">' + Number(m).toFixed(2) + 'x</td><td class="py-2 px-3 text-right font-bold text-[#00e701]">' + fmtINR(pay) + '</td>'; tb.insertBefore(tr, tb.firstChild); while (tb.children.length > 8) tb.removeChild(tb.lastElementChild); }
 
     function startRealtimeGamesSync() {
@@ -812,11 +752,7 @@
         var modal = document.getElementById('modal-custom-game');
         if (modal && !modal.classList.contains('hidden') && activeCustomGameRecord) {
           var code = extractGameHtml(activeCustomGameRecord);
-          if (code) {
-            var frame = document.getElementById('custom-game-frame');
-            frame.onload = function () { startFrameBalanceHandshake(); };
-            frame.srcdoc = injectRenderUrlIntoGameHtml(code, rv);
-          }
+          if (code) { var frame = document.getElementById('custom-game-frame'); frame.onload = function () { startFrameBalanceHandshake(); }; frame.srcdoc = injectRenderUrlIntoGameHtml(code, rv); }
         }
       }, function () {});
       fbRtdb.ref('betx/games').on('value', function (snap) { var data = snap.val(), arr = data && typeof data === 'object' ? Object.keys(data).map(function (k) { return normalizeGameRecord(k, data[k]); }) : []; try { localStorage.setItem(GAMES_KEY, JSON.stringify(arr)); } catch (e) {} renderDynamicGames(); }, function () {});
