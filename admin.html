@@ -115,13 +115,34 @@
           </div>
           <div id="adm-livebets-list" class="space-y-2 max-h-72 overflow-y-auto"></div>
         </div>
+
         <div class="rounded-2xl bg-[#16202c] border border-[#243447] p-4 space-y-3">
           <h2 class="text-sm font-extrabold text-white">🎮 Games Catalog</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input id="adm-game-name" type="text" placeholder="Game Name (e.g. Aviator Crash)" class="px-3 py-2 rounded-xl bg-[#0d1520] border border-[#243447] text-xs font-bold text-white" />
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="adm-game-name" type="text" placeholder="Game Name (e.g. Pilot Chicken)" class="sm:col-span-2 px-3 py-2 rounded-xl bg-[#0d1520] border border-[#243447] text-xs font-bold text-white" />
             <input id="adm-game-cat" type="text" value="Originals" placeholder="Category" class="px-3 py-2 rounded-xl bg-[#0d1520] border border-[#243447] text-xs font-bold text-white" />
           </div>
-          <input id="adm-render-url" type="url" placeholder="Render Live Server URL (e.g. https://your-app.onrender.com)" onchange="saveAdminRenderUrl(this.value)" class="w-full px-3 py-2 rounded-xl bg-[#0d1520] border border-[#243447] text-xs font-bold text-white" />
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="adm-game-icon" type="text" value="🎮" maxlength="4" placeholder="Icon (e.g. 🐔)" class="px-3 py-2 rounded-xl bg-[#0d1520] border border-[#243447] text-xs font-bold text-white" />
+            <input id="adm-game-thumb-url" type="url" oninput="handleGameThumbUrl(this.value)" placeholder="PNG / Thumbnail URL (optional)" class="sm:col-span-2 px-3 py-2 rounded-xl bg-[#0d1520] border border-[#243447] text-xs font-bold text-white" />
+          </div>
+          <div class="p-3 rounded-xl bg-[#0d1520] border border-[#243447] flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <img id="adm-game-thumb-preview" src="" alt="Thumbnail preview" class="hidden w-12 h-12 rounded-xl object-cover border border-[#243447] shrink-0" />
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white">Game PNG Thumbnail</div>
+                <div id="adm-game-thumb-meta" class="text-[10px] text-bx-muted truncate">Upload PNG/JPG or paste URL (auto-compressed)</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <label class="px-2.5 py-1.5 rounded-lg bg-[#1c2a3a] border border-[#243447] text-[11px] font-bold text-[#1677ff] cursor-pointer">
+                PNG
+                <input id="adm-game-thumb-file" type="file" accept="image/png,image/jpeg,image/webp" onchange="handleGameThumbUpload(this)" class="hidden" />
+              </label>
+              <button type="button" onclick="clearGameThumb()" class="px-2 py-1.5 rounded-lg bg-[#261116] text-[11px] font-bold text-red-300">Clear</button>
+            </div>
+          </div>
+          <input id="adm-render-url" type="url" placeholder="Render Live Server URL (e.g. https://betx-93mi.onrender.com)" onchange="saveAdminRenderUrl(this.value)" class="w-full px-3 py-2 rounded-xl bg-[#0d1520] border border-[#243447] text-xs font-bold text-white" />
           <textarea id="adm-game-html" rows="4" placeholder="Paste full game HTML..." class="w-full px-3 py-2 rounded-xl bg-[#0d1520] border border-[#243447] text-[11px] font-mono text-white"></textarea>
           <button type="button" onclick="adminAddGame()" class="w-full py-2.5 rounded-xl bg-[#00e701] text-black text-xs font-black">+ Publish Game</button>
           <div id="adm-games-list" class="space-y-2"></div>
@@ -166,7 +187,6 @@
     </main>
   </div>
 
-  <!-- Dark Payment Screenshot Modal -->
   <div id="proof-preview-modal" class="hidden fixed inset-0 z-[170] bg-[#05090f]/90 flex items-center justify-center p-4" onclick="closeProofModal()">
     <div class="w-full max-w-sm rounded-2xl bg-[#16202c] border border-[#243447] p-4 space-y-3 shadow-2xl" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between">
@@ -182,9 +202,8 @@
   <script>
     var FIREBASE_CONFIG = { apiKey: "AIzaSyCIaEynHVdsCyQnQ8tCY47ycNJ9y8q5c1I", authDomain: "betxp2p.firebaseapp.com", databaseURL: "https://betxp2p-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "betxp2p", storageBucket: "betxp2p.firebasestorage.app", messagingSenderId: "80433414501", appId: "1:80433414501:web:d49860e9a7c873b7e1e18c" };
     var STATE_PREFIX = 'betx_state_', USERS_KEY = 'betx_users', PENDING_KEY = 'betx_pending_deposits', GATEWAYS_KEY = 'betx_payment_gateways', GAMES_KEY = 'betx_custom_games', LIVE_BETS_KEY = 'betx_live_bets', GIFTS_KEY = 'betx_gift_codes', RENDER_URL_KEY = 'betx_render_url';
-    var fbRtdb = null, isCloudSync = false, suppressNextGameSnapshot = false, pendingGwQrData = '', adminReqFilter = 'all', liveBetsCache = [], gamesCache = [], giftCodesCache = {};
+    var fbRtdb = null, isCloudSync = false, suppressNextGameSnapshot = false, pendingGwQrData = '', pendingGameThumb = '', adminReqFilter = 'all', liveBetsCache = [], gamesCache = [], giftCodesCache = {}, approvedReqLock = {};
 
-    // Silent no-UI integrity & ledger logger
     var BETX_ADMIN_SILENT = {
       log: function (action, detail) {
         var entry = { action: action, ts: Date.now(), detail: detail || {} };
@@ -215,9 +234,7 @@
     function getGiftCodes() { try { return JSON.parse(localStorage.getItem(GIFTS_KEY) || '{}') || {}; } catch (e) { return {}; } }
     function saveGiftCodes(m) { giftCodesCache = m || {}; try { localStorage.setItem(GIFTS_KEY, JSON.stringify(giftCodesCache)); } catch (e) {} }
 
-    function getAdminRenderUrl() {
-      try { return String(localStorage.getItem(RENDER_URL_KEY) || '').trim().replace(/\/+$/, ''); } catch (e) { return ''; }
-    }
+    function getAdminRenderUrl() { try { return String(localStorage.getItem(RENDER_URL_KEY) || '').trim().replace(/\/+$/, ''); } catch (e) { return ''; } }
     function applyRenderUrlInput(val) {
       var clean = String(val || '').trim().replace(/\/+$/, '');
       try { localStorage.setItem(RENDER_URL_KEY, clean); } catch (e) {}
@@ -227,11 +244,57 @@
     function saveAdminRenderUrl(val) {
       var clean = String(val || '').trim().replace(/\/+$/, '');
       applyRenderUrlInput(clean);
-      if (isCloudSync && fbRtdb) {
-        fbRtdb.ref('betx/settings/renderUrl').set(clean).catch(function () {});
-      }
+      if (isCloudSync && fbRtdb) fbRtdb.ref('betx/settings/renderUrl').set(clean).catch(function () {});
       BETX_ADMIN_SILENT.log('render_url_save', { renderUrl: clean });
       showToast(clean ? 'Render URL saved!' : 'Render URL cleared.', 'success');
+    }
+
+    function setGameThumbPreview(src, label) {
+      var img = document.getElementById('adm-game-thumb-preview');
+      var meta = document.getElementById('adm-game-thumb-meta');
+      if (img) {
+        if (src) { img.src = src; img.classList.remove('hidden'); }
+        else { img.src = ''; img.classList.add('hidden'); }
+      }
+      if (meta) meta.textContent = label || 'Upload PNG/JPG or paste URL (auto-compressed)';
+    }
+    function handleGameThumbUrl(val) {
+      var clean = String(val || '').trim();
+      pendingGameThumb = clean;
+      setGameThumbPreview(clean, clean ? 'URL thumbnail attached' : '');
+    }
+    function handleGameThumbUpload(input) {
+      if (!input || !input.files || !input.files[0]) return;
+      var file = input.files[0];
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        var img = new Image();
+        img.onload = function () {
+          var maxDim = 420, w = img.width || 420, h = img.height || 420;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          var c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          var isPng = file.type === 'image/png';
+          pendingGameThumb = isPng ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.78);
+          var urlInp = document.getElementById('adm-game-thumb-url');
+          if (urlInp) urlInp.value = '';
+          setGameThumbPreview(pendingGameThumb, file.name + ' (' + Math.max(1, Math.round(pendingGameThumb.length * 0.75 / 1024)) + ' KB)');
+        };
+        img.src = String(ev.target.result || '');
+      };
+      reader.readAsDataURL(file);
+    }
+    function clearGameThumb() {
+      pendingGameThumb = '';
+      var f = document.getElementById('adm-game-thumb-file');
+      var u = document.getElementById('adm-game-thumb-url');
+      if (f) f.value = '';
+      if (u) u.value = '';
+      setGameThumbPreview('', '');
     }
 
     function adminAddGiftCode() {
@@ -244,42 +307,17 @@
       map[code] = { code: code, amount: Number(amt.toFixed(2)), maxUses: maxUses, usedCount: Number(prev.usedCount || 0), active: true, updatedAt: Date.now() };
       saveGiftCodes(map);
       if (isCloudSync && fbRtdb) fbRtdb.ref('betx/giftCodes/' + code).set(map[code]).catch(function () {});
-      BETX_ADMIN_SILENT.log('gift_code_save', map[code]);
-      document.getElementById('adm-gift-code').value = '';
-      document.getElementById('adm-gift-amt').value = '';
-      document.getElementById('adm-gift-max').value = '';
-      renderAdminPanel();
-      showToast('Gift code ' + code + ' saved!', 'success');
+      document.getElementById('adm-gift-code').value = ''; document.getElementById('adm-gift-amt').value = ''; document.getElementById('adm-gift-max').value = '';
+      renderAdminPanel(); showToast('Gift code ' + code + ' saved!', 'success');
     }
-    function adminToggleGiftCode(code) {
-      var map = getGiftCodes(), g = map[code];
-      if (!g) return;
-      g.active = g.active === false;
-      saveGiftCodes(map);
-      if (isCloudSync && fbRtdb) fbRtdb.ref('betx/giftCodes/' + code).update({ active: g.active }).catch(function () {});
-      renderAdminPanel();
-    }
-    function adminDeleteGiftCode(code) {
-      var map = getGiftCodes();
-      delete map[code];
-      saveGiftCodes(map);
-      if (isCloudSync && fbRtdb) fbRtdb.ref('betx/giftCodes/' + code).remove().catch(function () {});
-      renderAdminPanel();
-    }
+    function adminToggleGiftCode(code) { var map = getGiftCodes(), g = map[code]; if (!g) return; g.active = g.active === false; saveGiftCodes(map); if (isCloudSync && fbRtdb) fbRtdb.ref('betx/giftCodes/' + code).update({ active: g.active }).catch(function () {}); renderAdminPanel(); }
+    function adminDeleteGiftCode(code) { var map = getGiftCodes(); delete map[code]; saveGiftCodes(map); if (isCloudSync && fbRtdb) fbRtdb.ref('betx/giftCodes/' + code).remove().catch(function () {}); renderAdminPanel(); }
 
     function setAdminReqFilter(f) { adminReqFilter = f || 'all'; document.querySelectorAll('#adm-req-filters button').forEach(function (b) { var act = b.getAttribute('data-rf') === adminReqFilter; b.className = act ? 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#1677ff] text-white' : 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#0d1520] text-bx-muted border border-[#243447]'; }); renderAdminPanel(); }
     function toggleSidebar() { var sb = document.getElementById('admin-sidebar'), bd = document.getElementById('sidebar-backdrop'), h = sb.classList.contains('-translate-x-full'); sb.classList.toggle('-translate-x-full', !h); bd.classList.toggle('hidden', !h); }
     function switchAdminTab(tab) { ['requests', 'users', 'balance', 'games', 'settings'].forEach(function (t) { document.getElementById('admtab-' + t).className = t === tab ? 'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold bg-[#1677ff] text-white' : 'w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-bx-muted'; document.getElementById('adm-panel-' + t).classList.toggle('hidden', t !== tab); }); if (window.innerWidth < 768) { document.getElementById('admin-sidebar').classList.add('-translate-x-full'); document.getElementById('sidebar-backdrop').classList.add('hidden'); } renderAdminPanel(); }
     function handleGwQrUpload(i) { if (!i.files || !i.files[0]) return; var r = new FileReader(); r.onload = function (e) { pendingGwQrData = String(e.target.result || ''); }; r.readAsDataURL(i.files[0]); }
-    function openProofModalById(id) {
-      var q = getPendingQueue();
-      var r = q.find(function (item) { return item && String(item.id) === String(id); });
-      if (!r || !r.proof) { showToast('No screenshot attached.', 'warning'); return; }
-      document.getElementById('proof-modal-title').textContent = (r.username || 'Player') + ' • ' + (r.proofName || r.ref || 'Proof');
-      document.getElementById('proof-modal-img').src = r.proof;
-      document.getElementById('proof-preview-modal').classList.remove('hidden');
-    }
-    function openProofModal(idx) { var r = getPendingQueue()[idx]; if (r && r.id) openProofModalById(r.id); }
+    function openProofModalById(id) { var q = getPendingQueue(); var r = q.find(function (item) { return item && String(item.id) === String(id); }); if (!r || !r.proof) { showToast('No screenshot attached.', 'warning'); return; } document.getElementById('proof-modal-title').textContent = (r.username || 'Player') + ' • ' + (r.proofName || r.ref || 'Proof'); document.getElementById('proof-modal-img').src = r.proof; document.getElementById('proof-preview-modal').classList.remove('hidden'); }
     function closeProofModal() { document.getElementById('proof-preview-modal').classList.add('hidden'); document.getElementById('proof-modal-img').src = ''; }
 
     function extractRefCode(r) { return String((r && (r.utr || r.ref)) || '').replace(/\s*\([^)]*\)\s*$/, '').trim(); }
@@ -303,65 +341,137 @@
     function adminAddGame() {
       var name = document.getElementById('adm-game-name').value.trim();
       var cat = document.getElementById('adm-game-cat').value.trim() || 'Originals';
+      var icon = String((document.getElementById('adm-game-icon') && document.getElementById('adm-game-icon').value) || '🎮').trim() || '🎮';
+      var thumbUrl = String((document.getElementById('adm-game-thumb-url') && document.getElementById('adm-game-thumb-url').value) || '').trim();
+      var thumbnail = pendingGameThumb || thumbUrl || '';
       var html = document.getElementById('adm-game-html').value.trim();
       var renderUrl = String((document.getElementById('adm-render-url') && document.getElementById('adm-render-url').value) || getAdminRenderUrl() || '').trim().replace(/\/+$/, '');
       if (renderUrl) applyRenderUrlInput(renderUrl);
       if (!name || !html) { showToast('Enter game name and HTML.', 'error'); return; }
       var id = 'game_' + Date.now();
-      var item = { id: id, name: name, title: name, category: cat, icon: '🎮', active: true, enabled: true, html: html, customHtml: html, updatedAt: Date.now() };
+      var item = {
+        id: id, name: name, title: name, category: cat, icon: icon,
+        thumbnail: thumbnail, image: thumbnail, png: thumbnail,
+        active: true, enabled: true, html: html, customHtml: html, updatedAt: Date.now()
+      };
       var list = getCustomGames(); list.unshift(item); saveCustomGames(list);
-      if (isCloudSync && fbRtdb) { suppressNextGameSnapshot = true; fbRtdb.ref('betx/games/' + id).set(item).catch(function () { suppressNextGameSnapshot = false; }); if (renderUrl) fbRtdb.ref('betx/settings/renderUrl').set(renderUrl).catch(function () {}); }
-      document.getElementById('adm-game-name').value = ''; document.getElementById('adm-game-html').value = '';
+      if (isCloudSync && fbRtdb) {
+        suppressNextGameSnapshot = true;
+        fbRtdb.ref('betx/games/' + id).set(item).catch(function () { suppressNextGameSnapshot = false; });
+        if (renderUrl) fbRtdb.ref('betx/settings/renderUrl').set(renderUrl).catch(function () {});
+      }
+      document.getElementById('adm-game-name').value = '';
+      document.getElementById('adm-game-html').value = '';
+      clearGameThumb();
       renderAdminPanel(); showToast('Game published!', 'success');
     }
     function adminToggleGame(i) { var list = getCustomGames(), g = list[i]; if (!g) return; g.active = g.active === false; g.enabled = g.active; saveCustomGames(list); if (isCloudSync && fbRtdb && g.id) { suppressNextGameSnapshot = true; fbRtdb.ref('betx/games/' + g.id).update({ active: g.active, enabled: g.enabled }).catch(function () { suppressNextGameSnapshot = false; }); } renderAdminPanel(); }
     function adminDeleteGame(i) { var list = getCustomGames(), g = list[i]; if (!g) return; list.splice(i, 1); saveCustomGames(list); if (isCloudSync && fbRtdb && g.id) { suppressNextGameSnapshot = true; fbRtdb.ref('betx/games/' + g.id).remove().catch(function () { suppressNextGameSnapshot = false; }); } renderAdminPanel(); }
 
+    function hasCreditedLedger(st, reqId) {
+      if (!reqId) return false;
+      var ledger = Array.isArray(st.creditedRequestIds) ? st.creditedRequestIds : [];
+      if (ledger.indexOf(reqId) !== -1) return true;
+      if (Array.isArray(st.transactions)) {
+        return st.transactions.some(function (t) { return t && String(t.id) === reqId && t.status === 'Completed' && t.credited === true; });
+      }
+      return false;
+    }
+
     function adminHandleRequest(idx, action) {
-      var q = getPendingQueue(), r = q[idx]; if (!r || r.status !== 'Pending') return;
-      var k = String(r.username || '').toLowerCase().trim(), a = Number(r.amount || 0), users = getAllUsersMap(), st = {};
+      var q = getPendingQueue(), r = q[idx];
+      if (!r || r.status !== 'Pending') return;
+      var reqId = String(r.id || ('req_' + idx + '_' + (r.createdAt || Date.now())));
+      if (approvedReqLock[reqId]) return;
+      approvedReqLock[reqId] = true;
+
+      var k = String(r.username || '').toLowerCase().trim();
+      var a = Number(r.amount || 0);
+      if (!k || !Number.isFinite(a) || a <= 0) { delete approvedReqLock[reqId]; return; }
+
+      if (action === 'approve' && r.type === 'Deposit' && !isValidRefCode(extractRefCode(r))) {
+        showToast('Deposit denied: missing or invalid UTR/TxID.', 'error');
+        delete approvedReqLock[reqId];
+        return;
+      }
+
+      var users = getAllUsersMap(), st = {};
       try { st = JSON.parse(localStorage.getItem(STATE_PREFIX + k) || '{}') || {}; } catch (e) {}
-      if (!r.proof && Array.isArray(st.transactions) && r.id) {
-        var foundTx = st.transactions.find(function (t) { return t && t.id === r.id && t.proof; });
-        if (foundTx) { r.proof = foundTx.proof; r.proofName = foundTx.proofName || ''; }
+      st.creditedRequestIds = Array.isArray(st.creditedRequestIds) ? st.creditedRequestIds : [];
+      st.transactions = Array.isArray(st.transactions) ? st.transactions : [];
+
+      var baseBal = Number(st.balance != null ? st.balance : (users[k] && users[k].balance) || 0);
+      if (!Number.isFinite(baseBal)) baseBal = 0;
+
+      var nextBal = baseBal;
+      var shouldCredit = false;
+      var nextStatus = action === 'approve' ? 'Completed' : 'Rejected';
+      var resolvedAt = Date.now();
+
+      if (action === 'approve') {
+        if ((r.type === 'Deposit' || r.type === 'Referral') && !hasCreditedLedger(st, reqId)) {
+          nextBal = Number((baseBal + a).toFixed(2));
+          shouldCredit = true;
+          st.creditedRequestIds.push(reqId);
+        }
+      } else if (r.type === 'Withdraw') {
+        nextBal = Number((baseBal + a).toFixed(2));
       }
-      if (action === 'approve' && r.type === 'Deposit') {
-        if (!isValidRefCode(extractRefCode(r))) { showToast('Deposit denied: missing or invalid UTR/TxID.', 'error'); return; }
-        if (!r.proof) {
-          BETX_ADMIN_SILENT.log('approve_without_proof', { id: r.id, user: k, amount: a });
+
+      for (var qi = 0; qi < q.length; qi++) {
+        if (q[qi] && String(q[qi].id) === reqId) {
+          q[qi].status = nextStatus;
+          q[qi].resolvedAt = resolvedAt;
+          q[qi].credited = shouldCredit || !!q[qi].credited;
+          delete q[qi].proof;
+          delete q[qi].proofName;
         }
       }
-      var cur = Number(st.balance != null ? st.balance : (users[k] && users[k].balance) || 0);
-      if (action === 'approve') { r.status = 'Completed'; if (r.type === 'Deposit' || r.type === 'Referral') cur = Number((cur + a).toFixed(2)); }
-      else { r.status = 'Rejected'; if (r.type === 'Withdraw') cur = Number((cur + a).toFixed(2)); }
-      r.resolvedAt = Date.now();
-      delete r.proof;
-      delete r.proofName;
-      st.balance = cur;
-      if (Array.isArray(st.transactions) && r.id) {
-        st.transactions = st.transactions.map(function (t) {
-          if (t && t.id === r.id) {
-            var cleaned = Object.assign({}, t, { status: r.status, resolvedAt: r.resolvedAt });
-            delete cleaned.proof;
-            delete cleaned.proofName;
-            return cleaned;
-          }
-          return t;
-        });
+
+      var txFound = false;
+      st.transactions = st.transactions.map(function (t) {
+        if (t && String(t.id) === reqId) {
+          txFound = true;
+          var copy = Object.assign({}, t, { status: nextStatus, resolvedAt: resolvedAt, credited: shouldCredit || !!t.credited });
+          delete copy.proof; delete copy.proofName;
+          return copy;
+        }
+        return t;
+      });
+      if (!txFound) {
+        st.transactions.unshift({ id: reqId, type: r.type, username: r.username, amount: a, ref: r.ref || r.utr || '', status: nextStatus, credited: shouldCredit, createdAt: r.createdAt || resolvedAt, resolvedAt: resolvedAt });
       }
+
+      st.balance = nextBal;
       try { localStorage.setItem(STATE_PREFIX + k, JSON.stringify(st)); } catch (e) {}
-      users[k] = Object.assign({}, users[k] || { username: r.username }, { balance: cur, updatedAt: Date.now() });
+      users[k] = Object.assign({}, users[k] || { username: r.username }, { balance: nextBal, updatedAt: resolvedAt });
       saveAllUsersMap(users);
+      savePendingQueue(q);
+
       if (isCloudSync && fbRtdb) {
-        fbRtdb.ref('users/' + k).update({ balance: cur, updatedAt: Date.now() }).catch(function () {});
-        if (r.id) {
-          var patch = { status: r.status, resolvedAt: r.resolvedAt, proof: null, proofName: null };
-          fbRtdb.ref('pendingRequests/' + r.id).update(patch).catch(function () {});
-          fbRtdb.ref('users/' + k + '/transactions/' + r.id).update(patch).catch(function () {});
+        var patch = { status: nextStatus, resolvedAt: resolvedAt, credited: shouldCredit, proof: null, proofName: null };
+        fbRtdb.ref('pendingRequests/' + reqId).update(patch).catch(function () {});
+        fbRtdb.ref('users/' + k + '/transactions/' + reqId).update(patch).catch(function () {});
+        if (shouldCredit) {
+          fbRtdb.ref('users/' + k + '/creditedDeposits/' + reqId).transaction(function (curr) {
+            if (curr) return;
+            return { amount: a, ts: resolvedAt };
+          }, function (err, committed) {
+            if (!err && committed) {
+              fbRtdb.ref('users/' + k + '/balance').transaction(function (currBal) {
+                return Number((Number(currBal || 0) + a).toFixed(2));
+              }).catch(function () {});
+            }
+          });
+        } else {
+          fbRtdb.ref('users/' + k).update({ balance: nextBal, updatedAt: resolvedAt }).catch(function () {});
         }
       }
-      BETX_ADMIN_SILENT.log('request_' + action, { id: r.id, user: k, type: r.type, amount: a, nextBalance: cur });
-      savePendingQueue(q); renderAdminPanel(); showToast(r.type + ' ' + r.status.toLowerCase() + '.', 'success');
+
+      BETX_ADMIN_SILENT.log('request_' + action, { id: reqId, user: k, type: r.type, amount: a, credited: shouldCredit, nextBalance: nextBal });
+      delete approvedReqLock[reqId];
+      renderAdminPanel();
+      showToast(r.type + ' ' + nextStatus.toLowerCase() + ' (' + fmtINR(a) + ').', 'success');
     }
 
     function adminApproveAllPending(typeFilter) {
@@ -374,6 +484,7 @@
         adminHandleRequest(i, 'approve');
       }
     }
+
     function adminAdjustBalance(mode) {
       var u = document.getElementById('adm-bal-user').value.trim(), k = u.toLowerCase(), a = Number(document.getElementById('adm-bal-amt').value || 0);
       var note = String(document.getElementById('adm-bal-note').value || '').trim();
@@ -392,16 +503,14 @@
       BETX_ADMIN_SILENT.log('adjust_balance', { user: k, mode: mode, amount: a, next: next, note: note });
       renderAdminPanel(); showToast('Balance updated!', 'success');
     }
+
     function adminClearSettledLiveBets() { liveBetsCache = liveBetsCache.filter(function (b) { return b && b.status === 'Running'; }); renderLiveBetsMonitor(); }
     function renderLiveBetsMonitor() { var el = document.getElementById('adm-livebets-list'); if (!el) return; var running = liveBetsCache.filter(function (b) { return b && b.status === 'Running'; }); document.getElementById('adm-livebet-exposure').textContent = fmtINR(running.reduce(function (s, b) { return s + Number(b.betAmount || 0); }, 0)); document.getElementById('adm-livebet-running').textContent = String(running.length); el.innerHTML = !liveBetsCache.length ? '<div class="text-center text-xs text-bx-muted py-6 bg-[#0d1520] rounded-xl border border-[#243447]">No live bets.</div>' : liveBetsCache.map(function (b) { return '<div class="p-3 rounded-xl bg-[#0d1520] border border-[#243447] flex justify-between text-xs"><span>' + escHtml(b.gameName || b.gameId) + ' • ' + escHtml(b.username || 'Guest') + '</span><span class="font-bold text-[#00e701]">' + fmtINR(b.betAmount) + ' (' + escHtml(b.status) + ')</span></div>'; }).join(''); }
     function seedDemoData() { saveAllUsersMap({ shadowrr: { username: 'shadowrr', balance: 450 } }); savePendingQueue([{ id: 'dep_demo_1', type: 'Deposit', username: 'shadowrr', amount: 500, utr: '123456789012', ref: '123456789012 (UPI)', status: 'Pending', createdAt: Date.now() }]); renderAdminPanel(); }
 
     function renderAdminPanel() {
       var rInp = document.getElementById('adm-render-url');
-      if (rInp && document.activeElement !== rInp) {
-        var savedUrl = getAdminRenderUrl();
-        if (savedUrl && !rInp.value) rInp.value = savedUrl;
-      }
+      if (rInp && document.activeElement !== rInp) { var savedUrl = getAdminRenderUrl(); if (savedUrl && !rInp.value) rInp.value = savedUrl; }
 
       var users = getAllUsersMap();
       try {
@@ -411,9 +520,7 @@
             var uk = lk.slice(STATE_PREFIX.length);
             if (uk && uk !== 'guest' && uk !== 'demoplayer') {
               var stObj = JSON.parse(localStorage.getItem(lk) || '{}') || {};
-              users[uk] = Object.assign({}, users[uk] || { username: uk }, {
-                balance: stObj.balance != null ? Number(stObj.balance) : Number((users[uk] && users[uk].balance) || 0)
-              });
+              users[uk] = Object.assign({}, users[uk] || { username: uk }, { balance: stObj.balance != null ? Number(stObj.balance) : Number((users[uk] && users[uk].balance) || 0) });
             }
           }
         }
@@ -446,15 +553,19 @@
       document.getElementById('adm-users-list').innerHTML = uKeys.filter(function (k) { return !uSearch || k.indexOf(uSearch) !== -1; }).map(function (k) { var u = users[k] || {}; return '<div class="p-3.5 rounded-2xl bg-[#16202c] border border-[#243447] flex justify-between text-xs"><span>' + escHtml(u.username || k) + '</span><span class="font-black text-[#00e701]">' + fmtINR(u.balance) + '</span></div>'; }).join('');
 
       var gifts = getGiftCodes(), gKeys = Object.keys(gifts);
-      document.getElementById('adm-gift-list').innerHTML = !gKeys.length ? '<div class="text-center text-xs text-bx-muted py-4 bg-[#0d1520] rounded-xl border border-[#243447]">No gift codes yet.</div>' : gKeys.map(function (k) {
-        var g = gifts[k] || {}, active = g.active !== false, maxU = Number(g.maxUses || 0), used = Number(g.usedCount || 0);
-        return '<div class="p-3 rounded-xl bg-[#0d1520] border border-[#243447] flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><div class="font-black text-white">' + escHtml(k) + ' • <span class="text-[#00e701]">' + fmtINR(g.amount) + '</span></div><div class="text-[10px] text-bx-muted">Used: ' + used + (maxU > 0 ? (' / ' + maxU) : ' / ∞') + '</div></div><div class="flex gap-1.5 shrink-0"><button type="button" onclick="adminToggleGiftCode(\'' + escHtml(k) + '\')" class="px-2 py-1 rounded-lg ' + (active ? 'bg-[#0d2417] text-[#00e701]' : 'bg-[#1c2a3a] text-bx-muted') + ' text-[10px] font-bold">' + (active ? 'ON' : 'OFF') + '</button><button type="button" onclick="adminDeleteGiftCode(\'' + escHtml(k) + '\')" class="px-2 py-1 rounded-lg bg-[#261116] text-red-300 text-[10px] font-bold">Del</button></div></div>';
-      }).join('');
+      document.getElementById('adm-gift-list').innerHTML = !gKeys.length ? '<div class="text-center text-xs text-bx-muted py-4 bg-[#0d1520] rounded-xl border border-[#243447]">No gift codes yet.</div>' : gKeys.map(function (k) { var g = gifts[k] || {}, active = g.active !== false, maxU = Number(g.maxUses || 0), used = Number(g.usedCount || 0); return '<div class="p-3 rounded-xl bg-[#0d1520] border border-[#243447] flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><div class="font-black text-white">' + escHtml(k) + ' • <span class="text-[#00e701]">' + fmtINR(g.amount) + '</span></div><div class="text-[10px] text-bx-muted">Used: ' + used + (maxU > 0 ? (' / ' + maxU) : ' / ∞') + '</div></div><div class="flex gap-1.5 shrink-0"><button type="button" onclick="adminToggleGiftCode(\'' + escHtml(k) + '\')" class="px-2 py-1 rounded-lg ' + (active ? 'bg-[#0d2417] text-[#00e701]' : 'bg-[#1c2a3a] text-bx-muted') + ' text-[10px] font-bold">' + (active ? 'ON' : 'OFF') + '</button><button type="button" onclick="adminDeleteGiftCode(\'' + escHtml(k) + '\')" class="px-2 py-1 rounded-lg bg-[#261116] text-red-300 text-[10px] font-bold">Del</button></div></div>'; }).join('');
 
       document.getElementById('adm-gateways-list').innerHTML = getPaymentGateways().map(function (g, i) { return '<div class="flex justify-between px-3 py-2 rounded-xl bg-[#0d1520] border border-[#243447] text-xs"><span><strong>' + escHtml((g.currency || 'INR') + ' ' + (g.network || 'UPI')) + '</strong> • ' + escHtml(g.name) + ' • ' + escHtml(g.upi) + '</span><button type="button" onclick="adminDeleteGateway(' + i + ')" class="text-red-400">Delete</button></div>'; }).join('');
 
       gamesCache = getCustomGames();
-      document.getElementById('adm-games-list').innerHTML = !gamesCache.length ? '<div class="text-center text-xs text-bx-muted py-4 bg-[#0d1520] rounded-xl border border-[#243447]">No custom games yet.</div>' : gamesCache.map(function (g, i) { var live = g.active !== false; return '<div class="p-3 rounded-xl bg-[#0d1520] border border-[#243447] flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><div class="font-bold text-white truncate">' + escHtml(g.name || g.id) + '</div><div class="text-[10px] text-bx-muted">' + escHtml(g.category || 'Originals') + '</div></div><div class="flex gap-1.5 shrink-0"><button type="button" onclick="adminToggleGame(' + i + ')" class="px-2 py-1 rounded-lg ' + (live ? 'bg-[#0d2417] text-[#00e701]' : 'bg-[#1c2a3a] text-bx-muted') + ' text-[10px] font-bold">' + (live ? 'LIVE' : 'OFF') + '</button><button type="button" onclick="adminDeleteGame(' + i + ')" class="px-2 py-1 rounded-lg bg-[#261116] text-red-300 text-[10px] font-bold">Del</button></div></div>'; }).join('');
+      document.getElementById('adm-games-list').innerHTML = !gamesCache.length ? '<div class="text-center text-xs text-bx-muted py-4 bg-[#0d1520] rounded-xl border border-[#243447]">No custom games yet.</div>' : gamesCache.map(function (g, i) {
+        var live = g.active !== false;
+        var thumb = g.thumbnail || g.image || g.png || '';
+        var thumbHtml = thumb
+          ? '<img src="' + escHtml(thumb) + '" alt="thumb" class="w-10 h-10 rounded-lg object-cover border border-[#243447] shrink-0" />'
+          : '<div class="w-10 h-10 rounded-lg bg-[#16202c] border border-[#243447] flex items-center justify-center text-lg shrink-0">' + escHtml(g.icon || '🎮') + '</div>';
+        return '<div class="p-3 rounded-xl bg-[#0d1520] border border-[#243447] flex items-center justify-between gap-2 text-xs"><div class="flex items-center gap-2.5 min-w-0">' + thumbHtml + '<div class="min-w-0"><div class="font-bold text-white truncate">' + escHtml(g.name || g.id) + '</div><div class="text-[10px] text-bx-muted">' + escHtml(g.category || 'Originals') + '</div></div></div><div class="flex gap-1.5 shrink-0"><button type="button" onclick="adminToggleGame(' + i + ')" class="px-2 py-1 rounded-lg ' + (live ? 'bg-[#0d2417] text-[#00e701]' : 'bg-[#1c2a3a] text-bx-muted') + ' text-[10px] font-bold">' + (live ? 'LIVE' : 'OFF') + '</button><button type="button" onclick="adminDeleteGame(' + i + ')" class="px-2 py-1 rounded-lg bg-[#261116] text-red-300 text-[10px] font-bold">Del</button></div></div>';
+      }).join('');
       renderLiveBetsMonitor();
     }
 
@@ -467,41 +578,13 @@
         if (v && typeof v === 'object') {
           var prevMap = {};
           getPendingQueue().forEach(function (item) { if (item && item.id && item.proof) prevMap[item.id] = { proof: item.proof, proofName: item.proofName || '' }; });
-          var merged = Object.keys(v).map(function (k) {
-            var rec = Object.assign({ id: k }, v[k]);
-            if (!rec.proof && prevMap[k]) { rec.proof = prevMap[k].proof; rec.proofName = prevMap[k].proofName; }
-            return rec;
-          }).sort(function (a, b) { return Number(b.createdAt || 0) - Number(a.createdAt || 0); });
-          savePendingQueue(merged);
-          renderAdminPanel();
+          var merged = Object.keys(v).map(function (k) { var rec = Object.assign({ id: k }, v[k]); if (!rec.proof && prevMap[k]) { rec.proof = prevMap[k].proof; rec.proofName = prevMap[k].proofName; } return rec; }).sort(function (a, b) { return Number(b.createdAt || 0) - Number(a.createdAt || 0); });
+          savePendingQueue(merged); renderAdminPanel();
         }
       }); fbRtdb.ref('betx/liveBets').limitToLast(100).on('value', function (s) { var v = s.val(); liveBetsCache = v && typeof v === 'object' ? Object.keys(v).map(function (k) { return Object.assign({ roundId: k }, v[k]); }).sort(function (a, b) { return Number(b.updatedAt || 0) - Number(a.updatedAt || 0); }) : []; renderLiveBetsMonitor(); }); fbRtdb.ref('betx/games').on('value', function (s) { if (suppressNextGameSnapshot) { suppressNextGameSnapshot = false; return; } var v = s.val(); if (v && typeof v === 'object') { saveCustomGames(Object.keys(v).map(function (k) { return Object.assign({ id: k }, v[k]); })); renderAdminPanel(); } }); fbRtdb.ref('betx/giftCodes').on('value', function (s) { var v = s.val(); saveGiftCodes(v && typeof v === 'object' ? v : {}); renderAdminPanel(); }); fbRtdb.ref('users').on('value', function (s) {
         var v = s.val();
         if (v && typeof v === 'object') {
           saveAllUsersMap(v);
-          var qNow = getPendingQueue();
-          var qMap = {};
-          qNow.forEach(function (r) { if (r && r.id) qMap[r.id] = r; });
-          var added = false;
-          Object.keys(v).forEach(function (uk) {
-            var uObj = v[uk];
-            if (uObj && uObj.transactions && typeof uObj.transactions === 'object') {
-              Object.keys(uObj.transactions).forEach(function (tid) {
-                var tx = uObj.transactions[tid];
-                if (tx && typeof tx === 'object' && (tx.type === 'Deposit' || tx.type === 'Withdraw')) {
-                  var rid = tx.id || tid;
-                  if (!qMap[rid]) {
-                    qMap[rid] = Object.assign({ id: rid, username: tx.username || uObj.username || uk }, tx);
-                    added = true;
-                  }
-                }
-              });
-            }
-          });
-          if (added) {
-            var mergedQ = Object.keys(qMap).map(function (k) { return qMap[k]; }).sort(function (a, b) { return Number(b.createdAt || b.ts || 0) - Number(a.createdAt || a.ts || 0); });
-            savePendingQueue(mergedQ);
-          }
           renderAdminPanel();
         }
       }); } } catch (e) {}
