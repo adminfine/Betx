@@ -55,7 +55,7 @@
         </button>
 
         <div class="flex items-center gap-2 relative" id="account-menu-wrap">
-<button type="button" onclick="handleBalanceClick()" class="flex items-center gap-1.5 bg-[#0d1520] border-[1.5px] border-[#00e701] rounded-full px-3 py-1.5 text-xs font-extrabold tabular-nums text-white">
+          <button type="button" onclick="handleBalanceClick()" class="flex items-center gap-1.5 bg-[#0d1520] border-[1.5px] border-[#00e701] rounded-full px-3 py-1.5 text-xs font-extrabold tabular-nums text-white">
             <span class="w-2 h-2 rounded-full bg-[#00e701] animate-pulse"></span>
             <span id="header-balance">₹0.00</span>
           </button>
@@ -66,7 +66,7 @@
 
           <div id="account-dropdown" class="hidden absolute right-0 top-[calc(100%+12px)] w-52 rounded-xl bg-[#16202c] border border-[#243447] shadow-2xl py-1.5 z-[120]">
             <div class="w-3 h-3 bg-[#16202c] border-l border-t border-[#243447] rotate-45 absolute -top-[7px] right-2.5 pointer-events-none"></div>
-<button type="button" onclick="accountMenuAction('profile')" class="w-full px-4 py-2.5 text-left text-sm font-bold text-white hover:bg-[#1c2a3a]">Profile</button>
+            <button type="button" onclick="accountMenuAction('profile')" class="w-full px-4 py-2.5 text-left text-sm font-bold text-white hover:bg-[#1c2a3a]">Profile</button>
             <button type="button" onclick="accountMenuAction('wallet')" class="w-full px-4 py-2.5 text-left text-sm font-bold text-white hover:bg-[#1c2a3a]">Wallet</button>
             <button type="button" onclick="accountMenuAction('vault')" class="w-full px-4 py-2.5 text-left text-sm font-bold text-white hover:bg-[#1c2a3a]">Vault</button>
             <button type="button" onclick="accountMenuAction('gift')" class="w-full px-4 py-2.5 text-left text-sm font-bold text-amber-400 hover:bg-[#1c2a3a]">Gift Code</button>
@@ -143,7 +143,7 @@
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2"><span>💼</span><h2 class="text-sm font-extrabold text-white">Wallet &amp; Gateway</h2></div>
             <div class="flex items-center gap-2">
-<button type="button" onclick="openGiftModal()" class="px-2.5 py-1 rounded-lg bg-[#0d1520] border border-amber-500/40 text-[10px] font-bold text-amber-300">🎁 Gift</button>
+              <button type="button" onclick="openGiftModal()" class="px-2.5 py-1 rounded-lg bg-[#0d1520] border border-amber-500/40 text-[10px] font-bold text-amber-300">🎁 Gift</button>
               <button type="button" onclick="openVaultModal()" class="px-2.5 py-1 rounded-lg bg-[#0d1520] border border-[#243447] text-[10px] font-bold text-white">🔒 Vault</button>
               <span class="text-[11px] font-bold text-bx-muted">Balance: <span id="wallet-balance-label" class="text-white tabular-nums">₹0.00</span></span>
             </div>
@@ -256,7 +256,7 @@
         <button type="button" id="dock-home" onclick="dockAction('home')" class="dock-btn w-11 h-11 rounded-full bg-[#1c2a3a] text-lg">🏠</button>
         <button type="button" id="dock-games" onclick="dockAction('games')" class="dock-btn w-11 h-11 rounded-full text-lg">🎮</button>
         <button type="button" id="dock-gift" onclick="dockAction('gift')" title="Gift Code" class="dock-btn w-11 h-11 rounded-full text-lg hover:bg-[#1c2a3a]">🎁</button>
-</div>
+      </div>
       <div class="glass-dock pointer-events-auto rounded-full p-1.5 flex items-center gap-1">
         <button type="button" id="dock-wallet" onclick="dockAction('wallet')" class="dock-btn w-11 h-11 rounded-full text-lg">💼</button>
         <button type="button" id="dock-chat" onclick="dockAction('chat')" class="dock-btn w-11 h-11 rounded-full text-lg">💬</button>
@@ -310,17 +310,16 @@
         <div id="custom-game-title" class="font-black text-sm truncate">🎮 Custom Game</div>
         <button type="button" onclick="closeCustomGame()" class="text-2xl leading-none">&times;</button>
       </div>
-<iframe id="custom-game-frame" class="w-full flex-1 bg-[#0d1520] border-0" sandbox="allow-scripts allow-same-origin"></iframe>
+      <iframe id="custom-game-frame" class="w-full flex-1 bg-[#0d1520] border-0" sandbox="allow-scripts allow-same-origin"></iframe>
     </div>
   </div>
 
   <script>
     var FIREBASE_CONFIG = { apiKey: "AIzaSyCIAEynhVdsCyQnQ8tCY47ycNJ9y8q5c1I", authDomain: "betxp2p.firebaseapp.com", databaseURL: "https://betxp2p-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "betxp2p", storageBucket: "betxp2p.firebasestorage.app", messagingSenderId: "80433414501", appId: "1:80433414501:web:d49860e9a7c873b7e1e18c" };
-    var STATE_PREFIX = 'betx_state_', SESSION_KEY = 'betx_session', USERS_KEY = 'betx_users', PENDING_KEY = 'betx_pending_deposits', GAMES_KEY = 'betx_custom_games', CATS_KEY = 'betx_game_categories', SETTINGS_KEY = 'betx_admin_settings', RISK_KEY = 'betx_risk_control', LIVE_BETS_KEY = 'betx_live_bets', GATEWAYS_KEY = 'betx_payment_gateways';
+    var STATE_PREFIX = 'betx_state_', SESSION_KEY = 'betx_session', USERS_KEY = 'betx_users', PENDING_KEY = 'betx_pending_deposits', GAMES_KEY = 'betx_custom_games', CATS_KEY = 'betx_game_categories', SETTINGS_KEY = 'betx_admin_settings', RISK_KEY = 'betx_risk_control', LIVE_BETS_KEY = 'betx_live_bets', GATEWAYS_KEY = 'betx_payment_gateways', RENDER_URL_KEY = 'betx_render_url';
     var fbApp = null, fbRtdb = null, isCloudSync = false, customGamesCache = [], gatewaysCache = [], adminGiftCodesCache = {}, refListenerRef = null, refListenerCb = null, userWalletListenerRef = null, userWalletListenerCb = null, userReqListenerRef = null, userReqListenerCb = null, vaultMode = 'deposit', depositMode = 'local', processedBetEvents = {}, betxAckedEvents = {}, pendingDepositProofData = '', pendingDepositProofName = '', lastSubmittedProofName = '', lastSubmittedProofData = '', frameSyncTimer = null, storageListenerBound = false;
-    var balance = 0, vaultBalance = 0, isLoggedIn = false, currentUsername = 'Player', transactions = [], betHistory = [], redeemedCodes = [], creditedRefIds = [], activeCategory = 'all', allGamesCategory = 'all';
+    var balance = 0, vaultBalance = 0, isLoggedIn = false, currentUsername = 'Player', transactions = [], betHistory = [], redeemedCodes = [], creditedRefIds = [], activeCategory = 'all', allGamesCategory = 'all', activeCustomGameRecord = null;
 
-    // Silent no-UI integrity & audit helper (no DOM/UI changes)
     var BETX_SILENT_AUDIT = {
       seenIds: {},
       lastSyncTs: 0,
@@ -351,9 +350,6 @@
       }
     };
 
-
-
-
     function fmtINR(v) { var n = Number(v || 0); return '₹' + (isNaN(n) ? 0 : n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function escHtml(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
     function normalizeCatSlug(v) { return String(v || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, ' ').trim(); }
@@ -363,6 +359,17 @@
     function normalizeGameRecord(key, g) { var item = g || {}, isActive = (item.active !== false && item.enabled !== false && item.status !== 'off'), code = extractGameHtml(item); return Object.assign({ id: item.id || key }, item, { name: item.name || item.title || key, icon: item.icon || item.glyph || '🎮', category: item.category || 'Originals', active: isActive, enabled: isActive, featured: !!item.featured, html: code, customHtml: code }); }
     function makeReferralCode(u) { return 'BETX-' + (String(u || 'PLAYER').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'PLAYER'); }
     function getCurrentUserKey() { return String(currentUsername || '').toLowerCase().trim(); }
+    function getStoredRenderUrl() { try { return String(localStorage.getItem(RENDER_URL_KEY) || '').trim().replace(/\/+$/, ''); } catch (e) { return ''; } }
+    function injectRenderUrlIntoGameHtml(rawHtml, renderUrl) {
+      var code = String(rawHtml || '');
+      var clean = String(renderUrl || '').trim().replace(/\/+$/, '');
+      if (!clean) return code;
+      code = code
+        .replace(/https:\/\/YOUR-SERVICE-NAME\.onrender\.com/gi, clean)
+        .replace(/https:\/\/[a-z0-9-]+\.onrender\.com/gi, clean);
+      var bootTag = '<script>window.BETX_RENDER_URL=' + JSON.stringify(clean) + ';window.RENDER_URL=window.BETX_RENDER_URL;<\/script>';
+      return /<head[^>]*>/i.test(code) ? code.replace(/<head([^>]*)>/i, '<head$1>' + bootTag) : (bootTag + code);
+    }
     function showToast(msg, type) { var c = document.getElementById('toast-container'); if (!c) return; var cls = type === 'success' ? 'bg-[#0d2417] border-[#00e701]/60 text-[#00e701]' : (type === 'error' ? 'bg-[#261116] border-red-500/60 text-red-200' : (type === 'warning' ? 'bg-[#241c0c] border-amber-500/60 text-amber-200' : 'bg-[#16202c] border-[#243447] text-white')); var el = document.createElement('div'); el.className = 'px-4 py-2.5 rounded-xl border text-xs font-bold shadow-xl ' + cls; el.textContent = msg; c.appendChild(el); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2800); }
     function openModal(id) { var el = document.getElementById(id); if (el) { el.classList.remove('hidden'); el.classList.add('flex'); } }
     function closeModal(id) { var el = document.getElementById(id); if (el) { el.classList.add('hidden'); el.classList.remove('flex'); } if (id === 'qr-zoom-modal') { var zi = document.getElementById('qr-zoom-img'), zc = document.getElementById('qr-zoom-caption'); if (zi) zi.src = ''; if (zc) zc.textContent = ''; } if (id === 'referral-modal' && refListenerRef && refListenerCb) { refListenerRef.off('value', refListenerCb); refListenerRef = null; refListenerCb = null; } }
@@ -371,7 +378,6 @@
     function getPendingQueue() { try { var q = JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); return Array.isArray(q) ? q : []; } catch (e) { return []; } }
     function savePendingQueue(q) { try { localStorage.setItem(PENDING_KEY, JSON.stringify((q || []).slice(0, 80))); } catch (e) { throw e; } }
     function getRiskControl() { try { return Object.assign({ frozen: false }, JSON.parse(localStorage.getItem(RISK_KEY) || '{}')); } catch (e) { return { frozen: false }; } }
-    function requireLogin(name) { if (!isLoggedIn) { showToast('Please sign in to access ' + (name || 'this') + '.', 'error'); openAuthModal('signin'); return false; } return true; }
     function isDemoUser() { return isLoggedIn && currentUsername.toLowerCase() === 'demoplayer'; }
 
     function registerUserInDirectory(username, balVal) {
@@ -398,8 +404,6 @@
       updateUI();
     }
 
-
-
     function renderLastProofNote() {
       var el = document.getElementById('dep-last-proof-note');
       if (!el) return;
@@ -424,7 +428,7 @@
     function updateDepositGateway() { var sel = document.getElementById('dep-network'), list = (sel && sel._gateways) || getGateways(), gw = list[Number((sel && sel.value) || 0)] || list[0]; if (!gw) return; var amt = Number(document.getElementById('dep-amount').value || 0), isCrypto = gw.type === 'usdt', net = normalizeGatewayNet(gw); document.getElementById('dep-id-label').textContent = isCrypto ? (net + ' Deposit Address') : (gw.type === 'bank' ? 'Bank Account / IFSC' : 'Official Merchant UPI ID'); document.getElementById('dep-id-value').value = gw.upi || ''; document.getElementById('dep-helper-text').textContent = isCrypto ? ('Send exact ' + (amt || 0) + ' USDT via ' + net) : ('Pay exact ' + fmtINR(amt)); var qrImg = document.getElementById('dep-qr-img'); if (qrImg) qrImg.src = gw.qr || (isCrypto ? ('https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=' + encodeURIComponent(gw.upi || '')) : ('https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=' + encodeURIComponent('upi://pay?pa=' + (gw.upi || '') + '&pn=BetX&am=' + (amt || '') + '&cu=INR'))); var zoomModal = document.getElementById('qr-zoom-modal'); if (zoomModal && !zoomModal.classList.contains('hidden')) openQrZoom(); }
     function openQrZoom() { var srcEl = document.getElementById('dep-qr-img'), zoomImg = document.getElementById('qr-zoom-img'), capEl = document.getElementById('qr-zoom-caption'), valEl = document.getElementById('dep-id-value'); if (!srcEl || !zoomImg) return; zoomImg.src = srcEl.currentSrc || srcEl.src; if (capEl) capEl.textContent = (valEl && valEl.value) || ''; openModal('qr-zoom-modal'); }
 
-    function sendBalanceToGameFrame() { var frame = document.getElementById('custom-game-frame'); if (!frame || !frame.contentWindow) return; frame.contentWindow.postMessage({ type: 'SET_BALANCE', balance: Number(balance || 0), username: currentUsername, currency: 'INR' }, '*'); }
+    function sendBalanceToGameFrame() { var frame = document.getElementById('custom-game-frame'); if (!frame || !frame.contentWindow) return; frame.contentWindow.postMessage({ type: 'SET_BALANCE', balance: Number(balance || 0), username: currentUsername, currency: 'INR', renderUrl: getStoredRenderUrl() }, '*'); }
     function startFrameBalanceHandshake() { clearInterval(frameSyncTimer); var attempts = 0; sendBalanceToGameFrame(); frameSyncTimer = setInterval(function () { attempts++; sendBalanceToGameFrame(); if (attempts >= 12) clearInterval(frameSyncTimer); }, 250); }
 
     function syncBalanceToStorageAndCloud(nextBalance) {
@@ -504,7 +508,6 @@
       var gc = document.getElementById('stat-gift-codes'); if (gc) gc.textContent = String((redeemedCodes || []).length);
     }
 
-    function formatReferralRewardLabel(r) { var type = String((r && r.type) || 'signup'); var tag = type.indexOf('deposit_') === 0 ? type.replace('deposit_', '').replace('pct', '% dep') : 'signup'; return '+' + fmtINR(r && r.reward || 0) + ' (' + tag + ')'; }
     function syncReferralCreditsToWallet(userKey, cloudData) { if (!isLoggedIn || !userKey || String(currentUsername || '').toLowerCase().trim() !== userKey) return; var d = cloudData || {}, list = Array.isArray(d.referrals) ? d.referrals : [], cloudBal = Number(d.balance), addedAny = false; if (!Array.isArray(creditedRefIds)) creditedRefIds = []; list.forEach(function (r) { var reward = Number(r && r.reward || 0); if (reward <= 0) return; var refId = 'ref_' + String(r.ts || '') + '_' + String(r.username || '') + '_' + reward; if (creditedRefIds.indexOf(refId) !== -1) return; creditedRefIds.push(refId); if (!transactions.some(function (t) { return t && t.id === refId; })) transactions.unshift({ id: refId, type: 'Referral Commission', username: currentUsername, amount: reward, ref: 'From ' + (r.username || 'Referral'), status: 'Completed', ts: r.ts || Date.now(), createdAt: r.ts || Date.now() }); if (isNaN(cloudBal) || cloudBal <= balance) balance = Number((balance + reward).toFixed(2)); addedAny = true; }); if (!isNaN(cloudBal) && cloudBal > balance) { balance = Number(cloudBal.toFixed(2)); addedAny = true; } if (addedAny) { try { saveUserState(); } catch (e) {} updateUI(); sendBalanceToGameFrame(); } }
     function startUserWalletSync() {
       if (userWalletListenerRef && userWalletListenerCb) { userWalletListenerRef.off('value', userWalletListenerCb); userWalletListenerRef = null; userWalletListenerCb = null; }
@@ -632,7 +635,7 @@
       document.getElementById('dep-utr').value = '';
       clearDepositProof();
       showToast('Deposit request submitted!', 'success');
-      }
+    }
 
     function submitWithdraw() {
       ensurePlaySession();
@@ -652,7 +655,7 @@
         if (key && key !== 'guest') fbRtdb.ref('users/' + key + '/transactions/' + id).set(req).catch(function () {});
       }
       showToast('Withdrawal request submitted!', 'success');
-      }
+    }
 
     function openGiftModal() { ensurePlaySession(); renderRedeemedCodes(); openModal('gift-modal'); }
     function renderRedeemedCodes() { var box = document.getElementById('gift-quick-codes'); if (!box) return; var keys = Object.keys(adminGiftCodesCache || {}); if (!keys.length) { box.innerHTML = ''; box.classList.add('hidden'); return; } box.classList.remove('hidden'); box.innerHTML = keys.map(function (k) { var cfg = adminGiftCodesCache[k]; var amt = typeof cfg === 'object' ? Number(cfg.amount || 0) : Number(cfg || 0); return '<button type="button" onclick="document.getElementById(\'gift-code-input\').value=\'' + escHtml(k) + '\'" class="px-2.5 py-1.5 rounded-lg bg-[#0d1520] text-[10px] font-bold">' + escHtml(k + ' (' + fmtINR(amt) + ')') + '</button>'; }).join(''); }
@@ -690,8 +693,25 @@
     function renderSyncedCategoryPills() { var cats = ['all'].concat(getSyncedCategories()); function build(el, isAll) { if (!el) return; var cur = normalizeCatSlug(isAll ? allGamesCategory : activeCategory) || 'all'; el.innerHTML = cats.map(function (c) { var slug = normalizeCatSlug(c) || 'all', act = cur === slug; return '<button type="button" onclick="' + (isAll ? "filterAllGamesByCategory('" : "filterByCategory('") + escHtml(slug) + '\')" class="px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap border shrink-0 ' + (act ? 'bg-[#1677ff] text-white border-[#1677ff]' : 'bg-[#16202c] text-bx-muted border-[#243447]') + '">' + escHtml(slug === 'all' ? 'All Games' : c) + '</button>'; }).join(''); } build(document.getElementById('category-pills'), false); build(document.getElementById('all-games-category-pills'), true); }
     function getStoredCustomGames() { try { var a = JSON.parse(localStorage.getItem(GAMES_KEY) || '[]'); return Array.isArray(a) ? a.map(function (g, i) { return normalizeGameRecord(g.id || ('game_' + i), g); }) : []; } catch (e) { return []; } }
     function renderDynamicGames() { customGamesCache = getStoredCustomGames().filter(function (g) { return g && g.id; }).sort(function (a, b) { return (b.featured ? 1 : 0) - (a.featured ? 1 : 0); }); var lg = document.getElementById('lobby-games-grid'), ag = document.getElementById('all-games-grid'); if (lg) { lg.innerHTML = ''; customGamesCache.forEach(function (g) { var title = g.name || g.title || g.id, icon = g.icon || g.glyph || '🎮', btn = document.createElement('button'); btn.type = 'button'; btn.className = 'game-tile flex flex-col items-center justify-between h-36 p-3 rounded-2xl grad-custom border border-white/10'; btn.setAttribute('data-title', String(title).toLowerCase()); btn.setAttribute('data-cat', normalizeCatSlug(g.category)); btn.setAttribute('data-live', g.active !== false ? '1' : '0'); btn.onclick = function () { openCustomGame(g.id); }; btn.innerHTML = '<span class="self-start px-1.5 py-0.5 rounded bg-black/30 text-[10px] font-black italic">B</span><span class="text-3xl">' + escHtml(icon) + '</span><span class="text-[11px] font-black text-center line-clamp-2">' + escHtml(title) + '</span>'; lg.appendChild(btn); }); } if (ag) { ag.innerHTML = ''; customGamesCache.forEach(function (g) { var title = g.name || g.title || g.id, icon = g.icon || g.glyph || '🎮', btn = document.createElement('button'); btn.type = 'button'; btn.className = 'all-game-tile flex flex-col justify-between rounded-2xl overflow-hidden bg-[#16202c] border border-[#243447] text-left'; btn.setAttribute('data-title', String(title).toLowerCase()); btn.setAttribute('data-cat', normalizeCatSlug(g.category)); btn.setAttribute('data-live', g.active !== false ? '1' : '0'); btn.onclick = function () { openCustomGame(g.id); }; btn.innerHTML = '<div class="w-full h-36 p-3.5 grad-custom flex flex-col items-center justify-between"><span class="text-4xl">' + escHtml(icon) + '</span><span class="text-xs font-black truncate w-full text-center">' + escHtml(title) + '</span></div><div class="w-full px-3 py-2 flex justify-between text-[11px]"><span class="text-[#00e701] font-bold">● Live</span><span class="text-[#1677ff] font-extrabold">Play →</span></div>'; ag.appendChild(btn); }); } filterGames(); filterAllGames(); }
-    function openCustomGame(id) { ensurePlaySession(); if (getRiskControl().frozen) { showToast('Games are paused by admin.', 'error'); return; } var list = customGamesCache.length ? customGamesCache : getStoredCustomGames(), f = list.find(function (g) { return String(g.id) === String(id); }), code = f ? extractGameHtml(f) : ''; if (f && code) { var frame = document.getElementById('custom-game-frame'); document.getElementById('custom-game-title').textContent = (f.icon || '🎮') + ' ' + (f.name || id); frame.onload = function () { startFrameBalanceHandshake(); }; frame.srcdoc = code; openModal('modal-custom-game'); startFrameBalanceHandshake(); return; } if (id === 'aviator_crash') openGame('aviator'); else if (id === 'mines_deluxe') openGame('mines'); else if (id === 'chicken_road') openGame('chicken'); }
-    function closeCustomGame() { clearInterval(frameSyncTimer); var frame = document.getElementById('custom-game-frame'); frame.onload = null; frame.srcdoc = ''; closeModal('modal-custom-game'); }
+    function openCustomGame(id) {
+      ensurePlaySession();
+      if (getRiskControl().frozen) { showToast('Games are paused by admin.', 'error'); return; }
+      var list = customGamesCache.length ? customGamesCache : getStoredCustomGames(), f = list.find(function (g) { return String(g.id) === String(id); }), code = f ? extractGameHtml(f) : '';
+      if (f && code) {
+        activeCustomGameRecord = f;
+        var renderUrl = getStoredRenderUrl();
+        var preparedCode = injectRenderUrlIntoGameHtml(code, renderUrl);
+        var frame = document.getElementById('custom-game-frame');
+        document.getElementById('custom-game-title').textContent = (f.icon || '🎮') + ' ' + (f.name || id);
+        frame.onload = function () { startFrameBalanceHandshake(); };
+        frame.srcdoc = preparedCode;
+        openModal('modal-custom-game');
+        startFrameBalanceHandshake();
+        return;
+      }
+      if (id === 'aviator_crash') openGame('aviator'); else if (id === 'mines_deluxe') openGame('mines'); else if (id === 'chicken_road') openGame('chicken');
+    }
+    function closeCustomGame() { clearInterval(frameSyncTimer); activeCustomGameRecord = null; var frame = document.getElementById('custom-game-frame'); frame.onload = null; frame.srcdoc = ''; closeModal('modal-custom-game'); }
     function filterGames() { var q = (document.getElementById('game-search').value || '').toLowerCase().trim(), cat = normalizeCatSlug(activeCategory) || 'all'; document.querySelectorAll('.game-tile').forEach(function (t) { var isLive = t.getAttribute('data-live') !== '0', tt = t.getAttribute('data-title') || '', cc = t.getAttribute('data-cat') || ''; t.style.display = isLive && (!q || (tt + ' ' + cc).indexOf(q) !== -1) && (cat === 'all' || cc.indexOf(cat) !== -1) ? 'flex' : 'none'; }); }
     function filterByCategory(c) { activeCategory = c || 'all'; renderSyncedCategoryPills(); filterGames(); }
     function clearSearch() { document.getElementById('game-search').value = ''; filterByCategory('all'); }
@@ -763,6 +783,20 @@
 
     function startRealtimeGamesSync() {
       if (!isCloudSync || !fbRtdb) return;
+      fbRtdb.ref('betx/settings/renderUrl').on('value', function (snap) {
+        var rv = String(snap.val() || '').trim().replace(/\/+$/, '');
+        try { localStorage.setItem(RENDER_URL_KEY, rv); } catch (e) {}
+        sendBalanceToGameFrame();
+        var modal = document.getElementById('modal-custom-game');
+        if (modal && !modal.classList.contains('hidden') && activeCustomGameRecord) {
+          var code = extractGameHtml(activeCustomGameRecord);
+          if (code) {
+            var frame = document.getElementById('custom-game-frame');
+            frame.onload = function () { startFrameBalanceHandshake(); };
+            frame.srcdoc = injectRenderUrlIntoGameHtml(code, rv);
+          }
+        }
+      }, function () {});
       fbRtdb.ref('betx/games').on('value', function (snap) { var data = snap.val(), arr = data && typeof data === 'object' ? Object.keys(data).map(function (k) { return normalizeGameRecord(k, data[k]); }) : []; try { localStorage.setItem(GAMES_KEY, JSON.stringify(arr)); } catch (e) {} renderDynamicGames(); }, function () {});
       fbRtdb.ref('betx/categories').on('value', function (cSnap) { var v = cSnap.val(); if (Array.isArray(v) && v.length > 0) { try { localStorage.setItem(CATS_KEY, JSON.stringify(v)); } catch (e) {} renderSyncedCategoryPills(); } }, function () {});
       fbRtdb.ref('betx/gateways').on('value', function (gSnap) { var v = gSnap.val(); if (Array.isArray(v)) { gatewaysCache = v.filter(function (g) { return g && g.active !== false; }); try { localStorage.setItem(GATEWAYS_KEY, JSON.stringify(v)); } catch (e) {} populateGatewayDropdown(); } }, function () {});
