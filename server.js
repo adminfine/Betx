@@ -25,12 +25,13 @@ function sha256(str) {
   return crypto.createHash('sha256').update(String(str)).digest('hex');
 }
 
-function generateCrashPoint(serverSeed, clientSeed, nonce) {
+function generateCrashPoint(serverSeed, clientSeed, nonce, rtpPct = 96) {
   const hash = sha256(`${serverSeed}:${clientSeed}:${nonce}`);
   const intVal = parseInt(hash.slice(0, 8), 16);
   if (intVal % 25 === 0) return 1.00;
   const raw = Math.floor((100 * 0xffffffff) / (0xffffffff - intVal)) / 100;
-  return Math.max(1.01, Math.min(100.00, Number((raw * 0.96).toFixed(2))));
+  const factor = Math.max(0.7, Math.min(0.99, Number(rtpPct || 96) / 100));
+  return Math.max(1.01, Math.min(100.00, Number((raw * factor).toFixed(2))));
 }
 
 function calcMult(elapsedMs) {
@@ -38,16 +39,16 @@ function calcMult(elapsedMs) {
   return Number(Math.pow(Math.E, 0.095 * sec).toFixed(2));
 }
 
-function validateAmountAndBalance(amountRaw, balanceRaw) {
+function validateAmountAndBalance(amountRaw, balanceRaw, minBet = MIN_BET, maxBet = 50000) {
   const amount = Number(amountRaw);
   const balance = Number(balanceRaw);
-  if (!Number.isFinite(amount) || amount < MIN_BET) {
-    return { ok: false, message: `Minimum bet is ₹${MIN_BET}.` };
+  if (!Number.isFinite(amount) || amount < minBet) {
+    return { ok: false, message: `Minimum bet is ₹${minBet}.` };
   }
   if (!Number.isFinite(balance) || balance < amount) {
     return { ok: false, message: 'Insufficient balance.' };
   }
-  return { ok: true, amount: Number(amount.toFixed(2)) };
+  return { ok: true, amount: Math.min(maxBet, Number(amount.toFixed(2))) };
 }
 
 // ============================================================
@@ -90,7 +91,7 @@ function startAviatorWaiting() {
   aviator.currentMult = 1.00;
   aviator.waitUntil = Date.now() + 5500;
   aviator.serverSeed = crypto.randomBytes(16).toString('hex');
-  aviator.crashAt = generateCrashPoint(aviator.serverSeed, 'betx-public-seed', aviator.nonce);
+  aviator.crashAt = generateCrashPoint(aviator.serverSeed, 'betx-public-seed', aviator.nonce, 96);
   aviator.bets.clear();
 
   io.to('aviator').emit('aviator:state', publicAviatorState());
@@ -207,7 +208,7 @@ app.post('/api/round/start', (req, res) => {
   const roundId = 'rnd_' + Date.now();
   const nonce = aviator.nonce + 1;
   const serverSeed = crypto.randomBytes(16).toString('hex');
-  const crashAt = generateCrashPoint(serverSeed, 'betx-public-seed', nonce);
+  const crashAt = generateCrashPoint(serverSeed, 'betx-public-seed', nonce, 96);
   const startedAt = Date.now() + 3000;
 
   const round = {
