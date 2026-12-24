@@ -144,7 +144,7 @@
           <input id="new-game-thumb-url" type="url" oninput="onNewThumbUrl(this.value)" placeholder="PNG / Thumbnail URL (e.g. ./games/assets/chicken.png)" class="md:col-span-2 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-          <input id="new-game-rtp" type="number" min="70" max="99" step="0.5" value="96" placeholder="RTP (%)" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
+          <input id="new-game-rtp" type="number" min="1" max="99.9" step="0.1" value="96" placeholder="RTP (%)" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
           <input id="new-game-minbet" type="number" min="1" step="1" value="10" placeholder="Min Bet (₹)" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
           <input id="new-game-maxbet" type="number" min="10" step="10" value="50000" placeholder="Max Bet (₹)" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
         </div>
@@ -291,7 +291,7 @@
         <input id="eg-thumb-url" type="url" oninput="onEditThumbUrl(this.value)" placeholder="PNG / Thumbnail URL" class="sm:col-span-2 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
       </div>
       <div class="grid grid-cols-3 gap-2">
-        <input id="eg-rtp" type="number" min="70" max="99" step="0.5" placeholder="RTP %" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
+        <input id="eg-rtp" type="number" min="1" max="99.9" step="0.1" placeholder="RTP %" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
         <input id="eg-minbet" type="number" min="1" step="1" placeholder="Min Bet" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
         <input id="eg-maxbet" type="number" min="10" step="10" placeholder="Max Bet" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
       </div>
@@ -356,7 +356,7 @@
     var FIREBASE_CONFIG = { apiKey: "AIzaSyCIaEynhVdsCyQnQ8tCY47ycNJ9y8q5c1I", authDomain: "betxp2p.firebaseapp.com", databaseURL: "https://betxp2p-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "betxp2p", storageBucket: "betxp2p.firebasestorage.app", messagingSenderId: "80433414501", appId: "1:80433414501:web:d49860e9a7c873b7e1e18c" };
     var STATE_PREFIX = 'betx_state_', USERS_KEY = 'betx_users', PENDING_KEY = 'betx_pending_deposits', GATEWAYS_KEY = 'betx_payment_gateways', GAMES_KEY = 'betx_custom_games', CATS_KEY = 'betx_game_categories', GIFTS_KEY = 'betx_gift_codes', P2P_ADS_KEY = 'betx_p2p_ads', RENDER_URL_KEY = 'betx_render_url';
     var DEFAULT_CATS = ['Originals', 'Casino', 'Crash', 'Instant Win'];
-    var fbRtdb = null, isCloudSync = false, suppressGameSnap = false, lastLocalGameWriteTs = 0, reqTab = 'all', newThumbData = '', editThumbData = '', liveBetsCache = [], giftsCache = {}, reqLock = {}, editingGwIdx = -1, editingAdId = '';
+    var fbRtdb = null, isCloudSync = false, suppressGameSnap = false, lastLocalGameWriteTs = 0, adminFreezeAllCache = false, reqTab = 'all', newThumbData = '', editThumbData = '', liveBetsCache = [], giftsCache = {}, reqLock = {}, editingGwIdx = -1, editingAdId = '';
     var bxAdminModalPushed = false, bxAdminIgnorePop = false;
 
     function fmtINR(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -501,7 +501,7 @@
     function publishNewGame() {
       var name = document.getElementById('new-game-name').value.trim(), cat = document.getElementById('new-game-cat').value.trim() || 'Originals', icon = document.getElementById('new-game-icon').value.trim() || '🎮', thumb = newThumbData || document.getElementById('new-game-thumb-url').value.trim(), html = document.getElementById('new-game-html').value.trim();
       if (!name || !html) { toast('Enter game name and HTML.', 'err'); return; }
-      var cfg = { rtp: Math.min(99, Math.max(70, Number(document.getElementById('new-game-rtp').value) || 96)), minBet: Math.max(1, Number(document.getElementById('new-game-minbet').value) || 10), maxBet: Math.max(10, Number(document.getElementById('new-game-maxbet').value) || 50000), freezeAll: false };
+      var cfg = { rtp: Math.min(99.9, Math.max(1, Number(document.getElementById('new-game-rtp').value) || 96)), minBet: Math.max(1, Number(document.getElementById('new-game-minbet').value) || 10), maxBet: Math.max(10, Number(document.getElementById('new-game-maxbet').value) || 50000), freezeAll: false };
       var id = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || ('game_' + Date.now());
       var now = Date.now();
       var item = { id: id, name: name, title: name, category: cat, icon: icon, thumbnail: thumb, image: thumb, png: thumb, status: 'live', active: true, enabled: true, featured: false, featuredOrder: 999, config: cfg, html: html, customHtml: html, updatedAt: now };
@@ -536,7 +536,7 @@
     function saveEditedGame() {
       var id = document.getElementById('eg-id').value, list = readArr(GAMES_KEY), idx = list.findIndex(function (x) { return x.id === id; }); if (idx === -1) return;
       var thumb = editThumbData || document.getElementById('eg-thumb-url').value.trim(), featured = !!document.getElementById('eg-featured').checked;
-      var cfg = { rtp: Math.min(99, Math.max(70, Number(document.getElementById('eg-rtp').value) || 96)), minBet: Math.max(1, Number(document.getElementById('eg-minbet').value) || 10), maxBet: Math.max(10, Number(document.getElementById('eg-maxbet').value) || 50000), freezeAll: !!document.getElementById('eg-freeze').checked };
+      var cfg = { rtp: Math.min(99.9, Math.max(1, Number(document.getElementById('eg-rtp').value) || 96)), minBet: Math.max(1, Number(document.getElementById('eg-minbet').value) || 10), maxBet: Math.max(10, Number(document.getElementById('eg-maxbet').value) || 50000), freezeAll: !!document.getElementById('eg-freeze').checked };
       var prevOrder = list[idx].featuredOrder, now = Date.now(), live = isGameLive(list[idx]);
       var upd = Object.assign({}, list[idx], { name: document.getElementById('eg-name').value.trim(), category: document.getElementById('eg-cat').value.trim() || 'Originals', icon: document.getElementById('eg-icon').value.trim() || '🎮', thumbnail: thumb, image: thumb, png: thumb, renderUrl: document.getElementById('eg-render-url').value.trim().replace(/\/+$/, ''), featured: featured, featuredOrder: featured ? (prevOrder || (getFeaturedGamesOrdered().length + 1)) : 999, active: live, enabled: live, status: live ? 'live' : 'off', config: cfg, html: document.getElementById('eg-html').value, customHtml: document.getElementById('eg-html').value, updatedAt: now });
       lastLocalGameWriteTs = now;
@@ -665,7 +665,20 @@
     function saveP2pAdEdit() { if (!editingAdId) return addP2pAd(); var l = readArr(P2P_ADS_KEY), idx = l.findIndex(function (x) { return x && String(x.id) === editingAdId; }); if (idx === -1) return; var patch = { side: document.getElementById('ad-side').value, merchant: document.getElementById('ad-merchant').value.trim(), rate: Number(document.getElementById('ad-rate').value || 0), method: document.getElementById('ad-method').value.trim() || 'UPI', updatedAt: Date.now() }; l[idx] = Object.assign({}, l[idx], patch); writeArr(P2P_ADS_KEY, l); if (isCloudSync && fbRtdb) fbRtdb.ref('betx/p2pAds/' + editingAdId).update(patch).catch(function () {}); auditLog('edit_p2p_ad', { id: editingAdId }); cancelAdEdit(); renderAll(); toast('P2P Ad updated.', 'ok'); }
     function cancelAdEdit() { editingAdId = ''; document.getElementById('ad-merchant').value = ''; document.getElementById('ad-rate').value = ''; var b = document.getElementById('ad-submit-btn'); b.textContent = '+ Post P2P Ad'; b.setAttribute('onclick', 'addP2pAd()'); document.getElementById('ad-cancel-btn').classList.add('hidden'); }
     function deleteP2pAd(id) { var l = readArr(P2P_ADS_KEY).filter(function (x) { return x && String(x.id) !== String(id); }); writeArr(P2P_ADS_KEY, l); if (isCloudSync && fbRtdb) fbRtdb.ref('betx/p2pAds/' + id).remove().catch(function () {}); auditLog('delete_p2p_ad', { id: id }); renderAll(); toast('P2P Ad deleted.', 'ok'); }
-    function saveRiskFlags() { var m = !!document.getElementById('risk-maint').checked, f = !!document.getElementById('risk-freeze').checked, b = document.getElementById('risk-banner').value.trim(); localStorage.setItem('betx_risk_control', JSON.stringify({ frozen: f })); if (isCloudSync && fbRtdb) { fbRtdb.ref('settings/maintenance').set(m).catch(function () {}); fbRtdb.ref('announcement').set({ active: !!b, text: b }).catch(function () {}); } toast('Risk settings saved.', 'ok'); }
+    function saveRiskFlags() {
+      var m = !!document.getElementById('risk-maint').checked;
+      var f = !!document.getElementById('risk-freeze').checked;
+      var b = document.getElementById('risk-banner').value.trim();
+      adminFreezeAllCache = f;
+      try { localStorage.setItem('betx_risk_control', JSON.stringify({ frozen: f, freezeAll: f, maintenance: m })); } catch (e) {}
+      if (isCloudSync && fbRtdb) {
+        fbRtdb.ref('settings/maintenance').set(m).catch(function () {});
+        fbRtdb.ref('betx/settings/freezeAll').set(f).catch(function () {});
+        fbRtdb.ref('announcement').set({ active: !!b, text: b }).catch(function () {});
+      }
+      auditLog('risk_flags', { maintenance: m, freezeAll: f, banner: b });
+      toast('Risk settings saved.', 'ok');
+    }
     function manualAdjust(mode) { var u = document.getElementById('adj-user').value.trim(), k = u.toLowerCase(), a = Number(document.getElementById('adj-amt').value || 0); if (!k || !a) return; var users = readMap(USERS_KEY), st = readMap(STATE_PREFIX + k), base = getEffectiveUserBalance(k, users), next = Number((mode === 'add' ? base + a : Math.max(0, base - a)).toFixed(2)), now = Date.now(); st.balance = next; st.updatedAt = now; writeMap(STATE_PREFIX + k, st); users[k] = Object.assign({}, users[k] || { username: u }, { balance: next, updatedAt: now }); writeMap(USERS_KEY, users); if (isCloudSync && fbRtdb) fbRtdb.ref('users/' + k).update({ balance: next, updatedAt: now }).catch(function () {}); renderAll(); toast('Adjusted.', 'ok'); }
     function clearSettledLiveBets() { liveBetsCache = liveBetsCache.filter(function (b) { return b && b.status === 'Running'; }); renderAll(); }
 
@@ -709,10 +722,7 @@
       ['user-analytics-modal', 'proof-modal', 'edit-game-modal', 'edit-user-modal'].forEach(function (id) { var el = document.getElementById(id); if (el && !el.classList.contains('hidden')) { el.classList.add('hidden'); closed = true; } });
       if (closed) return;
       var dash = document.getElementById('sec-queue');
-      if (dash && dash.classList.contains('hidden')) {
-        switchAdminTab('dashboard');
-        try { history.pushState({ bxAdminDash: true }, '', location.href); } catch (e) {}
-      }
+      if (dash && dash.classList.contains('hidden')) { switchAdminTab('dashboard'); try { history.pushState({ bxAdminDash: true }, '', location.href); } catch (e) {} }
     });
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -757,6 +767,18 @@
           fbRtdb.ref('betx/p2pAds').on('value', function (s) { var v = s.val(); if (v && typeof v === 'object') { writeArr(P2P_ADS_KEY, Object.keys(v).map(function (k) { return Object.assign({ id: k }, v[k]); })); renderAll(); } });
           fbRtdb.ref('betx/liveBets').limitToLast(50).on('value', function (s) { var v = s.val(); liveBetsCache = v ? Object.keys(v).map(function (k) { return Object.assign({ roundId: k }, v[k]); }).sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); }) : []; renderAll(); });
           fbRtdb.ref('betx/settings/renderUrl').on('value', function (s) { if (s.val() != null) { localStorage.setItem(RENDER_URL_KEY, String(s.val())); if (rInp && document.activeElement !== rInp) rInp.value = String(s.val()); } });
+          fbRtdb.ref('betx/settings/freezeAll').on('value', function (s) {
+            if (s.val() == null) return;
+            adminFreezeAllCache = s.val() === true;
+            var cb = document.getElementById('risk-freeze');
+            if (cb && document.activeElement !== cb) cb.checked = adminFreezeAllCache;
+            try { localStorage.setItem('betx_risk_control', JSON.stringify({ frozen: adminFreezeAllCache, freezeAll: adminFreezeAllCache })); } catch (e) {}
+          });
+          fbRtdb.ref('settings/maintenance').on('value', function (s) {
+            if (s.val() == null) return;
+            var cb = document.getElementById('risk-maint');
+            if (cb && document.activeElement !== cb) cb.checked = s.val() === true;
+          });
         }
       } catch (e) { isCloudSync = false; }
       switchAdminTab('dashboard');
