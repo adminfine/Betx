@@ -18,18 +18,7 @@
       theme: {
         extend: {
           fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
-          colors: {
-            bx: {
-              bg: '#0b1018',
-              panel: '#111824',
-              card: '#141d2b',
-              line: '#233146',
-              blue: '#1677ff',
-              green: '#16a34a',
-              neon: '#00e701',
-              muted: '#94a3b8'
-            }
-          }
+          colors: { bx: { bg: '#0b1018', panel: '#111824', card: '#141d2b', line: '#233146', blue: '#1677ff', green: '#16a34a', neon: '#00e701', muted: '#94a3b8' } }
         }
       }
     };
@@ -45,31 +34,20 @@
 
   <div id="toast-container" class="fixed top-16 right-4 z-[240] flex flex-col gap-2 w-[calc(100%-32px)] max-w-sm pointer-events-none"></div>
 
-  <!-- Topbar -->
   <header class="sticky top-0 z-40 h-14 bg-[#101722]/95 backdrop-blur border-b border-[#233146] px-4 flex items-center justify-between gap-3">
     <div class="flex items-center gap-2.5 shrink-0">
       <button type="button" onclick="toggleSidebar()" class="lg:hidden px-2 py-1 rounded-lg bg-[#16202e] border border-[#233146] text-xs font-bold">☰</button>
-      <span class="text-base font-black tracking-tight text-white flex items-center gap-1.5">
-        <span class="text-[#1677ff]">🛡️</span> BetX Admin
-      </span>
+      <span class="text-base font-black tracking-tight text-white flex items-center gap-1.5"><span class="text-[#1677ff]">🛡️</span> BetX Admin</span>
       <span class="px-2 py-0.5 rounded bg-[#1677ff]/20 border border-[#1677ff]/50 text-[10px] font-black tracking-wider text-[#60a5fa]">LIVE SERVER</span>
     </div>
-
     <div class="hidden md:flex flex-1 max-w-md relative">
       <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs">🔍</span>
       <input id="top-global-search" type="text" oninput="syncGlobalSearch(this.value)" placeholder="Search users, transactions, UTR numbers..." class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#0b1018] border border-[#233146] text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#1677ff]" />
     </div>
-
     <div class="flex items-center gap-2.5 shrink-0">
       <span class="hidden sm:inline-flex px-2.5 py-1 rounded-md bg-[#16202e] border border-[#233146] text-[11px] font-bold text-slate-300">Admin: Superuser</span>
-      <div class="text-right leading-tight">
-        <div id="top-held-bal" class="text-xs font-black text-white tabular-nums">₹0.00</div>
-        <div class="text-[9px] text-slate-400">Total Held</div>
-      </div>
-      <button type="button" onclick="syncLiveNow()" id="adm-sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0d2417] border border-[#16a34a]/50 text-[10px] font-bold text-[#22c55e]">
-        <span class="w-1.5 h-1.5 rounded-full bg-[#22c55e]"></span>
-        <span>Connected</span>
-      </button>
+      <div class="text-right leading-tight"><div id="top-held-bal" class="text-xs font-black text-white tabular-nums">₹0.00</div><div class="text-[9px] text-slate-400">Total Held</div></div>
+      <button type="button" onclick="syncLiveNow()" id="adm-sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0d2417] border border-[#16a34a]/50 text-[10px] font-bold text-[#22c55e]"><span class="w-1.5 h-1.5 rounded-full bg-[#22c55e]"></span><span>Connected</span></button>
       <button type="button" onclick="exportAuditJson()" class="px-2 py-1 rounded-md bg-[#16202e] border border-[#233146] text-[10px] font-bold text-slate-200 hover:border-[#1677ff]">Export</button>
     </div>
   </header>
@@ -77,176 +55,84 @@
   <div id="sidebar-backdrop" onclick="toggleSidebar()" class="hidden lg:hidden fixed inset-0 z-30 bg-black/70"></div>
 
   <div class="flex min-h-[calc(100vh-56px)]">
-    <!-- Sidebar -->
     <aside id="admin-sidebar" class="fixed lg:sticky top-14 left-0 z-30 h-[calc(100vh-56px)] w-60 bg-[#0e1520] border-r border-[#233146] p-3 flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0 shrink-0">
       <div class="space-y-1">
-        <button type="button" id="nav-dashboard" onclick="switchAdminTab('dashboard')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-[#16202e]">
-          <span class="flex items-center gap-2.5"><span>⊞</span><span>Dashboard</span></span>
-        </button>
-        <button type="button" id="nav-requests" onclick="switchAdminTab('requests')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-[#16202e]">
-          <span class="flex items-center gap-2.5"><span>📥</span><span>Deposits &amp; Withdrawals</span></span>
-          <span id="nav-pending-badge" class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-black tabular-nums">0</span>
-        </button>
-        <button type="button" id="nav-users" onclick="switchAdminTab('users')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-[#16202e]">
-          <span class="flex items-center gap-2.5"><span>👥</span><span>Users Directory</span></span>
-        </button>
-        <button type="button" id="nav-games" onclick="switchAdminTab('games')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-[#16202e]">
-          <span class="flex items-center gap-2.5"><span>🎮</span><span>Games Catalog</span></span>
-        </button>
-        <button type="button" id="nav-gifts" onclick="switchAdminTab('gifts')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-[#16202e]">
-          <span class="flex items-center gap-2.5"><span>🎁</span><span>Gift Codes &amp; Promos</span></span>
-        </button>
-        <button type="button" id="nav-gateways" onclick="switchAdminTab('gateways')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-[#16202e]">
-          <span class="flex items-center gap-2.5"><span>💳</span><span>Payment Gateways</span></span>
-        </button>
-        <button type="button" id="nav-p2pads" onclick="switchAdminTab('p2pads')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-[#16202e]">
-          <span class="flex items-center gap-2.5"><span>📢</span><span>P2P Ads</span></span>
-        </button>
-        <button type="button" id="nav-risk" onclick="switchAdminTab('risk')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-[#16202e]">
-          <span class="flex items-center gap-2.5"><span>🛡️</span><span>Risk Control</span></span>
-        </button>
-        <button type="button" id="nav-settings" onclick="switchAdminTab('settings')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-[#16202e]">
-          <span class="flex items-center gap-2.5"><span>⚙️</span><span>Settings &amp; Config</span></span>
-        </button>
+        <button type="button" id="nav-dashboard" onclick="switchAdminTab('dashboard')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-[#16202e]"><span class="flex items-center gap-2.5"><span>⊞</span><span>Dashboard</span></span></button>
+        <button type="button" id="nav-requests" onclick="switchAdminTab('requests')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-[#16202e]"><span class="flex items-center gap-2.5"><span>📥</span><span>Deposits &amp; Withdrawals</span></span><span id="nav-pending-badge" class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-black tabular-nums">0</span></button>
+        <button type="button" id="nav-users" onclick="switchAdminTab('users')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-[#16202e]"><span class="flex items-center gap-2.5"><span>👥</span><span>Users Directory</span></span></button>
+        <button type="button" id="nav-games" onclick="switchAdminTab('games')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-[#16202e]"><span class="flex items-center gap-2.5"><span>🎮</span><span>Games Catalog</span></span></button>
+        <button type="button" id="nav-gifts" onclick="switchAdminTab('gifts')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-[#16202e]"><span class="flex items-center gap-2.5"><span>🎁</span><span>Gift Codes &amp; Promos</span></span></button>
+        <button type="button" id="nav-gateways" onclick="switchAdminTab('gateways')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-[#16202e]"><span class="flex items-center gap-2.5"><span>💳</span><span>Payment Gateways</span></span></button>
+        <button type="button" id="nav-p2pads" onclick="switchAdminTab('p2pads')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-[#16202e]"><span class="flex items-center gap-2.5"><span>📢</span><span>P2P Ads</span></span></button>
+        <button type="button" id="nav-risk" onclick="switchAdminTab('risk')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-[#16202e]"><span class="flex items-center gap-2.5"><span>🛡️</span><span>Risk Control</span></span></button>
+        <button type="button" id="nav-settings" onclick="switchAdminTab('settings')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-[#16202e]"><span class="flex items-center gap-2.5"><span>⚙️</span><span>Settings &amp; Config</span></span></button>
       </div>
-
-      <button type="button" onclick="openAuditDrawer()" class="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-[#233146] bg-[#111824] text-[11px] font-bold text-slate-300 hover:text-white">
-        <span>📄</span><span>Admin Audit Log</span>
-      </button>
+      <button type="button" onclick="openAuditDrawer()" class="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-[#233146] bg-[#111824] text-[11px] font-bold text-slate-300 hover:text-white"><span>📄</span><span>Admin Audit Log</span></button>
     </aside>
 
-    <!-- Main Content -->
     <main class="flex-1 min-w-0 p-4 lg:p-6 space-y-5 max-w-[1400px] mx-auto w-full">
-      <!-- 4 KPI Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-        <div class="p-4 rounded-xl bg-[#111824] border border-[#233146]">
-          <div class="text-[11px] font-semibold text-slate-400">Total Users</div>
-          <div id="kpi-users" class="text-2xl font-black text-white mt-1 tabular-nums">0</div>
-          <div class="text-[11px] text-emerald-400 mt-1">Live directory sync</div>
-        </div>
-        <div class="p-4 rounded-xl bg-[#111824] border border-[#233146]">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-semibold text-slate-400">Pending Deposits</span>
-            <span id="kpi-dep-count" class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[10px] font-bold tabular-nums">0 Pending</span>
-          </div>
-          <div id="kpi-dep-amt" class="text-2xl font-black text-white mt-1 tabular-nums">₹0.00</div>
-          <div class="text-[11px] text-slate-400 mt-1">Atomic UTR check</div>
-        </div>
-        <div class="p-4 rounded-xl bg-[#111824] border border-[#233146]">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-semibold text-slate-400">Pending Withdrawals</span>
-            <span id="kpi-wd-count" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-bold tabular-nums">0 Pending</span>
-          </div>
-          <div id="kpi-wd-amt" class="text-2xl font-black text-white mt-1 tabular-nums">₹0.00</div>
-          <div class="text-[11px] text-slate-400 mt-1">Hold + refund guard</div>
-        </div>
-        <div class="p-4 rounded-xl bg-[#111824] border border-[#233146]">
-          <div class="text-[11px] font-semibold text-slate-400">Total Platform Balance</div>
-          <div id="kpi-total-bal" class="text-2xl font-black text-white mt-1 tabular-nums">₹0.00 INR</div>
-          <div id="kpi-sync-mode" class="text-[11px] text-emerald-400 mt-1">Firebase RTDB</div>
-        </div>
+        <div class="p-4 rounded-xl bg-[#111824] border border-[#233146]"><div class="text-[11px] font-semibold text-slate-400">Total Users</div><div id="kpi-users" class="text-2xl font-black text-white mt-1 tabular-nums">0</div><div class="text-[11px] text-emerald-400 mt-1">Live directory sync</div></div>
+        <div class="p-4 rounded-xl bg-[#111824] border border-[#233146]"><div class="flex items-center justify-between"><span class="text-[11px] font-semibold text-slate-400">Pending Deposits</span><span id="kpi-dep-count" class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[10px] font-bold tabular-nums">0 Pending</span></div><div id="kpi-dep-amt" class="text-2xl font-black text-white mt-1 tabular-nums">₹0.00</div><div class="text-[11px] text-slate-400 mt-1">Atomic UTR check</div></div>
+        <div class="p-4 rounded-xl bg-[#111824] border border-[#233146]"><div class="flex items-center justify-between"><span class="text-[11px] font-semibold text-slate-400">Pending Withdrawals</span><span id="kpi-wd-count" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-bold tabular-nums">0 Pending</span></div><div id="kpi-wd-amt" class="text-2xl font-black text-white mt-1 tabular-nums">₹0.00</div><div class="text-[11px] text-slate-400 mt-1">Hold + refund guard</div></div>
+        <div class="p-4 rounded-xl bg-[#111824] border border-[#233146]"><div class="text-[11px] font-semibold text-slate-400">Total Platform Balance</div><div id="kpi-total-bal" class="text-2xl font-black text-white mt-1 tabular-nums">₹0.00 INR</div><div id="kpi-sync-mode" class="text-[11px] text-emerald-400 mt-1">Firebase RTDB</div></div>
       </div>
 
-      <!-- Pending Requests Queue -->
       <section id="sec-queue" class="rounded-xl bg-[#111824] border border-[#233146] overflow-hidden">
         <div class="p-4 border-b border-[#233146] flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-sm font-extrabold text-white flex items-center gap-2"><span>⬇</span> Pending Requests Queue</h2>
           <div class="flex items-center gap-2 w-full sm:w-auto">
-            <div class="relative flex-1 sm:w-60">
-              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs">🔍</span>
-              <input id="req-search" type="text" oninput="renderAll()" placeholder="Search..." class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#0b1018] border border-[#233146] text-xs text-white" />
-            </div>
+            <div class="relative flex-1 sm:w-60"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs">🔍</span><input id="req-search" type="text" oninput="renderAll()" placeholder="Search..." class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#0b1018] border border-[#233146] text-xs text-white" /></div>
             <button type="button" onclick="adminApproveAllPending()" class="px-3 py-1.5 rounded-lg bg-[#16202e] border border-[#334866] text-xs font-bold text-white hover:border-[#22c55e] shrink-0">Approve All Pending</button>
           </div>
         </div>
-
         <div class="px-4 pt-3 flex flex-wrap gap-4 border-b border-[#233146] text-xs font-bold" id="req-tabs">
           <button type="button" data-rt="all" onclick="setReqTab('all')" class="pb-2.5 border-b-2 border-[#1677ff] text-white">All (<span id="cnt-all">0</span>)</button>
           <button type="button" data-rt="Deposit" onclick="setReqTab('Deposit')" class="pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-white">Deposits (<span id="cnt-dep">0</span>)</button>
           <button type="button" data-rt="Withdraw" onclick="setReqTab('Withdraw')" class="pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-white">Withdrawals (<span id="cnt-wd">0</span>)</button>
           <button type="button" data-rt="Flagged" onclick="setReqTab('Flagged')" class="pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-white">Flagged (<span id="cnt-flg">0</span>)</button>
         </div>
-
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="border-b border-[#233146] text-[11px] font-semibold text-slate-400 bg-[#0d141f]">
-                <th class="py-3 px-4">User</th>
-                <th class="py-3 px-3">Type</th>
-                <th class="py-3 px-3">Amount (INR)</th>
-                <th class="py-3 px-3">UTR / Reference</th>
-                <th class="py-3 px-3">Attachment</th>
-                <th class="py-3 px-3">Date/Time</th>
-                <th class="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
+            <thead><tr class="border-b border-[#233146] text-[11px] font-semibold text-slate-400 bg-[#0d141f]"><th class="py-3 px-4">User</th><th class="py-3 px-3">Type</th><th class="py-3 px-3">Amount (INR)</th><th class="py-3 px-3">UTR / Reference</th><th class="py-3 px-3">Attachment</th><th class="py-3 px-3">Date/Time</th><th class="py-3 px-4 text-right">Actions</th></tr></thead>
             <tbody id="req-tbody" class="divide-y divide-[#1c283a]"></tbody>
           </table>
         </div>
       </section>
 
-      <!-- Dashboard Widgets -->
       <div id="sec-dashboard-widgets" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
         <div class="rounded-xl bg-[#111824] border border-[#233146] p-4 space-y-3">
           <div class="flex items-center justify-between">
-            <div>
-              <h3 class="text-sm font-extrabold text-white">📡 Live Running Bets Exposure</h3>
-              <div class="text-[11px] text-slate-400">Exposure: <strong id="live-exp-val" class="text-white tabular-nums">₹0.00</strong> • Running: <strong id="live-run-cnt" class="text-amber-300 tabular-nums">0 bets</strong></div>
-            </div>
+            <div><h3 class="text-sm font-extrabold text-white">📡 Live Running Bets Exposure</h3><div class="text-[11px] text-slate-400">Exposure: <strong id="live-exp-val" class="text-white tabular-nums">₹0.00</strong> • Running: <strong id="live-run-cnt" class="text-amber-300 tabular-nums">0 bets</strong></div></div>
             <button type="button" onclick="clearSettledLiveBets()" class="px-2.5 py-1 rounded-lg bg-[#16202e] border border-[#233146] text-[11px] font-bold text-slate-200">Clear Settled</button>
           </div>
           <div id="live-bets-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
         </div>
-
         <div class="rounded-xl bg-[#111824] border border-[#233146] p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-extrabold text-white">🎮 Games Catalog (Active)</h3>
-            <button type="button" onclick="switchAdminTab('games')" class="text-[11px] font-bold text-[#60a5fa] hover:underline">Manage All →</button>
-          </div>
+          <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold text-white">🎮 Games Catalog (Active)</h3><button type="button" onclick="switchAdminTab('games')" class="text-[11px] font-bold text-[#60a5fa] hover:underline">Manage All →</button></div>
           <div id="dash-games-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
         </div>
       </div>
 
-      <!-- Users Directory -->
       <section id="sec-users" class="hidden rounded-xl bg-[#111824] border border-[#233146] p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-sm font-extrabold text-white">👥 Users Directory</h2>
-          <div class="flex gap-2">
-            <input id="user-search" type="text" oninput="renderAll()" placeholder="Search users..." class="px-3 py-1.5 rounded-lg bg-[#0b1018] border border-[#233146] text-xs text-white" />
-            <select id="user-filter" onchange="renderAll()" class="px-3 py-1.5 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white">
-              <option value="all">All</option>
-              <option value="active">Active</option>
-              <option value="frozen">Frozen</option>
-            </select>
-          </div>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="border-b border-[#233146] text-[11px] text-slate-400 bg-[#0d141f]">
-                <th class="py-2.5 px-3">User</th>
-                <th class="py-2.5 px-3">VIP Tier</th>
-                <th class="py-2.5 px-3">Balance</th>
-                <th class="py-2.5 px-3">Vault</th>
-                <th class="py-2.5 px-3">Status</th>
-                <th class="py-2.5 px-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="users-tbody" class="divide-y divide-[#1c283a]"></tbody>
-          </table>
-        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-sm font-extrabold text-white">👥 Users Directory</h2><div class="flex gap-2"><input id="user-search" type="text" oninput="renderAll()" placeholder="Search users..." class="px-3 py-1.5 rounded-lg bg-[#0b1018] border border-[#233146] text-xs text-white" /><select id="user-filter" onchange="renderAll()" class="px-3 py-1.5 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white"><option value="all">All</option><option value="active">Active</option><option value="frozen">Frozen</option></select></div></div>
+        <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="border-b border-[#233146] text-[11px] text-slate-400 bg-[#0d141f]"><th class="py-2.5 px-3">User</th><th class="py-2.5 px-3">VIP Tier</th><th class="py-2.5 px-3">Balance</th><th class="py-2.5 px-3">Vault</th><th class="py-2.5 px-3">Status</th><th class="py-2.5 px-3 text-right">Actions</th></tr></thead><tbody id="users-tbody" class="divide-y divide-[#1c283a]"></tbody></table></div>
       </section>
 
-      <!-- Games Manager -->
       <section id="sec-games" class="hidden rounded-xl bg-[#111824] border border-[#233146] p-4 space-y-4">
         <h2 class="text-sm font-extrabold text-white">🎮 Publish &amp; Manage Games</h2>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-          <input id="new-game-name" type="text" placeholder="Game Name (e.g. Pilot Chicken)" class="md:col-span-2 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
+          <input id="new-game-name" type="text" placeholder="Game Name (e.g. Chicken)" class="md:col-span-2 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
           <input id="new-game-cat" type="text" value="Originals" placeholder="Category" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
           <input id="new-game-icon" type="text" value="🐔" maxlength="4" placeholder="Icon" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
-          <input id="new-game-thumb-url" type="url" oninput="onNewThumbUrl(this.value)" placeholder="PNG / Thumbnail URL" class="md:col-span-2 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
+          <input id="new-game-thumb-url" type="url" oninput="onNewThumbUrl(this.value)" placeholder="PNG / Thumbnail URL (e.g. ./games/assets/chicken.png)" class="md:col-span-2 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+          <input id="new-game-rtp" type="number" min="70" max="99" step="0.5" value="96" placeholder="RTP (%)" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
+          <input id="new-game-minbet" type="number" min="1" step="1" value="10" placeholder="Min Bet (₹)" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
+          <input id="new-game-maxbet" type="number" min="10" step="10" value="50000" placeholder="Max Bet (₹)" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
         </div>
         <div class="p-3 rounded-xl bg-[#0b1018] border border-[#233146] flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
@@ -254,9 +140,7 @@
             <span id="new-game-thumb-meta" class="text-xs text-slate-400 truncate">Upload PNG/JPG (auto-compressed) or paste URL</span>
           </div>
           <div class="flex gap-1.5 shrink-0">
-            <label class="px-3 py-1.5 rounded-lg bg-[#16202e] border border-[#233146] text-xs font-bold text-[#60a5fa] cursor-pointer">
-              PNG <input type="file" accept="image/png,image/jpeg,image/webp" onchange="onNewThumbFile(this)" class="hidden" />
-            </label>
+            <label class="px-3 py-1.5 rounded-lg bg-[#16202e] border border-[#233146] text-xs font-bold text-[#60a5fa] cursor-pointer">PNG <input type="file" accept="image/png,image/jpeg,image/webp" onchange="onNewThumbFile(this)" class="hidden" /></label>
             <button type="button" onclick="clearNewThumb()" class="px-2.5 py-1.5 rounded-lg bg-red-950/60 text-xs font-bold text-red-300">Clear</button>
           </div>
         </div>
@@ -266,7 +150,6 @@
         <div id="games-manage-list" class="space-y-2"></div>
       </section>
 
-      <!-- Gift Codes -->
       <section id="sec-gifts" class="hidden rounded-xl bg-[#111824] border border-[#233146] p-4 space-y-3">
         <h2 class="text-sm font-extrabold text-white">🎁 Gift Codes &amp; Promos</h2>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -278,24 +161,11 @@
         <div id="gift-list" class="space-y-2"></div>
       </section>
 
-      <!-- Payment Gateways -->
       <section id="sec-gateways" class="hidden rounded-xl bg-[#111824] border border-[#233146] p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-extrabold text-white">💳 Payment Gateways</h2>
-          <button type="button" id="gw-cancel-btn" onclick="cancelGatewayEdit()" class="hidden px-2.5 py-1 rounded bg-[#16202e] text-[11px] font-bold text-slate-300">Cancel Edit</button>
-        </div>
+        <div class="flex items-center justify-between"><h2 class="text-sm font-extrabold text-white">💳 Payment Gateways</h2><button type="button" id="gw-cancel-btn" onclick="cancelGatewayEdit()" class="hidden px-2.5 py-1 rounded bg-[#16202e] text-[11px] font-bold text-slate-300">Cancel Edit</button></div>
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-          <select id="gw-type" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white">
-            <option value="upi">UPI</option>
-            <option value="usdt">USDT</option>
-            <option value="bank">Bank</option>
-          </select>
-          <select id="gw-net" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white">
-            <option value="UPI">UPI</option>
-            <option value="TRC20">TRC20</option>
-            <option value="BEP20">BEP20</option>
-            <option value="BANK">BANK</option>
-          </select>
+          <select id="gw-type" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white"><option value="upi">UPI</option><option value="usdt">USDT</option><option value="bank">Bank</option></select>
+          <select id="gw-net" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white"><option value="UPI">UPI</option><option value="TRC20">TRC20</option><option value="BEP20">BEP20</option><option value="BANK">BANK</option></select>
           <input id="gw-name" type="text" placeholder="Label" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
           <input id="gw-upi" type="text" placeholder="UPI ID / Address" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
         </div>
@@ -303,17 +173,10 @@
         <div id="gw-list" class="space-y-2"></div>
       </section>
 
-      <!-- P2P Ads Manager -->
       <section id="sec-p2pads" class="hidden rounded-xl bg-[#111824] border border-[#233146] p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-extrabold text-white">📢 P2P Ads Manager</h2>
-          <button type="button" id="ad-cancel-btn" onclick="cancelAdEdit()" class="hidden px-2.5 py-1 rounded bg-[#16202e] text-[11px] font-bold text-slate-300">Cancel Edit</button>
-        </div>
+        <div class="flex items-center justify-between"><h2 class="text-sm font-extrabold text-white">📢 P2P Ads Manager</h2><button type="button" id="ad-cancel-btn" onclick="cancelAdEdit()" class="hidden px-2.5 py-1 rounded bg-[#16202e] text-[11px] font-bold text-slate-300">Cancel Edit</button></div>
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-          <select id="ad-side" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white">
-            <option value="BUY">BUY</option>
-            <option value="SELL">SELL</option>
-          </select>
+          <select id="ad-side" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white"><option value="BUY">BUY</option><option value="SELL">SELL</option></select>
           <input id="ad-merchant" type="text" placeholder="Merchant / Advertiser" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
           <input id="ad-rate" type="number" step="0.01" placeholder="Rate (INR)" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
           <input id="ad-method" type="text" value="UPI / IMPS" placeholder="Payment Method" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
@@ -322,18 +185,11 @@
         <div id="p2p-ads-list" class="space-y-2"></div>
       </section>
 
-      <!-- Risk Control -->
       <section id="sec-risk" class="hidden rounded-xl bg-[#111824] border border-[#233146] p-4 space-y-3">
         <h2 class="text-sm font-extrabold text-white">🛡️ Risk Control</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <label class="flex items-center justify-between p-3 rounded-lg bg-[#0b1018] border border-[#233146]">
-            <span>Maintenance Mode</span>
-            <input id="risk-maint" type="checkbox" onchange="saveRiskFlags()" />
-          </label>
-          <label class="flex items-center justify-between p-3 rounded-lg bg-[#0b1018] border border-[#233146]">
-            <span>Freeze All Games</span>
-            <input id="risk-freeze" type="checkbox" onchange="saveRiskFlags()" />
-          </label>
+          <label class="flex items-center justify-between p-3 rounded-lg bg-[#0b1018] border border-[#233146]"><span>Maintenance Mode</span><input id="risk-maint" type="checkbox" onchange="saveRiskFlags()" /></label>
+          <label class="flex items-center justify-between p-3 rounded-lg bg-[#0b1018] border border-[#233146]"><span>Freeze All Games</span><input id="risk-freeze" type="checkbox" onchange="saveRiskFlags()" /></label>
         </div>
         <div class="flex gap-2">
           <input id="risk-banner" type="text" placeholder="Global announcement banner text..." class="flex-1 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs text-white" />
@@ -341,7 +197,6 @@
         </div>
       </section>
 
-      <!-- Settings & Manual Adjust -->
       <section id="sec-settings" class="hidden rounded-xl bg-[#111824] border border-[#233146] p-4 space-y-3">
         <h2 class="text-sm font-extrabold text-white">⚙️ Settings &amp; Manual Adjust</h2>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -360,10 +215,7 @@
   <!-- Edit Game Modal -->
   <div id="edit-game-modal" class="hidden fixed inset-0 z-[200] bg-black/80 flex items-center justify-center p-4" onclick="closeModal('edit-game-modal')">
     <div class="w-full max-w-lg rounded-xl bg-[#111824] border border-[#233146] p-4 space-y-3 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-between">
-        <h3 id="eg-title" class="text-sm font-black text-white">Edit Game</h3>
-        <button type="button" onclick="closeModal('edit-game-modal')" class="text-slate-400 text-xl leading-none">&times;</button>
-      </div>
+      <div class="flex items-center justify-between"><h3 id="eg-title" class="text-sm font-black text-white">Edit Game</h3><button type="button" onclick="closeModal('edit-game-modal')" class="text-slate-400 text-xl leading-none">&times;</button></div>
       <input id="eg-id" type="hidden" />
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <input id="eg-name" type="text" placeholder="Game Name" class="sm:col-span-2 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
@@ -373,19 +225,20 @@
         <input id="eg-icon" type="text" maxlength="4" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
         <input id="eg-thumb-url" type="url" oninput="onEditThumbUrl(this.value)" placeholder="PNG / Thumbnail URL" class="sm:col-span-2 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
       </div>
+      <div class="grid grid-cols-3 gap-2">
+        <input id="eg-rtp" type="number" min="70" max="99" step="0.5" placeholder="RTP %" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
+        <input id="eg-minbet" type="number" min="1" step="1" placeholder="Min Bet" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
+        <input id="eg-maxbet" type="number" min="10" step="10" placeholder="Max Bet" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
+      </div>
       <div class="p-2.5 rounded-lg bg-[#0b1018] border border-[#233146] flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <img id="eg-thumb-prev" src="" alt="" class="hidden w-11 h-11 rounded-lg object-cover border border-[#233146]" />
-          <span class="text-xs font-bold text-slate-300">PNG Thumbnail</span>
-        </div>
-        <label class="px-2.5 py-1.5 rounded bg-[#16202e] border border-[#233146] text-xs font-bold text-[#60a5fa] cursor-pointer">
-          Upload PNG <input type="file" accept="image/png,image/jpeg,image/webp" onchange="onEditThumbFile(this)" class="hidden" />
-        </label>
+        <div class="flex items-center gap-2.5"><img id="eg-thumb-prev" src="" alt="" class="hidden w-11 h-11 rounded-lg object-cover border border-[#233146]" /><span class="text-xs font-bold text-slate-300">PNG Thumbnail</span></div>
+        <label class="px-2.5 py-1.5 rounded bg-[#16202e] border border-[#233146] text-xs font-bold text-[#60a5fa] cursor-pointer">Upload PNG <input type="file" accept="image/png,image/jpeg,image/webp" onchange="onEditThumbFile(this)" class="hidden" /></label>
       </div>
       <input id="eg-render-url" type="url" placeholder="Render URL (optional)" class="w-full px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs text-white" />
-      <label class="flex items-center gap-2 text-xs font-bold text-amber-300">
-        <input id="eg-featured" type="checkbox" /> <span>Featured in Lobby</span>
-      </label>
+      <div class="flex items-center gap-4 text-xs font-bold">
+        <label class="flex items-center gap-2 text-amber-300"><input id="eg-featured" type="checkbox" /> <span>Featured in Lobby</span></label>
+        <label class="flex items-center gap-2 text-red-300"><input id="eg-freeze" type="checkbox" /> <span>Freeze Game</span></label>
+      </div>
       <textarea id="eg-html" rows="6" class="w-full px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-mono text-white"></textarea>
       <div class="grid grid-cols-2 gap-2">
         <button type="button" onclick="saveEditedGame()" class="py-2 rounded-lg bg-[#16a34a] text-xs font-black text-white">Save Changes</button>
@@ -397,97 +250,37 @@
   <!-- Edit User Modal -->
   <div id="edit-user-modal" class="hidden fixed inset-0 z-[200] bg-black/80 flex items-center justify-center p-4" onclick="closeModal('edit-user-modal')">
     <div class="w-full max-w-md rounded-xl bg-[#111824] border border-[#233146] p-4 space-y-3" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-between">
-        <h3 id="eu-title" class="text-sm font-black text-white">Edit User</h3>
-        <button type="button" onclick="closeModal('edit-user-modal')" class="text-slate-400 text-xl leading-none">&times;</button>
-      </div>
+      <div class="flex items-center justify-between"><h3 id="eu-title" class="text-sm font-black text-white">Edit User</h3><button type="button" onclick="closeModal('edit-user-modal')" class="text-slate-400 text-xl leading-none">&times;</button></div>
       <input id="eu-key" type="hidden" />
       <div class="grid grid-cols-2 gap-2">
-        <div>
-          <label class="text-[10px] font-bold text-slate-400 uppercase">Balance (INR)</label>
-          <input id="eu-bal" type="number" step="0.01" min="0" class="w-full mt-1 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
-        </div>
-        <div>
-          <label class="text-[10px] font-bold text-slate-400 uppercase">Vault (INR)</label>
-          <input id="eu-vault" type="number" step="0.01" min="0" class="w-full mt-1 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
-        </div>
+        <div><label class="text-[10px] font-bold text-slate-400 uppercase">Balance (INR)</label><input id="eu-bal" type="number" step="0.01" min="0" class="w-full mt-1 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" /></div>
+        <div><label class="text-[10px] font-bold text-slate-400 uppercase">Vault (INR)</label><input id="eu-vault" type="number" step="0.01" min="0" class="w-full mt-1 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" /></div>
       </div>
-      <div>
-        <label class="text-[10px] font-bold text-slate-400 uppercase">VIP Tier</label>
-        <select id="eu-vip" class="w-full mt-1 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white">
-          <option value="VIP 1">VIP 1</option>
-          <option value="VIP 2">VIP 2</option>
-          <option value="VIP 3">VIP 3</option>
-        </select>
-      </div>
-      <label class="flex items-center justify-between p-3 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold">
-        <span>Freeze Account</span>
-        <input id="eu-frozen" type="checkbox" />
-      </label>
+      <div><label class="text-[10px] font-bold text-slate-400 uppercase">VIP Tier</label><select id="eu-vip" class="w-full mt-1 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white"><option value="VIP 1">VIP 1</option><option value="VIP 2">VIP 2</option><option value="VIP 3">VIP 3</option></select></div>
+      <label class="flex items-center justify-between p-3 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold"><span>Freeze Account</span><input id="eu-frozen" type="checkbox" /></label>
       <input id="eu-note" type="text" placeholder="Reason Note (required for audit)" class="w-full px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs text-white" />
-      <div class="grid grid-cols-2 gap-2">
-        <button type="button" onclick="saveEditedUser()" class="py-2 rounded-lg bg-[#1677ff] text-xs font-black text-white">Save Changes</button>
-        <button type="button" onclick="closeModal('edit-user-modal')" class="py-2 rounded-lg bg-[#16202e] text-xs font-bold text-slate-200">Cancel</button>
-      </div>
+      <div class="grid grid-cols-2 gap-2"><button type="button" onclick="saveEditedUser()" class="py-2 rounded-lg bg-[#1677ff] text-xs font-black text-white">Save Changes</button><button type="button" onclick="closeModal('edit-user-modal')" class="py-2 rounded-lg bg-[#16202e] text-xs font-bold text-slate-200">Cancel</button></div>
     </div>
   </div>
 
-  <!-- Enhanced Deposit Proof Verification Modal -->
+  <!-- Deposit Proof Verification Modal -->
   <div id="proof-modal" class="hidden fixed inset-0 z-[210] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeModal('proof-modal')">
     <div class="w-full max-w-3xl rounded-2xl bg-[#111824] border border-[#233146] shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
-      <div class="px-5 py-3.5 bg-[#0e1520] border-b border-[#233146] flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span class="text-[#60a5fa]">🔍</span>
-          <h3 id="proof-title" class="text-sm font-black text-white">Deposit Proof Verification</h3>
-        </div>
-        <button type="button" onclick="closeModal('proof-modal')" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
-      </div>
-
+      <div class="px-5 py-3.5 bg-[#0e1520] border-b border-[#233146] flex items-center justify-between"><div class="flex items-center gap-2"><span class="text-[#60a5fa]">🔍</span><h3 id="proof-title" class="text-sm font-black text-white">Deposit Proof Verification</h3></div><button type="button" onclick="closeModal('proof-modal')" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button></div>
       <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-5">
-        <div class="flex flex-col gap-2">
-          <div class="rounded-xl bg-[#0b1018] border border-[#233146] p-3 flex items-center justify-center min-h-[280px] max-h-[60vh] overflow-auto">
-            <img id="proof-img" src="" alt="Payment Proof" class="max-w-full max-h-[55vh] object-contain rounded-lg" />
-          </div>
-          <div id="proof-img-status" class="text-center text-[11px] font-bold text-slate-400">Receipt attached</div>
-        </div>
-
+        <div class="flex flex-col gap-2"><div class="rounded-xl bg-[#0b1018] border border-[#233146] p-3 flex items-center justify-center min-h-[280px] max-h-[60vh] overflow-auto"><img id="proof-img" src="" alt="Payment Proof" class="max-w-full max-h-[55vh] object-contain rounded-lg" /></div><div id="proof-img-status" class="text-center text-[11px] font-bold text-slate-400">Receipt attached</div></div>
         <div class="flex flex-col justify-between gap-4">
           <div class="space-y-3">
             <h4 class="text-xs font-extrabold text-white uppercase tracking-wider border-b border-[#233146] pb-2">Transaction Details &amp; Ledger Check</h4>
             <div class="space-y-2.5 text-xs">
-              <div class="flex justify-between items-start gap-2">
-                <span class="text-slate-400">User</span>
-                <div class="text-right">
-                  <div id="proof-user" class="font-bold text-white">—</div>
-                  <div id="proof-user-bal" class="text-[10px] text-slate-400 tabular-nums">Current Balance: ₹0.00</div>
-                </div>
-              </div>
-              <div class="flex justify-between items-center gap-2">
-                <span class="text-slate-400">Amount to Credit</span>
-                <span id="proof-amount" class="text-base font-black text-emerald-400 tabular-nums">₹0.00 INR</span>
-              </div>
-              <div class="flex justify-between items-center gap-2">
-                <span class="text-slate-400">Submitted UTR / Ref</span>
-                <span id="proof-utr" class="font-mono font-bold text-white bg-[#0b1018] px-2 py-1 rounded border border-[#233146]">—</span>
-              </div>
-              <div class="flex justify-between items-center gap-2">
-                <span class="text-slate-400">UTR Format Check</span>
-                <span id="proof-utr-badge" class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-[10px] font-bold">—</span>
-              </div>
-              <div class="p-3 rounded-xl bg-[#0b1018] border border-[#233146] space-y-1">
-                <div class="flex items-center gap-1.5 text-[11px] font-bold text-slate-200">
-                  <span>🛡️</span>
-                  <span id="proof-ledger-title">Ledger Guard: Checking...</span>
-                </div>
-                <div id="proof-ledger-sub" class="text-[10px] text-slate-400">Verifying creditedDeposits/{id} status</div>
-              </div>
+              <div class="flex justify-between items-start gap-2"><span class="text-slate-400">User</span><div class="text-right"><div id="proof-user" class="font-bold text-white">—</div><div id="proof-user-bal" class="text-[10px] text-slate-400 tabular-nums">Current Balance: ₹0.00</div></div></div>
+              <div class="flex justify-between items-center gap-2"><span class="text-slate-400">Amount to Credit</span><span id="proof-amount" class="text-base font-black text-emerald-400 tabular-nums">₹0.00 INR</span></div>
+              <div class="flex justify-between items-center gap-2"><span class="text-slate-400">Submitted UTR / Ref</span><span id="proof-utr" class="font-mono font-bold text-white bg-[#0b1018] px-2 py-1 rounded border border-[#233146]">—</span></div>
+              <div class="flex justify-between items-center gap-2"><span class="text-slate-400">UTR Format Check</span><span id="proof-utr-badge" class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-[10px] font-bold">—</span></div>
+              <div class="p-3 rounded-xl bg-[#0b1018] border border-[#233146] space-y-1"><div class="flex items-center gap-1.5 text-[11px] font-bold text-slate-200"><span>🛡️</span><span id="proof-ledger-title">Ledger Guard: Checking...</span></div><div id="proof-ledger-sub" class="text-[10px] text-slate-400">Verifying creditedDeposits/{id} status</div></div>
             </div>
           </div>
-
-          <div id="proof-actions" class="grid grid-cols-2 gap-2.5 pt-2 border-t border-[#233146]">
-            <button type="button" id="proof-reject-btn" class="py-2.5 rounded-xl bg-red-950/80 hover:bg-red-900 border border-red-500/50 text-red-200 text-xs font-black">Reject Deposit</button>
-            <button type="button" id="proof-approve-btn" class="py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#22c55e] text-white text-xs font-black">Approve &amp; Credit</button>
-          </div>
+          <div id="proof-actions" class="grid grid-cols-2 gap-2.5 pt-2 border-t border-[#233146]"><button type="button" id="proof-reject-btn" class="py-2.5 rounded-xl bg-red-950/80 hover:bg-red-900 border border-red-500/50 text-red-200 text-xs font-black">Reject Deposit</button><button type="button" id="proof-approve-btn" class="py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#22c55e] text-white text-xs font-black">Approve &amp; Credit</button></div>
           <div id="proof-resolved-note" class="hidden text-center text-xs font-bold text-slate-400 py-2 rounded-xl bg-[#0b1018] border border-[#233146]"></div>
         </div>
       </div>
@@ -495,10 +288,9 @@
   </div>
 
   <script>
-    var FIREBASE_CONFIG = { apiKey: "AIzaSyCIaEynHVdsCyQnQ8tCY47ycNJ9y8q5c1I", authDomain: "betxp2p.firebaseapp.com", databaseURL: "https://betxp2p-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "betxp2p", storageBucket: "betxp2p.firebasestorage.app", messagingSenderId: "80433414501", appId: "1:80433414501:web:d49860e9a7c873b7e1e18c" };
-    var STATE_PREFIX = 'betx_state_', USERS_KEY = 'betx_users', PENDING_KEY = 'betx_pending_deposits', GATEWAYS_KEY = 'betx_payment_gateways', GAMES_KEY = 'betx_custom_games', LIVE_BETS_KEY = 'betx_live_bets', GIFTS_KEY = 'betx_gift_codes', P2P_ADS_KEY = 'betx_p2p_ads', RENDER_URL_KEY = 'betx_render_url';
-    var fbRtdb = null, isCloudSync = false, suppressGameSnap = false, reqTab = 'all';
-    var newThumbData = '', editThumbData = '', liveBetsCache = [], giftsCache = {}, reqLock = {}, editingGwIdx = -1, editingAdId = '';
+    var FIREBASE_CONFIG = { apiKey: "AIzaSyCIaEynhVdsCyQnQ8tCY47ycNJ9y8q5c1I", authDomain: "betxp2p.firebaseapp.com", databaseURL: "https://betxp2p-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "betxp2p", storageBucket: "betxp2p.firebasestorage.app", messagingSenderId: "80433414501", appId: "1:80433414501:web:d49860e9a7c873b7e1e18c" };
+    var STATE_PREFIX = 'betx_state_', USERS_KEY = 'betx_users', PENDING_KEY = 'betx_pending_deposits', GATEWAYS_KEY = 'betx_payment_gateways', GAMES_KEY = 'betx_custom_games', GIFTS_KEY = 'betx_gift_codes', P2P_ADS_KEY = 'betx_p2p_ads', RENDER_URL_KEY = 'betx_render_url';
+    var fbRtdb = null, isCloudSync = false, suppressGameSnap = false, reqTab = 'all', newThumbData = '', editThumbData = '', liveBetsCache = [], giftsCache = {}, reqLock = {}, editingGwIdx = -1, editingAdId = '';
 
     function fmtINR(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -506,66 +298,42 @@
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
     function toggleSidebar() { var sb = document.getElementById('admin-sidebar'), bd = document.getElementById('sidebar-backdrop'); var open = sb.classList.contains('-translate-x-full'); sb.classList.toggle('-translate-x-full', !open); bd.classList.toggle('hidden', !open); }
     function syncGlobalSearch(v) { var r = document.getElementById('req-search'); if (r) r.value = v; renderAll(); }
-
-    function auditLog(action, detail) {
-      var row = { action: action, ts: Date.now(), detail: detail || {} };
-      try { var arr = JSON.parse(localStorage.getItem('betx_admin_audit') || '[]'); arr.unshift(row); localStorage.setItem('betx_admin_audit', JSON.stringify(arr.slice(0, 200))); } catch (e) {}
-      if (isCloudSync && fbRtdb) fbRtdb.ref('betx/adminAudit/' + row.ts + '_' + Math.random().toString(36).slice(2, 5)).set(row).catch(function () {});
-    }
+    function auditLog(action, detail) { var row = { action: action, ts: Date.now(), detail: detail || {} }; try { var arr = JSON.parse(localStorage.getItem('betx_admin_audit') || '[]'); arr.unshift(row); localStorage.setItem('betx_admin_audit', JSON.stringify(arr.slice(0, 200))); } catch (e) {} if (isCloudSync && fbRtdb) fbRtdb.ref('betx/adminAudit/' + row.ts + '_' + Math.random().toString(36).slice(2, 5)).set(row).catch(function () {}); }
     function openAuditDrawer() { switchAdminTab('settings'); toast('Audit entries stored in betx/adminAudit & Export JSON.', 'ok'); }
     function exportAuditJson() { var blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), audit: JSON.parse(localStorage.getItem('betx_admin_audit') || '[]') }, null, 2)], { type: 'application/json' }); var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'betx-admin-audit.json'; a.click(); }
-
     function readMap(k) { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) { return {}; } }
     function writeMap(k, v) { try { localStorage.setItem(k, JSON.stringify(v || {})); } catch (e) {} }
     function readArr(k) { try { var a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
     function writeArr(k, a) { try { localStorage.setItem(k, JSON.stringify((a || []).slice(0, 120))); } catch (e) {} }
-
     function extractRef(r) { return String((r && (r.utr || r.ref)) || '').replace(/\s*\([^)]*\)\s*$/, '').trim(); }
     function validRef(raw) { return /^[0-9]{12}$/.test(raw) || /^[A-Za-z0-9_-]{6,32}$/.test(raw); }
 
     function switchAdminTab(tab) {
-      ['dashboard', 'requests', 'users', 'games', 'gifts', 'gateways', 'p2pads', 'risk', 'settings'].forEach(function (t) {
-        var b = document.getElementById('nav-' + t);
-        if (b) b.className = t === tab ? 'w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold bg-[#16202e] text-white border border-[#2c3f5c]' : 'w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-400 hover:bg-[#16202e] hover:text-white';
-      });
+      ['dashboard', 'requests', 'users', 'games', 'gifts', 'gateways', 'p2pads', 'risk', 'settings'].forEach(function (t) { var b = document.getElementById('nav-' + t); if (b) b.className = t === tab ? 'w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold bg-[#16202e] text-white border border-[#2c3f5c]' : 'w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-400 hover:bg-[#16202e] hover:text-white'; });
       var showQueue = tab === 'dashboard' || tab === 'requests';
       document.getElementById('sec-queue').classList.toggle('hidden', !showQueue);
       document.getElementById('sec-dashboard-widgets').classList.toggle('hidden', tab !== 'dashboard');
-      ['users', 'games', 'gifts', 'gateways', 'p2pads', 'risk', 'settings'].forEach(function (s) {
-        document.getElementById('sec-' + s).classList.toggle('hidden', tab !== s);
-      });
+      ['users', 'games', 'gifts', 'gateways', 'p2pads', 'risk', 'settings'].forEach(function (s) { document.getElementById('sec-' + s).classList.toggle('hidden', tab !== s); });
       if (window.innerWidth < 1024) { document.getElementById('admin-sidebar').classList.add('-translate-x-full'); document.getElementById('sidebar-backdrop').classList.add('hidden'); }
       renderAll();
     }
     function setReqTab(t) { reqTab = t; document.querySelectorAll('#req-tabs button').forEach(function (b) { var on = b.getAttribute('data-rt') === t; b.className = on ? 'pb-2.5 border-b-2 border-[#1677ff] text-white' : 'pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-white'; }); renderAll(); }
 
-    function compressImg(file, maxDim, cb) {
-      var fr = new FileReader();
-      fr.onload = function (ev) {
-        var img = new Image();
-        img.onload = function () {
-          var w = img.width || maxDim, h = img.height || maxDim;
-          if (w > maxDim || h > maxDim) { if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; } else { w = Math.round(w * maxDim / h); h = maxDim; } }
-          var c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
-          cb(file.type === 'image/png' ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.78));
-        };
-        img.src = String(ev.target.result || '');
-      };
-      fr.readAsDataURL(file);
-    }
+    function compressImg(file, maxDim, cb) { var fr = new FileReader(); fr.onload = function (ev) { var img = new Image(); img.onload = function () { var w = img.width || maxDim, h = img.height || maxDim; if (w > maxDim || h > maxDim) { if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; } else { w = Math.round(w * maxDim / h); h = maxDim; } } var c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h); cb(file.type === 'image/png' ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.78)); }; img.src = String(ev.target.result || ''); }; fr.readAsDataURL(file); }
     function onNewThumbFile(inp) { if (!inp.files || !inp.files[0]) return; var f = inp.files[0]; compressImg(f, 420, function (d) { newThumbData = d; document.getElementById('new-game-thumb-url').value = ''; var p = document.getElementById('new-game-thumb-prev'); p.src = d; p.classList.remove('hidden'); document.getElementById('new-game-thumb-meta').textContent = f.name; }); }
     function onNewThumbUrl(v) { newThumbData = v.trim(); var p = document.getElementById('new-game-thumb-prev'); if (newThumbData) { p.src = newThumbData; p.classList.remove('hidden'); } else p.classList.add('hidden'); }
     function clearNewThumb() { newThumbData = ''; document.getElementById('new-game-thumb-url').value = ''; document.getElementById('new-game-thumb-prev').classList.add('hidden'); document.getElementById('new-game-thumb-meta').textContent = 'Upload PNG/JPG (auto-compressed) or paste URL'; }
     function onEditThumbFile(inp) { if (!inp.files || !inp.files[0]) return; compressImg(inp.files[0], 420, function (d) { editThumbData = d; document.getElementById('eg-thumb-url').value = ''; var p = document.getElementById('eg-thumb-prev'); p.src = d; p.classList.remove('hidden'); }); }
     function onEditThumbUrl(v) { editThumbData = v.trim(); var p = document.getElementById('eg-thumb-prev'); if (editThumbData) { p.src = editThumbData; p.classList.remove('hidden'); } else p.classList.add('hidden'); }
-
     function saveRenderUrl(v) { var clean = String(v || '').trim().replace(/\/+$/, ''); try { localStorage.setItem(RENDER_URL_KEY, clean); } catch (e) {} if (isCloudSync && fbRtdb) fbRtdb.ref('betx/settings/renderUrl').set(clean).catch(function () {}); toast('Render URL saved.', 'ok'); }
 
     function publishNewGame() {
       var name = document.getElementById('new-game-name').value.trim(), cat = document.getElementById('new-game-cat').value.trim() || 'Originals', icon = document.getElementById('new-game-icon').value.trim() || '🎮', thumb = newThumbData || document.getElementById('new-game-thumb-url').value.trim(), html = document.getElementById('new-game-html').value.trim();
       if (!name || !html) { toast('Enter game name and HTML.', 'err'); return; }
-      var id = 'game_' + Date.now(), item = { id: id, name: name, title: name, category: cat, icon: icon, thumbnail: thumb, image: thumb, png: thumb, active: true, enabled: true, featured: false, html: html, customHtml: html, updatedAt: Date.now() };
-      var list = readArr(GAMES_KEY); list.unshift(item); writeArr(GAMES_KEY, list);
+      var cfg = { rtp: Math.min(99, Math.max(70, Number(document.getElementById('new-game-rtp').value) || 96)), minBet: Math.max(1, Number(document.getElementById('new-game-minbet').value) || 10), maxBet: Math.max(10, Number(document.getElementById('new-game-maxbet').value) || 50000), freezeAll: false };
+      var id = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || ('game_' + Date.now());
+      var item = { id: id, name: name, title: name, category: cat, icon: icon, thumbnail: thumb, image: thumb, png: thumb, active: true, enabled: true, featured: false, config: cfg, html: html, customHtml: html, updatedAt: Date.now() };
+      var list = readArr(GAMES_KEY).filter(function (x) { return x.id !== id; }); list.unshift(item); writeArr(GAMES_KEY, list);
       if (isCloudSync && fbRtdb) { suppressGameSnap = true; fbRtdb.ref('betx/games/' + id).set(item).catch(function () { suppressGameSnap = false; }); }
       document.getElementById('new-game-name').value = ''; document.getElementById('new-game-html').value = ''; clearNewThumb();
       renderAll(); toast('Game published.', 'ok');
@@ -573,6 +341,7 @@
 
     function openEditGame(idx) {
       var list = readArr(GAMES_KEY), g = list[idx]; if (!g) return;
+      var c = g.config || {};
       editThumbData = g.thumbnail || g.image || g.png || '';
       document.getElementById('eg-id').value = g.id;
       document.getElementById('eg-title').textContent = 'Edit Game: ' + (g.name || g.id);
@@ -580,112 +349,51 @@
       document.getElementById('eg-cat').value = g.category || 'Originals';
       document.getElementById('eg-icon').value = g.icon || '🎮';
       document.getElementById('eg-thumb-url').value = editThumbData.indexOf('data:') === 0 ? '' : editThumbData;
+      document.getElementById('eg-rtp').value = c.rtp != null ? c.rtp : 96;
+      document.getElementById('eg-minbet').value = c.minBet != null ? c.minBet : 10;
+      document.getElementById('eg-maxbet').value = c.maxBet != null ? c.maxBet : 50000;
       onEditThumbUrl(editThumbData);
       document.getElementById('eg-render-url').value = g.renderUrl || localStorage.getItem(RENDER_URL_KEY) || '';
       document.getElementById('eg-featured').checked = !!g.featured;
+      document.getElementById('eg-freeze').checked = !!c.freezeAll;
       document.getElementById('eg-html').value = g.html || g.customHtml || '';
       document.getElementById('edit-game-modal').classList.remove('hidden');
     }
     function saveEditedGame() {
       var id = document.getElementById('eg-id').value, list = readArr(GAMES_KEY), idx = list.findIndex(function (x) { return x.id === id; }); if (idx === -1) return;
       var thumb = editThumbData || document.getElementById('eg-thumb-url').value.trim();
-      var upd = Object.assign({}, list[idx], { name: document.getElementById('eg-name').value.trim(), category: document.getElementById('eg-cat').value.trim() || 'Originals', icon: document.getElementById('eg-icon').value.trim() || '🎮', thumbnail: thumb, image: thumb, png: thumb, renderUrl: document.getElementById('eg-render-url').value.trim().replace(/\/+$/, ''), featured: !!document.getElementById('eg-featured').checked, html: document.getElementById('eg-html').value, customHtml: document.getElementById('eg-html').value, updatedAt: Date.now() });
+      var cfg = { rtp: Math.min(99, Math.max(70, Number(document.getElementById('eg-rtp').value) || 96)), minBet: Math.max(1, Number(document.getElementById('eg-minbet').value) || 10), maxBet: Math.max(10, Number(document.getElementById('eg-maxbet').value) || 50000), freezeAll: !!document.getElementById('eg-freeze').checked };
+      var upd = Object.assign({}, list[idx], { name: document.getElementById('eg-name').value.trim(), category: document.getElementById('eg-cat').value.trim() || 'Originals', icon: document.getElementById('eg-icon').value.trim() || '🎮', thumbnail: thumb, image: thumb, png: thumb, renderUrl: document.getElementById('eg-render-url').value.trim().replace(/\/+$/, ''), featured: !!document.getElementById('eg-featured').checked, config: cfg, html: document.getElementById('eg-html').value, customHtml: document.getElementById('eg-html').value, updatedAt: Date.now() });
       list[idx] = upd; writeArr(GAMES_KEY, list);
       if (isCloudSync && fbRtdb) { suppressGameSnap = true; fbRtdb.ref('betx/games/' + id).set(upd).catch(function () { suppressGameSnap = false; }); }
-      auditLog('edit_game', { id: id, name: upd.name });
+      auditLog('edit_game', { id: id, name: upd.name, config: cfg });
       closeModal('edit-game-modal'); renderAll(); toast('Game saved.', 'ok');
     }
     function toggleGame(i) { var l = readArr(GAMES_KEY), g = l[i]; if (!g) return; g.active = g.active === false; g.enabled = g.active; writeArr(GAMES_KEY, l); if (isCloudSync && fbRtdb) { suppressGameSnap = true; fbRtdb.ref('betx/games/' + g.id).update({ active: g.active, enabled: g.enabled }).catch(function () {}); } renderAll(); }
     function delGame(i) { var l = readArr(GAMES_KEY), g = l[i]; if (!g) return; l.splice(i, 1); writeArr(GAMES_KEY, l); if (isCloudSync && fbRtdb) { suppressGameSnap = true; fbRtdb.ref('betx/games/' + g.id).remove().catch(function () {}); } renderAll(); }
 
-    function openEditUser(k) {
-      var users = readMap(USERS_KEY), u = users[k] || {}, st = readMap(STATE_PREFIX + k);
-      document.getElementById('eu-key').value = k;
-      document.getElementById('eu-title').textContent = 'Edit User: ' + (u.username || k);
-      document.getElementById('eu-bal').value = Number(st.balance != null ? st.balance : (u.balance || 0));
-      document.getElementById('eu-vault').value = Number(st.vaultBalance != null ? st.vaultBalance : (u.vaultBalance || 0));
-      document.getElementById('eu-vip').value = u.vipTier || 'VIP 1';
-      document.getElementById('eu-frozen').checked = !!u.frozen;
-      document.getElementById('eu-note').value = '';
-      document.getElementById('edit-user-modal').classList.remove('hidden');
-    }
-    function saveEditedUser() {
-      var k = document.getElementById('eu-key').value, users = readMap(USERS_KEY), prev = users[k] || {}, st = readMap(STATE_PREFIX + k);
-      var nextBal = Number(Math.max(0, Number(document.getElementById('eu-bal').value || 0)).toFixed(2));
-      var nextVault = Number(Math.max(0, Number(document.getElementById('eu-vault').value || 0)).toFixed(2));
-      var vip = document.getElementById('eu-vip').value, frozen = !!document.getElementById('eu-frozen').checked, note = document.getElementById('eu-note').value.trim() || 'Admin edit';
-      st.balance = nextBal; st.vaultBalance = nextVault; writeMap(STATE_PREFIX + k, st);
-      users[k] = Object.assign({}, prev, { username: prev.username || k, balance: nextBal, vaultBalance: nextVault, vipTier: vip, frozen: frozen, updatedAt: Date.now() });
-      writeMap(USERS_KEY, users);
-      if (isCloudSync && fbRtdb) fbRtdb.ref('users/' + k).update({ balance: nextBal, vaultBalance: nextVault, vipTier: vip, frozen: frozen, updatedAt: Date.now() }).catch(function () {});
-      auditLog('edit_user', { user: k, balance: nextBal, frozen: frozen, note: note });
-      closeModal('edit-user-modal'); renderAll(); toast('User updated.', 'ok');
-    }
+    function openEditUser(k) { var users = readMap(USERS_KEY), u = users[k] || {}, st = readMap(STATE_PREFIX + k); document.getElementById('eu-key').value = k; document.getElementById('eu-title').textContent = 'Edit User: ' + (u.username || k); document.getElementById('eu-bal').value = Number(st.balance != null ? st.balance : (u.balance || 0)); document.getElementById('eu-vault').value = Number(st.vaultBalance != null ? st.vaultBalance : (u.vaultBalance || 0)); document.getElementById('eu-vip').value = u.vipTier || 'VIP 1'; document.getElementById('eu-frozen').checked = !!u.frozen; document.getElementById('eu-note').value = ''; document.getElementById('edit-user-modal').classList.remove('hidden'); }
+    function saveEditedUser() { var k = document.getElementById('eu-key').value, users = readMap(USERS_KEY), prev = users[k] || {}, st = readMap(STATE_PREFIX + k); var nextBal = Number(Math.max(0, Number(document.getElementById('eu-bal').value || 0)).toFixed(2)), nextVault = Number(Math.max(0, Number(document.getElementById('eu-vault').value || 0)).toFixed(2)), vip = document.getElementById('eu-vip').value, frozen = !!document.getElementById('eu-frozen').checked, note = document.getElementById('eu-note').value.trim() || 'Admin edit'; st.balance = nextBal; st.vaultBalance = nextVault; writeMap(STATE_PREFIX + k, st); users[k] = Object.assign({}, prev, { username: prev.username || k, balance: nextBal, vaultBalance: nextVault, vipTier: vip, frozen: frozen, updatedAt: Date.now() }); writeMap(USERS_KEY, users); if (isCloudSync && fbRtdb) fbRtdb.ref('users/' + k).update({ balance: nextBal, vaultBalance: nextVault, vipTier: vip, frozen: frozen, updatedAt: Date.now() }).catch(function () {}); auditLog('edit_user', { user: k, balance: nextBal, frozen: frozen, note: note }); closeModal('edit-user-modal'); renderAll(); toast('User updated.', 'ok'); }
 
     function openProof(id) {
-      var q = readArr(PENDING_KEY);
-      var idx = q.findIndex(function (x) { return x && String(x.id) === String(id); });
-      if (idx === -1) { toast('Request not found.', 'err'); return; }
-      var r = q[idx];
-      if (!r.proof) { toast('No proof image attached.', 'err'); return; }
-
-      var k = String(r.username || '').toLowerCase().trim();
-      var users = readMap(USERS_KEY), u = users[k] || {}, st = readMap(STATE_PREFIX + k);
-      var curBal = Number(st.balance != null ? st.balance : (u.balance || 0));
-      var amt = Number(r.amount || 0);
-      var refCode = extractRef(r);
-      var isValid = validRef(refCode);
-      var creditedList = Array.isArray(st.creditedRequestIds) ? st.creditedRequestIds : [];
-      var alreadyCredited = creditedList.indexOf(String(r.id)) !== -1;
-
-      document.getElementById('proof-title').textContent = 'Deposit Proof Verification — ' + (r.username || 'User');
-      document.getElementById('proof-img').src = r.proof;
-      document.getElementById('proof-img-status').textContent = (r.proofName || 'Payment screenshot') + ' • ' + (isValid ? 'UTR Ready' : 'Check UTR');
-
-      document.getElementById('proof-user').textContent = (r.username || k) + (u.vipTier ? ' (' + u.vipTier + ')' : '');
-      document.getElementById('proof-user-bal').textContent = 'Current Balance: ' + fmtINR(curBal);
-      document.getElementById('proof-amount').textContent = fmtINR(amt) + ' INR';
-      document.getElementById('proof-utr').textContent = refCode || 'Missing';
-
+      var q = readArr(PENDING_KEY), idx = q.findIndex(function (x) { return x && String(x.id) === String(id); }); if (idx === -1) { toast('Request not found.', 'err'); return; } var r = q[idx]; if (!r.proof) { toast('No proof image attached.', 'err'); return; }
+      var k = String(r.username || '').toLowerCase().trim(), users = readMap(USERS_KEY), u = users[k] || {}, st = readMap(STATE_PREFIX + k), curBal = Number(st.balance != null ? st.balance : (u.balance || 0)), amt = Number(r.amount || 0), refCode = extractRef(r), isValid = validRef(refCode), creditedList = Array.isArray(st.creditedRequestIds) ? st.creditedRequestIds : [], alreadyCredited = creditedList.indexOf(String(r.id)) !== -1;
+      document.getElementById('proof-title').textContent = 'Deposit Proof Verification — ' + (r.username || 'User'); document.getElementById('proof-img').src = r.proof; document.getElementById('proof-img-status').textContent = (r.proofName || 'Payment screenshot') + ' • ' + (isValid ? 'UTR Ready' : 'Check UTR');
+      document.getElementById('proof-user').textContent = (r.username || k) + (u.vipTier ? ' (' + u.vipTier + ')' : ''); document.getElementById('proof-user-bal').textContent = 'Current Balance: ' + fmtINR(curBal); document.getElementById('proof-amount').textContent = fmtINR(amt) + ' INR'; document.getElementById('proof-utr').textContent = refCode || 'Missing';
       var utrBadge = document.getElementById('proof-utr-badge');
-      if (isValid) {
-        utrBadge.className = 'px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-[10px] font-bold';
-        utrBadge.textContent = /^[0-9]{12}$/.test(refCode) ? '✓ Valid 12-Digit UTR' : '✓ Valid Ref Code';
-      } else {
-        utrBadge.className = 'px-2 py-0.5 rounded bg-red-950 border border-red-500/50 text-red-300 text-[10px] font-bold';
-        utrBadge.textContent = '✗ Invalid / Missing';
-      }
-
-      var guardTitle = document.getElementById('proof-ledger-title');
-      var guardSub = document.getElementById('proof-ledger-sub');
-      if (alreadyCredited) {
-        guardTitle.textContent = 'Ledger Guard: Already Credited';
-        guardSub.textContent = 'This request ID is already in creditedRequestIds and will not double-credit.';
-      } else {
-        guardTitle.textContent = 'Ledger Guard: Ready';
-        guardSub.textContent = 'First-time deposit ID • Atomic transaction lock active.';
-      }
-
-      var actionsEl = document.getElementById('proof-actions');
-      var resolvedEl = document.getElementById('proof-resolved-note');
+      if (isValid) { utrBadge.className = 'px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-[10px] font-bold'; utrBadge.textContent = /^[0-9]{12}$/.test(refCode) ? '✓ Valid 12-Digit UTR' : '✓ Valid Ref Code'; }
+      else { utrBadge.className = 'px-2 py-0.5 rounded bg-red-950 border border-red-500/50 text-red-300 text-[10px] font-bold'; utrBadge.textContent = '✗ Invalid / Missing'; }
+      document.getElementById('proof-ledger-title').textContent = alreadyCredited ? 'Ledger Guard: Already Credited' : 'Ledger Guard: Ready';
+      document.getElementById('proof-ledger-sub').textContent = alreadyCredited ? 'This request ID is already in creditedRequestIds.' : 'First-time deposit ID • Atomic transaction lock active.';
+      var actionsEl = document.getElementById('proof-actions'), resolvedEl = document.getElementById('proof-resolved-note');
       if (r.status === 'Pending') {
-        actionsEl.classList.remove('hidden');
-        resolvedEl.classList.add('hidden');
-        var appBtn = document.getElementById('proof-approve-btn');
-        var rejBtn = document.getElementById('proof-reject-btn');
-        appBtn.textContent = 'Approve ' + fmtINR(amt);
-        appBtn.disabled = !isValid || alreadyCredited;
-        appBtn.className = appBtn.disabled
-          ? 'py-2.5 rounded-xl bg-slate-700 text-slate-400 text-xs font-black cursor-not-allowed'
-          : 'py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#22c55e] text-white text-xs font-black';
+        actionsEl.classList.remove('hidden'); resolvedEl.classList.add('hidden');
+        var appBtn = document.getElementById('proof-approve-btn'), rejBtn = document.getElementById('proof-reject-btn');
+        appBtn.textContent = 'Approve ' + fmtINR(amt); appBtn.disabled = !isValid || alreadyCredited;
+        appBtn.className = appBtn.disabled ? 'py-2.5 rounded-xl bg-slate-700 text-slate-400 text-xs font-black cursor-not-allowed' : 'py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#22c55e] text-white text-xs font-black';
         appBtn.onclick = function () { handleReq(idx, 'approve'); closeModal('proof-modal'); };
         rejBtn.onclick = function () { handleReq(idx, 'reject'); closeModal('proof-modal'); };
-      } else {
-        actionsEl.classList.add('hidden');
-        resolvedEl.classList.remove('hidden');
-        resolvedEl.textContent = 'Already resolved: ' + r.status;
-      }
-
+      } else { actionsEl.classList.add('hidden'); resolvedEl.classList.remove('hidden'); resolvedEl.textContent = 'Already resolved: ' + r.status; }
       document.getElementById('proof-modal').classList.remove('hidden');
     }
 
@@ -694,47 +402,38 @@
       var id = String(r.id || ('req_' + idx)); if (reqLock[id]) return; reqLock[id] = true;
       var k = String(r.username || '').toLowerCase().trim(), a = Number(r.amount || 0);
       if (action === 'approve' && r.type === 'Deposit' && !validRef(extractRef(r))) { toast('Invalid UTR/TxID.', 'err'); delete reqLock[id]; return; }
-      var users = readMap(USERS_KEY), st = readMap(STATE_PREFIX + k);
-      st.creditedRequestIds = Array.isArray(st.creditedRequestIds) ? st.creditedRequestIds : [];
-      var base = Number(st.balance != null ? st.balance : (users[k] && users[k].balance) || 0), next = base;
-      var status = action === 'approve' ? 'Completed' : 'Rejected', now = Date.now(), doCredit = false, doLegacyDeduct = false, doRefund = false;
+      var users = readMap(USERS_KEY), st = readMap(STATE_PREFIX + k); st.creditedRequestIds = Array.isArray(st.creditedRequestIds) ? st.creditedRequestIds : [];
+      var base = Number(st.balance != null ? st.balance : (users[k] && users[k].balance) || 0), next = base, status = action === 'approve' ? 'Completed' : 'Rejected', now = Date.now(), doCredit = false, doLegacyDeduct = false, doRefund = false;
       if (action === 'approve') {
         if ((r.type === 'Deposit' || r.type === 'Referral') && st.creditedRequestIds.indexOf(id) === -1) { next = Number((base + a).toFixed(2)); doCredit = true; st.creditedRequestIds.push(id); }
         else if (r.type === 'Withdraw' && r.deducted !== true) { var dk = 'wd_d_' + id; if (st.creditedRequestIds.indexOf(dk) === -1) { next = Number(Math.max(0, base - a).toFixed(2)); doLegacyDeduct = true; st.creditedRequestIds.push(dk); } }
       } else if (r.type === 'Withdraw' && r.deducted === true) { var rk = 'wd_r_' + id; if (st.creditedRequestIds.indexOf(rk) === -1) { next = Number((base + a).toFixed(2)); doRefund = true; st.creditedRequestIds.push(rk); } }
       r.status = status; r.resolvedAt = now; delete r.proof; delete r.proofName;
-      st.balance = next; writeMap(STATE_PREFIX + k, st);
-      users[k] = Object.assign({}, users[k] || { username: r.username }, { balance: next, updatedAt: now }); writeMap(USERS_KEY, users);
-      writeArr(PENDING_KEY, q);
+      st.balance = next; writeMap(STATE_PREFIX + k, st); users[k] = Object.assign({}, users[k] || { username: r.username }, { balance: next, updatedAt: now }); writeMap(USERS_KEY, users); writeArr(PENDING_KEY, q);
       if (isCloudSync && fbRtdb) {
         var patch = { status: status, resolvedAt: now, proof: null, proofName: null };
-        fbRtdb.ref('pendingRequests/' + id).update(patch).catch(function () {});
-        fbRtdb.ref('users/' + k + '/transactions/' + id).update(patch).catch(function () {});
+        fbRtdb.ref('pendingRequests/' + id).update(patch).catch(function () {}); fbRtdb.ref('users/' + k + '/transactions/' + id).update(patch).catch(function () {});
         if (doCredit) fbRtdb.ref('users/' + k + '/creditedDeposits/' + id).transaction(function (c) { return c ? undefined : { amount: a, ts: now }; }, function (e, ok) { if (!e && ok) fbRtdb.ref('users/' + k + '/balance').transaction(function (b) { return Number((Number(b || 0) + a).toFixed(2)); }); });
         else if (doLegacyDeduct) fbRtdb.ref('users/' + k + '/deductedWithdraws/' + id).transaction(function (c) { return c ? undefined : { amount: a, ts: now }; }, function (e, ok) { if (!e && ok) fbRtdb.ref('users/' + k + '/balance').transaction(function (b) { return Number(Math.max(0, Number(b || 0) - a).toFixed(2)); }); });
         else if (doRefund) fbRtdb.ref('users/' + k + '/refundedWithdraws/' + id).transaction(function (c) { return c ? undefined : { amount: a, ts: now }; }, function (e, ok) { if (!e && ok) fbRtdb.ref('users/' + k + '/balance').transaction(function (b) { return Number((Number(b || 0) + a).toFixed(2)); }); });
       }
-      auditLog('req_' + action, { id: id, user: k, type: r.type, amount: a });
-      delete reqLock[id]; renderAll(); toast(r.type + ' ' + status + '.', 'ok');
+      auditLog('req_' + action, { id: id, user: k, type: r.type, amount: a }); delete reqLock[id]; renderAll(); toast(r.type + ' ' + status + '.', 'ok');
     }
     function adminApproveAllPending() { var q = readArr(PENDING_KEY); for (var i = 0; i < q.length; i++) if (q[i] && q[i].status === 'Pending' && (q[i].type !== 'Deposit' || validRef(extractRef(q[i])))) handleReq(i, 'approve'); }
 
     function addGiftCode() { var c = document.getElementById('gift-code').value.trim().toUpperCase(), a = Number(document.getElementById('gift-amt').value || 0), m = Number(document.getElementById('gift-max').value || 0); if (!c || !a) return; giftsCache[c] = { code: c, amount: a, maxUses: m, usedCount: 0, active: true }; writeMap(GIFTS_KEY, giftsCache); if (isCloudSync && fbRtdb) fbRtdb.ref('betx/giftCodes/' + c).set(giftsCache[c]).catch(function () {}); renderAll(); toast('Gift saved.', 'ok'); }
-
     function addGateway() { var t = document.getElementById('gw-type').value, net = document.getElementById('gw-net').value, n = document.getElementById('gw-name').value.trim(), u = document.getElementById('gw-upi').value.trim(); if (!n || !u) { toast('Enter label and UPI/address.', 'err'); return; } var l = readArr(GATEWAYS_KEY); l.unshift({ id: 'gw_' + Date.now(), type: t, currency: t === 'usdt' ? 'USDT' : 'INR', network: net, name: n, upi: u, active: true, updatedAt: Date.now() }); writeArr(GATEWAYS_KEY, l); if (isCloudSync && fbRtdb) fbRtdb.ref('betx/gateways').set(l).catch(function () {}); cancelGatewayEdit(); renderAll(); toast('Gateway added.', 'ok'); }
     function editGateway(i) { var l = readArr(GATEWAYS_KEY), g = l[i]; if (!g) return; editingGwIdx = i; document.getElementById('gw-type').value = g.type || 'upi'; document.getElementById('gw-net').value = g.network || 'UPI'; document.getElementById('gw-name').value = g.name || ''; document.getElementById('gw-upi').value = g.upi || ''; var b = document.getElementById('gw-submit-btn'); b.textContent = 'Save Gateway Changes'; b.setAttribute('onclick', 'saveGatewayEdit()'); document.getElementById('gw-cancel-btn').classList.remove('hidden'); }
     function saveGatewayEdit() { if (editingGwIdx < 0) return addGateway(); var l = readArr(GATEWAYS_KEY), prev = l[editingGwIdx]; if (!prev) return; var t = document.getElementById('gw-type').value, net = document.getElementById('gw-net').value, n = document.getElementById('gw-name').value.trim(), u = document.getElementById('gw-upi').value.trim(); if (!n || !u) { toast('Enter label and UPI/address.', 'err'); return; } l[editingGwIdx] = Object.assign({}, prev, { type: t, currency: t === 'usdt' ? 'USDT' : 'INR', network: net, name: n, upi: u, updatedAt: Date.now() }); writeArr(GATEWAYS_KEY, l); if (isCloudSync && fbRtdb) fbRtdb.ref('betx/gateways').set(l).catch(function () {}); auditLog('edit_gateway', { id: prev.id, name: n }); cancelGatewayEdit(); renderAll(); toast('Gateway updated.', 'ok'); }
     function cancelGatewayEdit() { editingGwIdx = -1; document.getElementById('gw-name').value = ''; document.getElementById('gw-upi').value = ''; var b = document.getElementById('gw-submit-btn'); b.textContent = '+ Add Gateway'; b.setAttribute('onclick', 'addGateway()'); document.getElementById('gw-cancel-btn').classList.add('hidden'); }
     function delGateway(i) { var l = readArr(GATEWAYS_KEY); l.splice(i, 1); writeArr(GATEWAYS_KEY, l); if (isCloudSync && fbRtdb) fbRtdb.ref('betx/gateways').set(l).catch(function () {}); renderAll(); toast('Gateway deleted.', 'ok'); }
-
     function addP2pAd() { var side = document.getElementById('ad-side').value, merchant = document.getElementById('ad-merchant').value.trim(), rate = Number(document.getElementById('ad-rate').value || 0), method = document.getElementById('ad-method').value.trim() || 'UPI'; if (!merchant || !rate) { toast('Enter merchant and rate.', 'err'); return; } var id = 'ad_' + Date.now(), item = { id: id, side: side, merchant: merchant, rate: rate, method: method, active: true, updatedAt: Date.now() }; var l = readArr(P2P_ADS_KEY); l.unshift(item); writeArr(P2P_ADS_KEY, l); if (isCloudSync && fbRtdb) fbRtdb.ref('betx/p2pAds/' + id).set(item).catch(function () {}); cancelAdEdit(); renderAll(); toast('P2P Ad posted.', 'ok'); }
     function editP2pAd(id) { var l = readArr(P2P_ADS_KEY), ad = l.find(function (x) { return x && String(x.id) === String(id); }); if (!ad) return; editingAdId = String(id); document.getElementById('ad-side').value = ad.side || 'BUY'; document.getElementById('ad-merchant').value = ad.merchant || ''; document.getElementById('ad-rate').value = ad.rate || ''; document.getElementById('ad-method').value = ad.method || 'UPI'; var b = document.getElementById('ad-submit-btn'); b.textContent = 'Save P2P Ad Changes'; b.setAttribute('onclick', 'saveP2pAdEdit()'); document.getElementById('ad-cancel-btn').classList.remove('hidden'); }
     function saveP2pAdEdit() { if (!editingAdId) return addP2pAd(); var l = readArr(P2P_ADS_KEY), idx = l.findIndex(function (x) { return x && String(x.id) === editingAdId; }); if (idx === -1) return; var patch = { side: document.getElementById('ad-side').value, merchant: document.getElementById('ad-merchant').value.trim(), rate: Number(document.getElementById('ad-rate').value || 0), method: document.getElementById('ad-method').value.trim() || 'UPI', updatedAt: Date.now() }; l[idx] = Object.assign({}, l[idx], patch); writeArr(P2P_ADS_KEY, l); if (isCloudSync && fbRtdb) fbRtdb.ref('betx/p2pAds/' + editingAdId).update(patch).catch(function () {}); auditLog('edit_p2p_ad', { id: editingAdId }); cancelAdEdit(); renderAll(); toast('P2P Ad updated.', 'ok'); }
     function cancelAdEdit() { editingAdId = ''; document.getElementById('ad-merchant').value = ''; document.getElementById('ad-rate').value = ''; var b = document.getElementById('ad-submit-btn'); b.textContent = '+ Post P2P Ad'; b.setAttribute('onclick', 'addP2pAd()'); document.getElementById('ad-cancel-btn').classList.add('hidden'); }
     function deleteP2pAd(id) { var l = readArr(P2P_ADS_KEY).filter(function (x) { return x && String(x.id) !== String(id); }); writeArr(P2P_ADS_KEY, l); if (isCloudSync && fbRtdb) fbRtdb.ref('betx/p2pAds/' + id).remove().catch(function () {}); auditLog('delete_p2p_ad', { id: id }); renderAll(); toast('P2P Ad deleted.', 'ok'); }
-
     function saveRiskFlags() { var m = !!document.getElementById('risk-maint').checked, f = !!document.getElementById('risk-freeze').checked, b = document.getElementById('risk-banner').value.trim(); localStorage.setItem('betx_risk_control', JSON.stringify({ frozen: f })); if (isCloudSync && fbRtdb) { fbRtdb.ref('settings/maintenance').set(m).catch(function () {}); fbRtdb.ref('announcement').set({ active: !!b, text: b }).catch(function () {}); } toast('Risk settings saved.', 'ok'); }
-    function manualAdjust(mode) { var u = document.getElementById('adj-user').value.trim(), k = u.toLowerCase(), a = Number(document.getElementById('adj-amt').value || 0); if (!k || !a) return; var users = readMap(USERS_KEY), st = readMap(STATE_PREFIX + k); var base = Number(st.balance != null ? st.balance : (users[k] && users[k].balance) || 0); var next = Number((mode === 'add' ? base + a : Math.max(0, base - a)).toFixed(2)); st.balance = next; writeMap(STATE_PREFIX + k, st); users[k] = Object.assign({}, users[k] || { username: u }, { balance: next }); writeMap(USERS_KEY, users); if (isCloudSync && fbRtdb) fbRtdb.ref('users/' + k).update({ balance: next }).catch(function () {}); renderAll(); toast('Adjusted.', 'ok'); }
+    function manualAdjust(mode) { var u = document.getElementById('adj-user').value.trim(), k = u.toLowerCase(), a = Number(document.getElementById('adj-amt').value || 0); if (!k || !a) return; var users = readMap(USERS_KEY), st = readMap(STATE_PREFIX + k), base = Number(st.balance != null ? st.balance : (users[k] && users[k].balance) || 0), next = Number((mode === 'add' ? base + a : Math.max(0, base - a)).toFixed(2)); st.balance = next; writeMap(STATE_PREFIX + k, st); users[k] = Object.assign({}, users[k] || { username: u }, { balance: next }); writeMap(USERS_KEY, users); if (isCloudSync && fbRtdb) fbRtdb.ref('users/' + k).update({ balance: next }).catch(function () {}); renderAll(); toast('Adjusted.', 'ok'); }
     function clearSettledLiveBets() { liveBetsCache = liveBetsCache.filter(function (b) { return b && b.status === 'Running'; }); renderAll(); }
 
     function renderAll() {
@@ -742,63 +441,22 @@
       var depAmt = 0, wdAmt = 0, depCnt = 0, wdCnt = 0, flgCnt = 0, totalBal = 0;
       uKeys.forEach(function (k) { var st = readMap(STATE_PREFIX + k); totalBal += Number(st.balance != null ? st.balance : (users[k].balance || 0)); });
       q.forEach(function (r) { if (r.status === 'Pending') { if (r.type === 'Deposit') { depCnt++; depAmt += Number(r.amount || 0); if (!validRef(extractRef(r))) flgCnt++; } else if (r.type === 'Withdraw') { wdCnt++; wdAmt += Number(r.amount || 0); } } });
-
-      document.getElementById('kpi-users').textContent = String(uKeys.length);
-      document.getElementById('kpi-dep-count').textContent = depCnt + ' Pending';
-      document.getElementById('kpi-wd-count').textContent = wdCnt + ' Pending';
-      document.getElementById('kpi-dep-amt').textContent = fmtINR(depAmt);
-      document.getElementById('kpi-wd-amt').textContent = fmtINR(wdAmt);
-      document.getElementById('kpi-total-bal').textContent = fmtINR(totalBal) + ' INR';
-      document.getElementById('top-held-bal').textContent = fmtINR(wdAmt);
-      document.getElementById('nav-pending-badge').textContent = String(depCnt + wdCnt);
-      document.getElementById('cnt-all').textContent = String(q.length);
-      document.getElementById('cnt-dep').textContent = String(q.filter(function (r) { return r.type === 'Deposit'; }).length);
-      document.getElementById('cnt-wd').textContent = String(q.filter(function (r) { return r.type === 'Withdraw'; }).length);
-      document.getElementById('cnt-flg').textContent = String(flgCnt);
-
+      document.getElementById('kpi-users').textContent = String(uKeys.length); document.getElementById('kpi-dep-count').textContent = depCnt + ' Pending'; document.getElementById('kpi-wd-count').textContent = wdCnt + ' Pending';
+      document.getElementById('kpi-dep-amt').textContent = fmtINR(depAmt); document.getElementById('kpi-wd-amt').textContent = fmtINR(wdAmt); document.getElementById('kpi-total-bal').textContent = fmtINR(totalBal) + ' INR'; document.getElementById('top-held-bal').textContent = fmtINR(wdAmt); document.getElementById('nav-pending-badge').textContent = String(depCnt + wdCnt);
+      document.getElementById('cnt-all').textContent = String(q.length); document.getElementById('cnt-dep').textContent = String(q.filter(function (r) { return r.type === 'Deposit'; }).length); document.getElementById('cnt-wd').textContent = String(q.filter(function (r) { return r.type === 'Withdraw'; }).length); document.getElementById('cnt-flg').textContent = String(flgCnt);
       var srch = (document.getElementById('req-search').value || '').toLowerCase().trim();
-      var rows = q.map(function (r, idx) { return { r: r, idx: idx }; }).filter(function (it) {
-        var r = it.r;
-        if (reqTab === 'Deposit' && r.type !== 'Deposit') return false;
-        if (reqTab === 'Withdraw' && r.type !== 'Withdraw') return false;
-        if (reqTab === 'Flagged' && !(r.status === 'Pending' && r.type === 'Deposit' && !validRef(extractRef(r)))) return false;
-        return !srch || (String(r.username || '') + ' ' + extractRef(r)).toLowerCase().indexOf(srch) !== -1;
-      });
-      document.getElementById('req-tbody').innerHTML = !rows.length ? '<tr><td colspan="7" class="py-8 text-center text-slate-400">No requests.</td></tr>' : rows.map(function (it) {
-        var r = it.r, p = r.status === 'Pending';
-        var pill = r.type === 'Deposit' ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40' : 'bg-amber-500/15 text-amber-300 border-amber-500/40';
-        var proof = r.proof ? '<button type="button" onclick="openProof(\'' + esc(r.id) + '\')" class="text-[#60a5fa] hover:underline font-semibold">🖼 View Proof</button>' : '<span class="text-slate-500">—</span>';
-        var acts = p ? '<div class="inline-flex gap-1.5"><button type="button" onclick="handleReq(' + it.idx + ',\'approve\')" class="px-2.5 py-1 rounded bg-[#16a34a] text-white font-bold">Approve</button><button type="button" onclick="handleReq(' + it.idx + ',\'reject\')" class="px-2.5 py-1 rounded bg-red-950 border border-red-500/50 text-red-200 font-bold">Reject</button></div>' : '<span class="text-[11px] font-bold text-slate-400">' + esc(r.status) + '</span>';
-        return '<tr class="hover:bg-[#151f2e]"><td class="py-3 px-4 font-bold text-white">' + esc(r.username) + '</td><td class="py-3 px-3"><span class="px-2 py-0.5 rounded border text-[10px] font-bold ' + pill + '">' + esc(r.type) + '</span></td><td class="py-3 px-3 font-extrabold text-white tabular-nums">' + fmtINR(r.amount) + '</td><td class="py-3 px-3 text-slate-300 font-mono text-[11px]">' + esc(extractRef(r) || '—') + '</td><td class="py-3 px-3">' + proof + '</td><td class="py-3 px-3 text-slate-400">' + new Date(r.createdAt || Date.now()).toLocaleTimeString() + '</td><td class="py-3 px-4 text-right">' + acts + '</td></tr>';
-      }).join('');
-
+      var rows = q.map(function (r, idx) { return { r: r, idx: idx }; }).filter(function (it) { var r = it.r; if (reqTab === 'Deposit' && r.type !== 'Deposit') return false; if (reqTab === 'Withdraw' && r.type !== 'Withdraw') return false; if (reqTab === 'Flagged' && !(r.status === 'Pending' && r.type === 'Deposit' && !validRef(extractRef(r)))) return false; return !srch || (String(r.username || '') + ' ' + extractRef(r)).toLowerCase().indexOf(srch) !== -1; });
+      document.getElementById('req-tbody').innerHTML = !rows.length ? '<tr><td colspan="7" class="py-8 text-center text-slate-400">No requests.</td></tr>' : rows.map(function (it) { var r = it.r, p = r.status === 'Pending', pill = r.type === 'Deposit' ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40' : 'bg-amber-500/15 text-amber-300 border-amber-500/40', proof = r.proof ? '<button type="button" onclick="openProof(\'' + esc(r.id) + '\')" class="text-[#60a5fa] hover:underline font-semibold">🖼 View Proof</button>' : '<span class="text-slate-500">—</span>', acts = p ? '<div class="inline-flex gap-1.5"><button type="button" onclick="handleReq(' + it.idx + ',\'approve\')" class="px-2.5 py-1 rounded bg-[#16a34a] text-white font-bold">Approve</button><button type="button" onclick="handleReq(' + it.idx + ',\'reject\')" class="px-2.5 py-1 rounded bg-red-950 border border-red-500/50 text-red-200 font-bold">Reject</button></div>' : '<span class="text-[11px] font-bold text-slate-400">' + esc(r.status) + '</span>'; return '<tr class="hover:bg-[#151f2e]"><td class="py-3 px-4 font-bold text-white">' + esc(r.username) + '</td><td class="py-3 px-3"><span class="px-2 py-0.5 rounded border text-[10px] font-bold ' + pill + '">' + esc(r.type) + '</span></td><td class="py-3 px-3 font-extrabold text-white tabular-nums">' + fmtINR(r.amount) + '</td><td class="py-3 px-3 text-slate-300 font-mono text-[11px]">' + esc(extractRef(r) || '—') + '</td><td class="py-3 px-3">' + proof + '</td><td class="py-3 px-3 text-slate-400">' + new Date(r.createdAt || Date.now()).toLocaleTimeString() + '</td><td class="py-3 px-4 text-right">' + acts + '</td></tr>'; }).join('');
       var running = liveBetsCache.filter(function (b) { return b && b.status === 'Running'; });
-      document.getElementById('live-exp-val').textContent = fmtINR(running.reduce(function (s, b) { return s + Number(b.betAmount || 0); }, 0));
-      document.getElementById('live-run-cnt').textContent = running.length + ' bets';
+      document.getElementById('live-exp-val').textContent = fmtINR(running.reduce(function (s, b) { return s + Number(b.betAmount || 0); }, 0)); document.getElementById('live-run-cnt').textContent = running.length + ' bets';
       document.getElementById('live-bets-cards').innerHTML = !liveBetsCache.length ? '<div class="col-span-3 text-xs text-slate-500 py-4 text-center">No active live bets.</div>' : liveBetsCache.slice(0, 3).map(function (b) { return '<div class="p-3 rounded-lg bg-[#0b1018] border border-[#233146]"><div class="text-[11px] text-slate-400 truncate">' + esc(b.gameName) + ' (' + esc(b.username) + ')</div><div class="text-sm font-black text-white mt-0.5 tabular-nums">' + fmtINR(b.betAmount) + '</div></div>'; }).join('');
-
-      document.getElementById('dash-games-cards').innerHTML = !games.length ? '<div class="col-span-4 text-xs text-slate-500 py-4 text-center">No games published.</div>' : games.slice(0, 4).map(function (g, i) {
-        var img = g.thumbnail || g.image || g.png || '';
-        return '<div class="rounded-lg overflow-hidden bg-[#0b1018] border border-[#233146] relative">' + (img ? '<img src="' + esc(img) + '" class="w-full h-20 object-cover" />' : '<div class="h-20 flex items-center justify-center text-2xl">' + esc(g.icon || '🎮') + '</div>') + '<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-[#16a34a] text-[9px] font-black text-white">' + (g.active !== false ? 'active' : 'off') + '</span><div class="p-2 flex items-center justify-between gap-1"><span class="text-[11px] font-bold truncate">' + esc(g.name) + '</span><button type="button" onclick="openEditGame(' + i + ')" class="text-[10px] text-[#60a5fa] font-bold">Edit</button></div></div>';
-      }).join('');
-
-      document.getElementById('games-manage-list').innerHTML = games.map(function (g, i) {
-        var img = g.thumbnail || g.image || g.png || '';
-        return '<div class="p-3 rounded-lg bg-[#0b1018] border border-[#233146] flex items-center justify-between gap-2 text-xs"><div class="flex items-center gap-2.5 min-w-0">' + (img ? '<img src="' + esc(img) + '" class="w-10 h-10 rounded object-cover" />' : '<span class="text-xl">' + esc(g.icon || '🎮') + '</span>') + '<div class="truncate"><div class="font-bold text-white">' + (g.featured ? '⭐ ' : '') + esc(g.name) + '</div><div class="text-[10px] text-slate-400">' + esc(g.category || 'Originals') + '</div></div></div><div class="flex gap-1.5"><button type="button" onclick="openEditGame(' + i + ')" class="px-2.5 py-1 rounded bg-[#16202e] text-[#60a5fa] font-bold">Edit</button><button type="button" onclick="toggleGame(' + i + ')" class="px-2.5 py-1 rounded bg-[#16202e] text-emerald-400 font-bold">' + (g.active !== false ? 'LIVE' : 'OFF') + '</button><button type="button" onclick="delGame(' + i + ')" class="px-2.5 py-1 rounded bg-red-950 text-red-300 font-bold">Del</button></div></div>';
-      }).join('');
-
+      document.getElementById('dash-games-cards').innerHTML = !games.length ? '<div class="col-span-4 text-xs text-slate-500 py-4 text-center">No games published.</div>' : games.slice(0, 4).map(function (g, i) { var img = g.thumbnail || g.image || g.png || ''; return '<div class="rounded-lg overflow-hidden bg-[#0b1018] border border-[#233146] relative">' + (img ? '<img src="' + esc(img) + '" class="w-full h-20 object-cover" />' : '<div class="h-20 flex items-center justify-center text-2xl">' + esc(g.icon || '🎮') + '</div>') + '<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-[#16a34a] text-[9px] font-black text-white">' + (g.active !== false ? 'active' : 'off') + '</span><div class="p-2 flex items-center justify-between gap-1"><span class="text-[11px] font-bold truncate">' + esc(g.name) + '</span><button type="button" onclick="openEditGame(' + i + ')" class="text-[10px] text-[#60a5fa] font-bold">Edit</button></div></div>'; }).join('');
+      document.getElementById('games-manage-list').innerHTML = games.map(function (g, i) { var img = g.thumbnail || g.image || g.png || '', c = g.config || {}; return '<div class="p-3 rounded-lg bg-[#0b1018] border border-[#233146] flex items-center justify-between gap-2 text-xs"><div class="flex items-center gap-2.5 min-w-0">' + (img ? '<img src="' + esc(img) + '" class="w-10 h-10 rounded object-cover" />' : '<span class="text-xl">' + esc(g.icon || '🎮') + '</span>') + '<div class="truncate"><div class="font-bold text-white">' + (g.featured ? '⭐ ' : '') + esc(g.name) + '</div><div class="text-[10px] text-slate-400">' + esc(g.category || 'Originals') + ' • RTP ' + esc(c.rtp != null ? c.rtp : 96) + '%</div></div></div><div class="flex gap-1.5"><button type="button" onclick="openEditGame(' + i + ')" class="px-2.5 py-1 rounded bg-[#16202e] text-[#60a5fa] font-bold">Edit</button><button type="button" onclick="toggleGame(' + i + ')" class="px-2.5 py-1 rounded bg-[#16202e] text-emerald-400 font-bold">' + (g.active !== false ? 'LIVE' : 'OFF') + '</button><button type="button" onclick="delGame(' + i + ')" class="px-2.5 py-1 rounded bg-red-950 text-red-300 font-bold">Del</button></div></div>'; }).join('');
       var us = (document.getElementById('user-search').value || '').toLowerCase().trim(), uf = document.getElementById('user-filter').value;
       document.getElementById('users-tbody').innerHTML = uKeys.filter(function (k) { var u = users[k] || {}; if (uf === 'frozen' && !u.frozen) return false; if (uf === 'active' && u.frozen) return false; return !us || k.indexOf(us) !== -1; }).map(function (k) { var u = users[k] || {}, st = readMap(STATE_PREFIX + k); return '<tr class="hover:bg-[#151f2e]"><td class="py-2.5 px-3 font-bold text-white">' + esc(u.username || k) + '</td><td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-bold">' + esc(u.vipTier || 'VIP 1') + '</span></td><td class="py-2.5 px-3 font-bold text-emerald-400 tabular-nums">' + fmtINR(st.balance != null ? st.balance : u.balance) + '</td><td class="py-2.5 px-3 tabular-nums">' + fmtINR(st.vaultBalance != null ? st.vaultBalance : u.vaultBalance) + '</td><td class="py-2.5 px-3">' + (u.frozen ? '<span class="text-red-400 font-bold">Frozen</span>' : '<span class="text-emerald-400 font-bold">Active</span>') + '</td><td class="py-2.5 px-3 text-right"><button type="button" onclick="openEditUser(\'' + esc(k) + '\')" class="px-2.5 py-1 rounded bg-[#16202e] border border-[#233146] text-[#60a5fa] font-bold">Edit</button></td></tr>'; }).join('');
-
       document.getElementById('gift-list').innerHTML = Object.keys(giftsCache).map(function (k) { var g = giftsCache[k]; return '<div class="p-2.5 rounded-lg bg-[#0b1018] border border-[#233146] flex justify-between text-xs"><span><strong>' + esc(k) + '</strong> • ' + fmtINR(g.amount) + '</span><span class="text-slate-400">Used ' + (g.usedCount || 0) + '</span></div>'; }).join('');
-
-      document.getElementById('gw-list').innerHTML = readArr(GATEWAYS_KEY).map(function (g, i) {
-        return '<div class="p-2.5 rounded-lg bg-[#0b1018] border border-[#233146] flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><strong>' + esc(g.network) + '</strong> • ' + esc(g.name) + ' <span class="text-slate-400 font-mono">' + esc(g.upi) + '</span></div><div class="flex gap-1.5 shrink-0"><button type="button" onclick="editGateway(' + i + ')" class="px-2 py-1 rounded bg-[#16202e] text-[#60a5fa] font-bold">Edit</button><button type="button" onclick="delGateway(' + i + ')" class="px-2 py-1 rounded bg-red-950 text-red-300 font-bold">Delete</button></div></div>';
-      }).join('');
-
-      document.getElementById('p2p-ads-list').innerHTML = !ads.length ? '<div class="text-center text-xs text-slate-500 py-4">No P2P ads.</div>' : ads.map(function (ad) {
-        return '<div class="p-3 rounded-lg bg-[#0b1018] border border-[#233146] flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><span class="px-1.5 py-0.5 rounded bg-[#16202e] text-[#60a5fa] font-black mr-1.5">' + esc(ad.side) + '</span><strong>' + esc(ad.merchant) + '</strong> • ' + fmtINR(ad.rate) + ' <span class="text-slate-400">(' + esc(ad.method) + ')</span></div><div class="flex gap-1.5 shrink-0"><button type="button" onclick="editP2pAd(\'' + esc(ad.id) + '\')" class="px-2 py-1 rounded bg-[#16202e] text-[#60a5fa] font-bold">Edit Ad</button><button type="button" onclick="deleteP2pAd(\'' + esc(ad.id) + '\')" class="px-2 py-1 rounded bg-red-950 text-red-300 font-bold">Delete Ad</button></div></div>';
-      }).join('');
+      document.getElementById('gw-list').innerHTML = readArr(GATEWAYS_KEY).map(function (g, i) { return '<div class="p-2.5 rounded-lg bg-[#0b1018] border border-[#233146] flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><strong>' + esc(g.network) + '</strong> • ' + esc(g.name) + ' <span class="text-slate-400 font-mono">' + esc(g.upi) + '</span></div><div class="flex gap-1.5 shrink-0"><button type="button" onclick="editGateway(' + i + ')" class="px-2 py-1 rounded bg-[#16202e] text-[#60a5fa] font-bold">Edit</button><button type="button" onclick="delGateway(' + i + ')" class="px-2 py-1 rounded bg-red-950 text-red-300 font-bold">Delete</button></div></div>'; }).join('');
+      document.getElementById('p2p-ads-list').innerHTML = !ads.length ? '<div class="text-center text-xs text-slate-500 py-4">No P2P ads.</div>' : ads.map(function (ad) { return '<div class="p-3 rounded-lg bg-[#0b1018] border border-[#233146] flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><span class="px-1.5 py-0.5 rounded bg-[#16202e] text-[#60a5fa] font-black mr-1.5">' + esc(ad.side) + '</span><strong>' + esc(ad.merchant) + '</strong> • ' + fmtINR(ad.rate) + ' <span class="text-slate-400">(' + esc(ad.method) + ')</span></div><div class="flex gap-1.5 shrink-0"><button type="button" onclick="editP2pAd(\'' + esc(ad.id) + '\')" class="px-2 py-1 rounded bg-[#16202e] text-[#60a5fa] font-bold">Edit Ad</button><button type="button" onclick="deleteP2pAd(\'' + esc(ad.id) + '\')" class="px-2 py-1 rounded bg-red-950 text-red-300 font-bold">Delete Ad</button></div></div>'; }).join('');
     }
 
     function syncLiveNow() { if (!isCloudSync || !fbRtdb) return; Promise.all([fbRtdb.ref('pendingRequests').once('value'), fbRtdb.ref('users').once('value'), fbRtdb.ref('betx/games').once('value'), fbRtdb.ref('betx/giftCodes').once('value'), fbRtdb.ref('betx/gateways').once('value'), fbRtdb.ref('betx/p2pAds').once('value')]).then(function (s) { if (s[0].val()) writeArr(PENDING_KEY, Object.keys(s[0].val()).map(function (k) { return Object.assign({ id: k }, s[0].val()[k]); }).sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); })); if (s[1].val()) writeMap(USERS_KEY, s[1].val()); if (s[2].val()) writeArr(GAMES_KEY, Object.keys(s[2].val()).map(function (k) { return Object.assign({ id: k }, s[2].val()[k]); })); if (s[3].val()) giftsCache = s[3].val(); if (Array.isArray(s[4].val())) writeArr(GATEWAYS_KEY, s[4].val()); if (s[5].val()) writeArr(P2P_ADS_KEY, Object.keys(s[5].val()).map(function (k) { return Object.assign({ id: k }, s[5].val()[k]); })); renderAll(); toast('Synced.', 'ok'); }).catch(function () {}); }
@@ -811,7 +469,7 @@
           fbRtdb = firebase.database(app); isCloudSync = true;
           fbRtdb.ref('pendingRequests').on('value', function (s) { var v = s.val(); if (v && typeof v === 'object') { var prev = {}; readArr(PENDING_KEY).forEach(function (x) { if (x.proof) prev[x.id] = x.proof; }); writeArr(PENDING_KEY, Object.keys(v).map(function (k) { var o = Object.assign({ id: k }, v[k]); if (!o.proof && prev[k]) o.proof = prev[k]; return o; }).sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); })); renderAll(); } });
           fbRtdb.ref('users').on('value', function (s) { if (s.val()) { writeMap(USERS_KEY, s.val()); renderAll(); } });
-          fbRtdb.ref('betx/games').on('value', function (s) { if (suppressGameSnap) { suppressGameSnap = false; return; } if (s.val()) { writeArr(GAMES_KEY, Object.keys(s.val()).map(function (k) { return Object.assign({ id: k }, s.val()[k]); })); renderAll(); } });
+          fbRtdb.ref('betx/games').on('value', function (s) { if (suppressGameSnap) { suppressGameSnap = false; return; } if (s.val()) { writeArr(GAMES_KEY, Object.keys(s.val()).map(function (k) { return Object.assign({ id: k }, s[2] ? s[2] : s.val()[k]); })); renderAll(); } });
           fbRtdb.ref('betx/giftCodes').on('value', function (s) { giftsCache = s.val() || {}; renderAll(); });
           fbRtdb.ref('betx/gateways').on('value', function (s) { if (Array.isArray(s.val())) { writeArr(GATEWAYS_KEY, s.val()); renderAll(); } });
           fbRtdb.ref('betx/p2pAds').on('value', function (s) { var v = s.val(); if (v && typeof v === 'object') { writeArr(P2P_ADS_KEY, Object.keys(v).map(function (k) { return Object.assign({ id: k }, v[k]); })); renderAll(); } });
