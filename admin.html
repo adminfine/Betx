@@ -315,11 +315,17 @@
     var STATE_PREFIX = 'betx_state_', USERS_KEY = 'betx_users', PENDING_KEY = 'betx_pending_deposits', GATEWAYS_KEY = 'betx_payment_gateways', GAMES_KEY = 'betx_custom_games', CATS_KEY = 'betx_game_categories', GIFTS_KEY = 'betx_gift_codes', P2P_ADS_KEY = 'betx_p2p_ads', RENDER_URL_KEY = 'betx_render_url';
     var DEFAULT_CATS = ['Originals', 'Casino', 'Crash', 'Instant Win'];
     var fbRtdb = null, isCloudSync = false, suppressGameSnap = false, reqTab = 'all', newThumbData = '', editThumbData = '', liveBetsCache = [], giftsCache = {}, reqLock = {}, editingGwIdx = -1, editingAdId = '';
+    var bxAdminModalPushed = false, bxAdminIgnorePop = false;
 
     function fmtINR(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function toast(msg, kind) { var box = document.getElementById('toast-container'); if (!box) return; var el = document.createElement('div'); var c = kind === 'err' ? 'bg-red-950 border-red-500/50 text-red-200' : 'bg-[#0d2417] border-[#16a34a]/60 text-[#4ade80]'; el.className = 'px-3.5 py-2.5 rounded-lg border text-xs font-bold shadow-xl ' + c; el.textContent = msg; box.appendChild(el); setTimeout(function () { el.remove(); }, 2600); }
-    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+      if (bxAdminModalPushed && !bxAdminIgnorePop) { bxAdminModalPushed = false; bxAdminIgnorePop = true; try { history.back(); } catch (e) {} setTimeout(function () { bxAdminIgnorePop = false; }, 120); }
+      else { bxAdminModalPushed = false; }
+    }
+    function openAdminModalGuarded(id) { var el = document.getElementById(id); if (!el) return; el.classList.remove('hidden'); if (!bxAdminModalPushed) { try { history.pushState({ bxAdminModal: id }, '', location.href); bxAdminModalPushed = true; } catch (e) {} } }
     function toggleSidebar() { var sb = document.getElementById('admin-sidebar'), bd = document.getElementById('sidebar-backdrop'); var open = sb.classList.contains('-translate-x-full'); sb.classList.toggle('-translate-x-full', !open); bd.classList.toggle('hidden', !open); }
     function syncGlobalSearch(v) { var r = document.getElementById('req-search'); if (r) r.value = v; renderAll(); }
     function auditLog(action, detail) { var row = { action: action, ts: Date.now(), detail: detail || {} }; try { var arr = JSON.parse(localStorage.getItem('betx_admin_audit') || '[]'); arr.unshift(row); localStorage.setItem('betx_admin_audit', JSON.stringify(arr.slice(0, 200))); } catch (e) {} if (isCloudSync && fbRtdb) fbRtdb.ref('betx/adminAudit/' + row.ts + '_' + Math.random().toString(36).slice(2, 5)).set(row).catch(function () {}); }
@@ -456,12 +462,11 @@
       document.getElementById('eg-featured').checked = !!g.featured;
       document.getElementById('eg-freeze').checked = !!c.freezeAll;
       document.getElementById('eg-html').value = g.html || g.customHtml || '';
-      document.getElementById('edit-game-modal').classList.remove('hidden');
+      openAdminModalGuarded('edit-game-modal');
     }
     function saveEditedGame() {
       var id = document.getElementById('eg-id').value, list = readArr(GAMES_KEY), idx = list.findIndex(function (x) { return x.id === id; }); if (idx === -1) return;
-      var thumb = editThumbData || document.getElementById('eg-thumb-url').value.trim();
-      var featured = !!document.getElementById('eg-featured').checked;
+      var thumb = editThumbData || document.getElementById('eg-thumb-url').value.trim(), featured = !!document.getElementById('eg-featured').checked;
       var cfg = { rtp: Math.min(99, Math.max(70, Number(document.getElementById('eg-rtp').value) || 96)), minBet: Math.max(1, Number(document.getElementById('eg-minbet').value) || 10), maxBet: Math.max(10, Number(document.getElementById('eg-maxbet').value) || 50000), freezeAll: !!document.getElementById('eg-freeze').checked };
       var prevOrder = list[idx].featuredOrder;
       var upd = Object.assign({}, list[idx], { name: document.getElementById('eg-name').value.trim(), category: document.getElementById('eg-cat').value.trim() || 'Originals', icon: document.getElementById('eg-icon').value.trim() || '🎮', thumbnail: thumb, image: thumb, png: thumb, renderUrl: document.getElementById('eg-render-url').value.trim().replace(/\/+$/, ''), featured: featured, featuredOrder: featured ? (prevOrder || (getFeaturedGamesOrdered().length + 1)) : 999, config: cfg, html: document.getElementById('eg-html').value, customHtml: document.getElementById('eg-html').value, updatedAt: Date.now() });
@@ -473,7 +478,7 @@
     function toggleGame(i) { var l = readArr(GAMES_KEY), g = l[i]; if (!g) return; g.active = g.active === false; g.enabled = g.active; writeArr(GAMES_KEY, l); if (isCloudSync && fbRtdb) { suppressGameSnap = true; fbRtdb.ref('betx/games/' + g.id).update({ active: g.active, enabled: g.enabled }).catch(function () {}); } renderAll(); }
     function delGame(i) { var l = readArr(GAMES_KEY), g = l[i]; if (!g) return; l.splice(i, 1); writeArr(GAMES_KEY, l); if (isCloudSync && fbRtdb) { suppressGameSnap = true; fbRtdb.ref('betx/games/' + g.id).remove().catch(function () {}); } renderAll(); }
 
-    function openEditUser(k) { var users = readMap(USERS_KEY), u = users[k] || {}, st = readMap(STATE_PREFIX + k); document.getElementById('eu-key').value = k; document.getElementById('eu-title').textContent = 'Edit User: ' + (u.username || k); document.getElementById('eu-bal').value = Number(st.balance != null ? st.balance : (u.balance || 0)); document.getElementById('eu-vault').value = Number(st.vaultBalance != null ? st.vaultBalance : (u.vaultBalance || 0)); document.getElementById('eu-vip').value = u.vipTier || 'VIP 1'; document.getElementById('eu-frozen').checked = !!u.frozen; document.getElementById('eu-note').value = ''; document.getElementById('edit-user-modal').classList.remove('hidden'); }
+    function openEditUser(k) { var users = readMap(USERS_KEY), u = users[k] || {}, st = readMap(STATE_PREFIX + k); document.getElementById('eu-key').value = k; document.getElementById('eu-title').textContent = 'Edit User: ' + (u.username || k); document.getElementById('eu-bal').value = Number(st.balance != null ? st.balance : (u.balance || 0)); document.getElementById('eu-vault').value = Number(st.vaultBalance != null ? st.vaultBalance : (u.vaultBalance || 0)); document.getElementById('eu-vip').value = u.vipTier || 'VIP 1'; document.getElementById('eu-frozen').checked = !!u.frozen; document.getElementById('eu-note').value = ''; openAdminModalGuarded('edit-user-modal'); }
     function saveEditedUser() { var k = document.getElementById('eu-key').value, users = readMap(USERS_KEY), prev = users[k] || {}, st = readMap(STATE_PREFIX + k); var nextBal = Number(Math.max(0, Number(document.getElementById('eu-bal').value || 0)).toFixed(2)), nextVault = Number(Math.max(0, Number(document.getElementById('eu-vault').value || 0)).toFixed(2)), vip = document.getElementById('eu-vip').value, frozen = !!document.getElementById('eu-frozen').checked, note = document.getElementById('eu-note').value.trim() || 'Admin edit'; st.balance = nextBal; st.vaultBalance = nextVault; writeMap(STATE_PREFIX + k, st); users[k] = Object.assign({}, prev, { username: prev.username || k, balance: nextBal, vaultBalance: nextVault, vipTier: vip, frozen: frozen, updatedAt: Date.now() }); writeMap(USERS_KEY, users); if (isCloudSync && fbRtdb) fbRtdb.ref('users/' + k).update({ balance: nextBal, vaultBalance: nextVault, vipTier: vip, frozen: frozen, updatedAt: Date.now() }).catch(function () {}); auditLog('edit_user', { user: k, balance: nextBal, frozen: frozen, note: note }); closeModal('edit-user-modal'); renderAll(); toast('User updated.', 'ok'); }
 
     function openProof(id) {
@@ -495,7 +500,7 @@
         appBtn.onclick = function () { handleReq(idx, 'approve'); closeModal('proof-modal'); };
         rejBtn.onclick = function () { handleReq(idx, 'reject'); closeModal('proof-modal'); };
       } else { actionsEl.classList.add('hidden'); resolvedEl.classList.remove('hidden'); resolvedEl.textContent = 'Already resolved: ' + r.status; }
-      document.getElementById('proof-modal').classList.remove('hidden');
+      openAdminModalGuarded('proof-modal');
     }
 
     function handleReq(idx, action) {
@@ -569,6 +574,19 @@
     }
 
     function syncLiveNow() { if (!isCloudSync || !fbRtdb) return; Promise.all([fbRtdb.ref('pendingRequests').once('value'), fbRtdb.ref('users').once('value'), fbRtdb.ref('betx/games').once('value'), fbRtdb.ref('betx/categories').once('value'), fbRtdb.ref('betx/giftCodes').once('value'), fbRtdb.ref('betx/gateways').once('value'), fbRtdb.ref('betx/p2pAds').once('value')]).then(function (s) { if (s[0].val()) writeArr(PENDING_KEY, Object.keys(s[0].val()).map(function (k) { return Object.assign({ id: k }, s[0].val()[k]); }).sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); })); if (s[1].val()) writeMap(USERS_KEY, s[1].val()); if (s[2].val()) writeArr(GAMES_KEY, Object.keys(s[2].val()).map(function (k) { return Object.assign({ id: k }, s[2].val()[k]); })); if (Array.isArray(s[3].val())) writeArr(CATS_KEY, s[3].val()); if (s[4].val()) giftsCache = s[4].val(); if (Array.isArray(s[5].val())) writeArr(GATEWAYS_KEY, s[5].val()); if (s[6].val()) writeArr(P2P_ADS_KEY, Object.keys(s[6].val()).map(function (k) { return Object.assign({ id: k }, s[6].val()[k]); })); renderAll(); toast('Synced.', 'ok'); }).catch(function () {}); }
+
+    window.addEventListener('popstate', function () {
+      if (bxAdminIgnorePop) { bxAdminIgnorePop = false; bxAdminModalPushed = false; return; }
+      bxAdminModalPushed = false;
+      var closed = false;
+      ['proof-modal', 'edit-game-modal', 'edit-user-modal'].forEach(function (id) { var el = document.getElementById(id); if (el && !el.classList.contains('hidden')) { el.classList.add('hidden'); closed = true; } });
+      if (closed) return;
+      var dash = document.getElementById('sec-queue');
+      if (dash && dash.classList.contains('hidden')) {
+        switchAdminTab('dashboard');
+        try { history.pushState({ bxAdminDash: true }, '', location.href); } catch (e) {}
+      }
+    });
 
     document.addEventListener('DOMContentLoaded', function () {
       var rInp = document.getElementById('adm-render-url'); if (rInp) rInp.value = localStorage.getItem(RENDER_URL_KEY) || '';
