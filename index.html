@@ -292,6 +292,7 @@
     var STATE_PREFIX = 'betx_state_', SESSION_KEY = 'betx_session', USERS_KEY = 'betx_users', PENDING_KEY = 'betx_pending_deposits', GAMES_KEY = 'betx_custom_games', CATS_KEY = 'betx_game_categories', RISK_KEY = 'betx_risk_control', LIVE_BETS_KEY = 'betx_live_bets', GATEWAYS_KEY = 'betx_payment_gateways', RENDER_URL_KEY = 'betx_render_url';
     var fbApp = null, fbRtdb = null, isCloudSync = false, customGamesCache = [], gatewaysCache = [], adminGiftCodesCache = {}, referralConfigCache = { commissionPct: 5, signupBonus: 50, enabled: true }, refListenerRef = null, refListenerCb = null, userWalletListenerRef = null, userWalletListenerCb = null, vaultMode = 'deposit', depositMode = 'local', processedBetEvents = {}, betxAckedEvents = {}, pendingDepositProofData = '', pendingDepositProofName = '', lastSubmittedProofName = '', lastSubmittedProofData = '', frameSyncTimer = null, storageListenerBound = false;
     var balance = 0, vaultBalance = 0, userFrozen = false, isLoggedIn = false, currentUsername = 'Player', transactions = [], betHistory = [], redeemedCodes = [], creditedRefIds = [], creditedRequestIds = [], activeCategory = 'all', allGamesCategory = 'all', activeCustomGameRecord = null, announcementTextCache = '';
+    var bxGameStatePushed = false, bxIgnorePop = false;
 
     var BETX_SILENT_AUDIT = {
       seenIds: {},
@@ -338,6 +339,7 @@
     function showToast(msg, type) { var c = document.getElementById('toast-container'); if (!c) return; var cls = type === 'success' ? 'bg-[#0d2417] border-[#00e701]/60 text-[#00e701]' : (type === 'error' ? 'bg-[#261116] border-red-500/60 text-red-200' : (type === 'warning' ? 'bg-[#241c0c] border-amber-500/60 text-amber-200' : 'bg-[#16202c] border-[#243447] text-white')); var el = document.createElement('div'); el.className = 'px-4 py-2.5 rounded-xl border text-xs font-bold shadow-xl ' + cls; el.textContent = msg; c.appendChild(el); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2800); }
     function openModal(id) { var el = document.getElementById(id); if (el) { el.classList.remove('hidden'); el.classList.add('flex'); } }
     function closeModal(id) { var el = document.getElementById(id); if (el) { el.classList.add('hidden'); el.classList.remove('flex'); } if (id === 'qr-zoom-modal') { var zi = document.getElementById('qr-zoom-img'), zc = document.getElementById('qr-zoom-caption'); if (zi) zi.src = ''; if (zc) zc.textContent = ''; } if (id === 'referral-modal' && refListenerRef && refListenerCb) { refListenerRef.off('value', refListenerCb); refListenerRef = null; refListenerCb = null; } }
+    function pushGameHistoryGuard() { if (bxGameStatePushed) return; try { history.pushState({ bxGame: true }, '', location.href); bxGameStatePushed = true; } catch (e) {} }
     function getUsers() { try { return JSON.parse(localStorage.getItem(USERS_KEY) || '{}') || {}; } catch (e) { return {}; } }
     function saveUsers(u) { try { localStorage.setItem(USERS_KEY, JSON.stringify(u)); } catch (e) {} }
     function getPendingQueue() { try { var q = JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); return Array.isArray(q) ? q : []; } catch (e) { return []; } }
@@ -688,20 +690,30 @@
         document.getElementById('custom-game-title').textContent = (f.icon || '🎮') + ' ' + (f.name || id);
         frame.onload = function () { startFrameBalanceHandshake(); };
         frame.srcdoc = preparedCode;
-        openModal('modal-custom-game'); startFrameBalanceHandshake();
+        openModal('modal-custom-game');
+        pushGameHistoryGuard();
+        startFrameBalanceHandshake();
         return;
       }
       if (id === 'aviator_crash') openGame('aviator'); else if (id === 'mines_deluxe') openGame('mines'); else if (id === 'chicken_road') openGame('chicken');
     }
-    function closeCustomGame() { clearInterval(frameSyncTimer); activeCustomGameRecord = null; var modal = document.getElementById('modal-custom-game'); if (modal) modal.classList.remove('bx-force-fullscreen'); try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } catch (e) {} var frame = document.getElementById('custom-game-frame'); if (frame) { frame.onload = null; frame.srcdoc = ''; } closeModal('modal-custom-game'); }
+    function closeCustomGame() {
+      clearInterval(frameSyncTimer); activeCustomGameRecord = null;
+      var modal = document.getElementById('modal-custom-game'); if (modal) modal.classList.remove('bx-force-fullscreen');
+      try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } catch (e) {}
+      var frame = document.getElementById('custom-game-frame'); if (frame) { frame.onload = null; frame.srcdoc = ''; }
+      closeModal('modal-custom-game');
+      if (bxGameStatePushed && !bxIgnorePop) { bxGameStatePushed = false; bxIgnorePop = true; try { history.back(); } catch (e) {} setTimeout(function () { bxIgnorePop = false; }, 120); }
+      else { bxGameStatePushed = false; }
+    }
     function filterGames() { var q = (document.getElementById('game-search').value || '').toLowerCase().trim(), cat = normalizeCatSlug(activeCategory) || 'all'; document.querySelectorAll('.game-tile').forEach(function (t) { var isLive = t.getAttribute('data-live') !== '0', tt = t.getAttribute('data-title') || '', cc = t.getAttribute('data-cat') || ''; t.style.display = isLive && (!q || (tt + ' ' + cc).indexOf(q) !== -1) && (cat === 'all' || cc.indexOf(cat) !== -1) ? 'flex' : 'none'; }); }
     function filterByCategory(c) { activeCategory = c || 'all'; renderSyncedCategoryPills(); filterGames(); }
     function clearSearch() { document.getElementById('game-search').value = ''; filterByCategory('all'); }
     function filterAllGames() { var q = (document.getElementById('all-games-search').value || '').toLowerCase().trim(), cat = normalizeCatSlug(allGamesCategory) || 'all', v = 0; document.querySelectorAll('.all-game-tile').forEach(function (t) { var isLive = t.getAttribute('data-live') !== '0', tt = t.getAttribute('data-title') || '', cc = t.getAttribute('data-cat') || '', show = isLive && (!q || (tt + ' ' + cc).indexOf(q) !== -1) && (cat === 'all' || cc.indexOf(cat) !== -1); t.style.display = show ? 'flex' : 'none'; if (show) v++; }); document.getElementById('all-games-count').textContent = v + ' Games'; document.getElementById('all-games-empty').classList.toggle('hidden', v > 0); }
     function filterAllGamesByCategory(c) { allGamesCategory = c || 'all'; renderSyncedCategoryPills(); filterAllGames(); }
     function clearAllGamesSearch() { document.getElementById('all-games-search').value = ''; filterAllGamesByCategory('all'); }
-    function openGame(g) { ensurePlaySession(); if (isUserFrozen()) { showToast('Account is frozen by Admin.', 'error'); return; } openModal('modal-' + g); }
-    function closeGame(g) { closeModal('modal-' + g); }
+    function openGame(g) { ensurePlaySession(); if (isUserFrozen()) { showToast('Account is frozen by Admin.', 'error'); return; } openModal('modal-' + g); pushGameHistoryGuard(); }
+    function closeGame(g) { closeModal('modal-' + g); if (bxGameStatePushed && !bxIgnorePop) { bxGameStatePushed = false; bxIgnorePop = true; try { history.back(); } catch (e) {} setTimeout(function () { bxIgnorePop = false; }, 120); } else { bxGameStatePushed = false; } }
     var aviatorRunning = false, aviatorTimer = null, aviatorMult = 1, aviatorCrash = 2, aviatorBet = 100, aviatorRoundId = '';
     function aviatorAction() {
       ensurePlaySession(); var btn = document.getElementById('aviator-action-btn');
@@ -748,6 +760,28 @@
       fbRtdb.ref('betx/referrals/config').on('value', function (rSnap) { var v = rSnap.val(); if (v && typeof v === 'object') referralConfigCache = Object.assign({}, referralConfigCache, v); }, function () {});
       fbRtdb.ref('betx/liveBets').limitToLast(8).on('child_added', function (s) { var b = s.val(); if (b && b.roundId && !BETX_SILENT_AUDIT.isDuplicateEvent('lw_' + b.roundId + '_' + (b.status || ''))) { prependWagerRow(b.gameName || b.gameId, b.username || 'Guest', b.betAmount, b.multiplier, b.payout); } }, function () {});
     }
+
+    window.addEventListener('popstate', function () {
+      if (bxIgnorePop) { bxIgnorePop = false; bxGameStatePushed = false; return; }
+      bxGameStatePushed = false;
+      try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } catch (e) {}
+      var cg = document.getElementById('modal-custom-game');
+      if (cg && !cg.classList.contains('hidden')) {
+        clearInterval(frameSyncTimer); activeCustomGameRecord = null;
+        cg.classList.remove('bx-force-fullscreen');
+        var frame = document.getElementById('custom-game-frame'); if (frame) { frame.onload = null; frame.srcdoc = ''; }
+        closeModal('modal-custom-game');
+        return;
+      }
+      var closedBuiltIn = false;
+      ['aviator', 'mines', 'chicken'].forEach(function (g) { var el = document.getElementById('modal-' + g); if (el && !el.classList.contains('hidden')) { closeModal('modal-' + g); closedBuiltIn = true; } });
+      if (closedBuiltIn) return;
+      var lobby = document.getElementById('view-lobby');
+      if (lobby && lobby.classList.contains('hidden')) {
+        switchView('lobby');
+        try { history.pushState({ bxLobby: true }, '', location.href); } catch (e) {}
+      }
+    });
 
     document.addEventListener('DOMContentLoaded', function () {
       try { var refParam = new URLSearchParams(window.location.search).get('ref'), regRefEl = document.getElementById('reg-ref'); if (refParam && regRefEl) regRefEl.value = normalizeRefCode(refParam); } catch (e) {}
