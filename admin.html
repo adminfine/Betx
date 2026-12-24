@@ -235,6 +235,48 @@
     </main>
   </div>
 
+  <!-- User Analytics Modal -->
+  <div id="user-analytics-modal" class="hidden fixed inset-0 z-[215] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeModal('user-analytics-modal')">
+    <div class="w-full max-w-3xl rounded-2xl bg-[#111824] border border-[#233146] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col" onclick="event.stopPropagation()">
+      <div class="px-5 py-3.5 bg-[#0e1520] border-b border-[#233146] flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h3 id="ua-title" class="text-sm font-black text-white truncate">User Analytics</h3>
+          <div id="ua-sub" class="text-[11px] text-slate-400 truncate">—</div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="ua-export-btn" class="px-2.5 py-1.5 rounded-lg bg-[#16202e] border border-[#233146] text-[11px] font-bold text-slate-200 whitespace-nowrap shrink-0">Export JSON</button>
+          <button type="button" onclick="closeModal('user-analytics-modal')" class="text-slate-400 hover:text-white text-2xl leading-none shrink-0">&times;</button>
+        </div>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 text-xs">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="p-3 rounded-xl bg-[#0b1018] border border-[#233146]"><div class="text-[10px] text-slate-400">Wagered</div><div id="ua-wagered" class="text-base font-black text-white tabular-nums mt-0.5">₹0.00</div></div>
+          <div class="p-3 rounded-xl bg-[#0b1018] border border-[#233146]"><div class="text-[10px] text-slate-400">Total Payout</div><div id="ua-payout" class="text-base font-black text-emerald-400 tabular-nums mt-0.5">₹0.00</div></div>
+          <div class="p-3 rounded-xl bg-[#0b1018] border border-[#233146]"><div class="text-[10px] text-slate-400">Net P&amp;L (User)</div><div id="ua-pnl" class="text-base font-black tabular-nums mt-0.5">₹0.00</div></div>
+          <div class="p-3 rounded-xl bg-[#0b1018] border border-[#233146]"><div class="text-[10px] text-slate-400">Win Rate / Bets</div><div id="ua-winrate" class="text-base font-black text-[#60a5fa] tabular-nums mt-0.5">0% (0)</div></div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-[#0b1018] border border-[#233146] space-y-2">
+            <div class="font-extrabold text-white">🎮 Game Breakdown</div>
+            <div id="ua-games-breakdown" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+          </div>
+          <div class="p-3 rounded-xl bg-[#0b1018] border border-[#233146] space-y-2">
+            <div class="font-extrabold text-white">💳 Cash Flow</div>
+            <div id="ua-cashflow" class="space-y-1.5 text-slate-300"></div>
+            <div class="pt-2 flex flex-wrap gap-2">
+              <button type="button" id="ua-freeze-btn" class="px-3 py-1.5 rounded-lg bg-red-950 border border-red-500/40 text-red-200 font-bold">Toggle Freeze</button>
+              <button type="button" id="ua-edit-btn" class="px-3 py-1.5 rounded-lg bg-[#1677ff] text-white font-bold">Edit Wallet</button>
+            </div>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-[#0b1018] border border-[#233146] space-y-2">
+          <div class="font-extrabold text-white">📜 Recent Bets</div>
+          <div id="ua-bets-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Edit Game Modal -->
   <div id="edit-game-modal" class="hidden fixed inset-0 z-[200] bg-black/80 flex items-center justify-center p-4" onclick="closeModal('edit-game-modal')">
     <div class="w-full max-w-lg rounded-xl bg-[#111824] border border-[#233146] p-4 space-y-3 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
@@ -314,7 +356,7 @@
     var FIREBASE_CONFIG = { apiKey: "AIzaSyCIaEynhVdsCyQnQ8tCY47ycNJ9y8q5c1I", authDomain: "betxp2p.firebaseapp.com", databaseURL: "https://betxp2p-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "betxp2p", storageBucket: "betxp2p.firebasestorage.app", messagingSenderId: "80433414501", appId: "1:80433414501:web:d49860e9a7c873b7e1e18c" };
     var STATE_PREFIX = 'betx_state_', USERS_KEY = 'betx_users', PENDING_KEY = 'betx_pending_deposits', GATEWAYS_KEY = 'betx_payment_gateways', GAMES_KEY = 'betx_custom_games', CATS_KEY = 'betx_game_categories', GIFTS_KEY = 'betx_gift_codes', P2P_ADS_KEY = 'betx_p2p_ads', RENDER_URL_KEY = 'betx_render_url';
     var DEFAULT_CATS = ['Originals', 'Casino', 'Crash', 'Instant Win'];
-    var fbRtdb = null, isCloudSync = false, suppressGameSnap = false, reqTab = 'all', newThumbData = '', editThumbData = '', liveBetsCache = [], giftsCache = {}, reqLock = {}, editingGwIdx = -1, editingAdId = '';
+    var fbRtdb = null, isCloudSync = false, suppressGameSnap = false, lastLocalGameWriteTs = 0, reqTab = 'all', newThumbData = '', editThumbData = '', liveBetsCache = [], giftsCache = {}, reqLock = {}, editingGwIdx = -1, editingAdId = '';
     var bxAdminModalPushed = false, bxAdminIgnorePop = false;
 
     function fmtINR(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -337,6 +379,76 @@
     function writeArr(k, a) { try { localStorage.setItem(k, JSON.stringify((a || []).slice(0, 120))); } catch (e) {} }
     function extractRef(r) { return String((r && (r.utr || r.ref)) || '').replace(/\s*\([^)]*\)\s*$/, '').trim(); }
     function validRef(raw) { return /^[0-9]{12}$/.test(raw) || /^[A-Za-z0-9_-]{6,32}$/.test(raw); }
+    function objToArray(val) { if (Array.isArray(val)) return val.filter(Boolean); if (val && typeof val === 'object') return Object.keys(val).map(function (k) { return val[k]; }).filter(Boolean); return []; }
+
+    function isGameLive(g) {
+      if (!g) return false;
+      if (g.active === false || g.enabled === false) return false;
+      if (String(g.status || '').toLowerCase() === 'off') return false;
+      return true;
+    }
+
+    function getEffectiveUserBalance(k, usersMap) {
+      var u = (usersMap && usersMap[k]) || {};
+      var st = readMap(STATE_PREFIX + k) || {};
+      var uBal = Number(u.balance), stBal = Number(st.balance);
+      var uTs = Number(u.updatedAt || 0), stTs = Number(st.updatedAt || 0);
+      if (!isNaN(uBal) && !isNaN(stBal)) return uTs >= stTs ? uBal : Math.max(uBal, stBal);
+      if (!isNaN(uBal)) return uBal;
+      if (!isNaN(stBal)) return stBal;
+      return 0;
+    }
+
+    function pairSplitBetsForAnalytics(rawBets) {
+      var list = (rawBets || []).slice().sort(function (a, b) {
+        return Number(a.ts || a.updatedAt || 0) - Number(b.ts || b.updatedAt || 0);
+      });
+      var byRound = {}, openPlacedByGame = {}, out = [];
+      list.forEach(function (b) {
+        if (!b) return;
+        var game = String(b.game || b.gameName || 'Game');
+        var gKey = game.toLowerCase();
+        var stake = Number(b.bet != null ? b.bet : (b.betAmount || 0));
+        var pay = Number(b.payout || 0);
+        var ts = Number(b.ts || b.updatedAt || 0);
+        var rid = String(b.roundId || b.id || '');
+        var isWinOnly = (b.status === 'Won' || b.status === 'Cashed Out') && stake === 0 && pay > 0;
+        if (rid && byRound[rid]) {
+          var target = byRound[rid];
+          target.bet = Math.max(target.bet, stake);
+          target.payout = Math.max(target.payout, pay);
+          if (b.status === 'Won' || b.status === 'Cashed Out' || b.status === 'Settled') target.status = b.status;
+          target.ts = Math.max(target.ts, ts);
+          return;
+        }
+        if (isWinOnly && openPlacedByGame[gKey] && openPlacedByGame[gKey].length) {
+          var placedRow = openPlacedByGame[gKey].shift();
+          placedRow.payout = pay;
+          placedRow.status = b.status || 'Won';
+          placedRow.multiplier = placedRow.bet > 0 ? Number((pay / placedRow.bet).toFixed(2)) : Number(b.multiplier || 1);
+          placedRow.ts = Math.max(placedRow.ts, ts);
+          return;
+        }
+        var entry = {
+          id: b.id || rid || ('row_' + ts + '_' + Math.random().toString(36).slice(2, 5)),
+          roundId: rid,
+          game: game,
+          gameName: game,
+          bet: stake,
+          payout: pay,
+          multiplier: Number(b.multiplier || (stake > 0 && pay > 0 ? pay / stake : 1)),
+          status: b.status || 'Settled',
+          ts: ts
+        };
+        out.push(entry);
+        if (rid) byRound[rid] = entry;
+        if (stake > 0 && pay === 0 && b.status === 'Placed') {
+          if (!openPlacedByGame[gKey]) openPlacedByGame[gKey] = [];
+          openPlacedByGame[gKey].push(entry);
+        }
+      });
+      return out.sort(function (a, b) { return b.ts - a.ts; });
+    }
 
     function readCategories() { try { var a = readArr(CATS_KEY); if (a.length) return a; } catch (e) {} return DEFAULT_CATS.slice(); }
     function writeCategories(arr) {
@@ -360,57 +472,12 @@
     function renameCategory(idx) { var cats = readCategories(), oldName = cats[idx]; if (!oldName) return; var nextName = window.prompt('Rename category:', oldName); if (nextName == null) return; nextName = String(nextName).trim(); if (!nextName) return; cats[idx] = nextName; writeCategories(cats); auditLog('rename_category', { from: oldName, to: nextName }); renderAll(); toast('Category renamed.', 'ok'); }
     function deleteCategory(idx) { var cats = readCategories(), removed = cats[idx]; if (!removed) return; cats.splice(idx, 1); writeCategories(cats); auditLog('delete_category', { name: removed }); renderAll(); toast('Category removed.', 'ok'); }
 
-    function getFeaturedGamesOrdered() {
-      return readArr(GAMES_KEY)
-        .filter(function (g) { return g && g.featured; })
-        .sort(function (a, b) { return Number(a.featuredOrder || 999) - Number(b.featuredOrder || 999); });
-    }
-    function populateFeaturedGameSelect() {
-      var sel = document.getElementById('fl-game-select'); if (!sel) return;
-      var available = readArr(GAMES_KEY).filter(function (g) { return g && !g.featured; });
-      if (!available.length) { sel.innerHTML = '<option value="">All games are already featured</option>'; return; }
-      sel.innerHTML = available.map(function (g) { return '<option value="' + esc(g.id) + '">' + esc((g.icon || '🎮') + ' ' + (g.name || g.id)) + '</option>'; }).join('');
-    }
-    function saveGamesOrderAndFeatured(list) {
-      writeArr(GAMES_KEY, list);
-      if (isCloudSync && fbRtdb) {
-        suppressGameSnap = true;
-        var map = {};
-        list.forEach(function (g) { if (g && g.id) map[g.id] = g; });
-        fbRtdb.ref('betx/games').set(map).catch(function () { suppressGameSnap = false; });
-      }
-    }
-    function addGameToFeaturedLobby() {
-      var sel = document.getElementById('fl-game-select'), gameId = sel && sel.value;
-      if (!gameId) { toast('Select a game to feature.', 'err'); return; }
-      var nextOrder = getFeaturedGamesOrdered().length + 1;
-      var list = readArr(GAMES_KEY).map(function (g) {
-        return String(g.id) === String(gameId) ? Object.assign({}, g, { featured: true, featuredOrder: nextOrder, active: true, enabled: true, updatedAt: Date.now() }) : g;
-      });
-      saveGamesOrderAndFeatured(list);
-      auditLog('feature_game_add', { id: gameId, order: nextOrder });
-      renderAll();
-      toast('Game added to top Featured Lobby.', 'ok');
-    }
-    function moveFeaturedGame(gameId, dir) {
-      var featured = getFeaturedGamesOrdered(), idx = featured.findIndex(function (g) { return String(g.id) === String(gameId); }), target = idx + dir;
-      if (idx === -1 || target < 0 || target >= featured.length) return;
-      var tmp = featured[idx]; featured[idx] = featured[target]; featured[target] = tmp;
-      var orderMap = {}; featured.forEach(function (g, i) { orderMap[String(g.id)] = i + 1; });
-      var list = readArr(GAMES_KEY).map(function (g) { return orderMap[String(g.id)] != null ? Object.assign({}, g, { featured: true, featuredOrder: orderMap[String(g.id)] }) : g; });
-      saveGamesOrderAndFeatured(list);
-      renderAll();
-    }
-    function removeGameFromFeaturedLobby(gameId) {
-      var list = readArr(GAMES_KEY).map(function (g) { return String(g.id) === String(gameId) ? Object.assign({}, g, { featured: false, featuredOrder: 999, updatedAt: Date.now() }) : g; });
-      var remaining = list.filter(function (g) { return g && g.featured; }).sort(function (a, b) { return Number(a.featuredOrder || 999) - Number(b.featuredOrder || 999); });
-      var orderMap = {}; remaining.forEach(function (g, i) { orderMap[String(g.id)] = i + 1; });
-      list = list.map(function (g) { return orderMap[String(g.id)] != null ? Object.assign({}, g, { featuredOrder: orderMap[String(g.id)] }) : g; });
-      saveGamesOrderAndFeatured(list);
-      auditLog('feature_game_remove', { id: gameId });
-      renderAll();
-      toast('Removed from Featured Lobby.', 'ok');
-    }
+    function getFeaturedGamesOrdered() { return readArr(GAMES_KEY).filter(function (g) { return g && g.featured; }).sort(function (a, b) { return Number(a.featuredOrder || 999) - Number(b.featuredOrder || 999); }); }
+    function populateFeaturedGameSelect() { var sel = document.getElementById('fl-game-select'); if (!sel) return; var available = readArr(GAMES_KEY).filter(function (g) { return g && !g.featured; }); if (!available.length) { sel.innerHTML = '<option value="">All games are already featured</option>'; return; } sel.innerHTML = available.map(function (g) { return '<option value="' + esc(g.id) + '">' + esc((g.icon || '🎮') + ' ' + (g.name || g.id)) + '</option>'; }).join(''); }
+    function saveGamesOrderAndFeatured(list) { lastLocalGameWriteTs = Date.now(); writeArr(GAMES_KEY, list); if (isCloudSync && fbRtdb) { suppressGameSnap = true; var map = {}; list.forEach(function (g) { if (g && g.id) map[g.id] = g; }); fbRtdb.ref('betx/games').set(map).catch(function () { suppressGameSnap = false; }); } }
+    function addGameToFeaturedLobby() { var sel = document.getElementById('fl-game-select'), gameId = sel && sel.value; if (!gameId) { toast('Select a game to feature.', 'err'); return; } var nextOrder = getFeaturedGamesOrdered().length + 1; var list = readArr(GAMES_KEY).map(function (g) { return String(g.id) === String(gameId) ? Object.assign({}, g, { featured: true, featuredOrder: nextOrder, active: true, enabled: true, status: 'live', updatedAt: Date.now() }) : g; }); saveGamesOrderAndFeatured(list); auditLog('feature_game_add', { id: gameId, order: nextOrder }); renderAll(); toast('Game added to top Featured Lobby.', 'ok'); }
+    function moveFeaturedGame(gameId, dir) { var featured = getFeaturedGamesOrdered(), idx = featured.findIndex(function (g) { return String(g.id) === String(gameId); }), target = idx + dir; if (idx === -1 || target < 0 || target >= featured.length) return; var tmp = featured[idx]; featured[idx] = featured[target]; featured[target] = tmp; var orderMap = {}; featured.forEach(function (g, i) { orderMap[String(g.id)] = i + 1; }); var list = readArr(GAMES_KEY).map(function (g) { return orderMap[String(g.id)] != null ? Object.assign({}, g, { featured: true, featuredOrder: orderMap[String(g.id)] }) : g; }); saveGamesOrderAndFeatured(list); renderAll(); }
+    function removeGameFromFeaturedLobby(gameId) { var list = readArr(GAMES_KEY).map(function (g) { return String(g.id) === String(gameId) ? Object.assign({}, g, { featured: false, featuredOrder: 999, updatedAt: Date.now() }) : g; }); var remaining = list.filter(function (g) { return g && g.featured; }).sort(function (a, b) { return Number(a.featuredOrder || 999) - Number(b.featuredOrder || 999); }); var orderMap = {}; remaining.forEach(function (g, i) { orderMap[String(g.id)] = i + 1; }); list = list.map(function (g) { return orderMap[String(g.id)] != null ? Object.assign({}, g, { featuredOrder: orderMap[String(g.id)] }) : g; }); saveGamesOrderAndFeatured(list); auditLog('feature_game_remove', { id: gameId }); renderAll(); toast('Removed from Featured Lobby.', 'ok'); }
 
     function switchAdminTab(tab) {
       ['dashboard', 'requests', 'users', 'lobby', 'games', 'categories', 'gifts', 'gateways', 'p2pads', 'risk', 'settings'].forEach(function (t) { var b = document.getElementById('nav-' + t); if (b) b.className = t === tab ? 'w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold bg-[#16202e] text-white border border-[#2c3f5c]' : 'w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-400 hover:bg-[#16202e] hover:text-white'; });
@@ -436,7 +503,9 @@
       if (!name || !html) { toast('Enter game name and HTML.', 'err'); return; }
       var cfg = { rtp: Math.min(99, Math.max(70, Number(document.getElementById('new-game-rtp').value) || 96)), minBet: Math.max(1, Number(document.getElementById('new-game-minbet').value) || 10), maxBet: Math.max(10, Number(document.getElementById('new-game-maxbet').value) || 50000), freezeAll: false };
       var id = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || ('game_' + Date.now());
-      var item = { id: id, name: name, title: name, category: cat, icon: icon, thumbnail: thumb, image: thumb, png: thumb, active: true, enabled: true, featured: false, featuredOrder: 999, config: cfg, html: html, customHtml: html, updatedAt: Date.now() };
+      var now = Date.now();
+      var item = { id: id, name: name, title: name, category: cat, icon: icon, thumbnail: thumb, image: thumb, png: thumb, status: 'live', active: true, enabled: true, featured: false, featuredOrder: 999, config: cfg, html: html, customHtml: html, updatedAt: now };
+      lastLocalGameWriteTs = now;
       var list = readArr(GAMES_KEY).filter(function (x) { return x.id !== id; }); list.unshift(item); writeArr(GAMES_KEY, list);
       if (isCloudSync && fbRtdb) { suppressGameSnap = true; fbRtdb.ref('betx/games/' + id).set(item).catch(function () { suppressGameSnap = false; }); }
       document.getElementById('new-game-name').value = ''; document.getElementById('new-game-html').value = ''; clearNewThumb();
@@ -468,22 +537,80 @@
       var id = document.getElementById('eg-id').value, list = readArr(GAMES_KEY), idx = list.findIndex(function (x) { return x.id === id; }); if (idx === -1) return;
       var thumb = editThumbData || document.getElementById('eg-thumb-url').value.trim(), featured = !!document.getElementById('eg-featured').checked;
       var cfg = { rtp: Math.min(99, Math.max(70, Number(document.getElementById('eg-rtp').value) || 96)), minBet: Math.max(1, Number(document.getElementById('eg-minbet').value) || 10), maxBet: Math.max(10, Number(document.getElementById('eg-maxbet').value) || 50000), freezeAll: !!document.getElementById('eg-freeze').checked };
-      var prevOrder = list[idx].featuredOrder;
-      var upd = Object.assign({}, list[idx], { name: document.getElementById('eg-name').value.trim(), category: document.getElementById('eg-cat').value.trim() || 'Originals', icon: document.getElementById('eg-icon').value.trim() || '🎮', thumbnail: thumb, image: thumb, png: thumb, renderUrl: document.getElementById('eg-render-url').value.trim().replace(/\/+$/, ''), featured: featured, featuredOrder: featured ? (prevOrder || (getFeaturedGamesOrdered().length + 1)) : 999, config: cfg, html: document.getElementById('eg-html').value, customHtml: document.getElementById('eg-html').value, updatedAt: Date.now() });
+      var prevOrder = list[idx].featuredOrder, now = Date.now(), live = isGameLive(list[idx]);
+      var upd = Object.assign({}, list[idx], { name: document.getElementById('eg-name').value.trim(), category: document.getElementById('eg-cat').value.trim() || 'Originals', icon: document.getElementById('eg-icon').value.trim() || '🎮', thumbnail: thumb, image: thumb, png: thumb, renderUrl: document.getElementById('eg-render-url').value.trim().replace(/\/+$/, ''), featured: featured, featuredOrder: featured ? (prevOrder || (getFeaturedGamesOrdered().length + 1)) : 999, active: live, enabled: live, status: live ? 'live' : 'off', config: cfg, html: document.getElementById('eg-html').value, customHtml: document.getElementById('eg-html').value, updatedAt: now });
+      lastLocalGameWriteTs = now;
       list[idx] = upd; writeArr(GAMES_KEY, list);
       if (isCloudSync && fbRtdb) { suppressGameSnap = true; fbRtdb.ref('betx/games/' + id).set(upd).catch(function () { suppressGameSnap = false; }); }
       auditLog('edit_game', { id: id, name: upd.name, config: cfg });
       closeModal('edit-game-modal'); renderAll(); toast('Game saved.', 'ok');
     }
-    function toggleGame(i) { var l = readArr(GAMES_KEY), g = l[i]; if (!g) return; g.active = g.active === false; g.enabled = g.active; writeArr(GAMES_KEY, l); if (isCloudSync && fbRtdb) { suppressGameSnap = true; fbRtdb.ref('betx/games/' + g.id).update({ active: g.active, enabled: g.enabled }).catch(function () {}); } renderAll(); }
-    function delGame(i) { var l = readArr(GAMES_KEY), g = l[i]; if (!g) return; l.splice(i, 1); writeArr(GAMES_KEY, l); if (isCloudSync && fbRtdb) { suppressGameSnap = true; fbRtdb.ref('betx/games/' + g.id).remove().catch(function () {}); } renderAll(); }
+    function toggleGame(i) {
+      var l = readArr(GAMES_KEY), g = l[i]; if (!g) return;
+      var nextLive = !isGameLive(g), now = Date.now();
+      g.active = nextLive; g.enabled = nextLive; g.status = nextLive ? 'live' : 'off'; g.updatedAt = now;
+      lastLocalGameWriteTs = now;
+      writeArr(GAMES_KEY, l);
+      if (isCloudSync && fbRtdb && g.id) {
+        suppressGameSnap = true;
+        fbRtdb.ref('betx/games/' + g.id).update({ active: nextLive, enabled: nextLive, status: g.status, updatedAt: now }).catch(function () { suppressGameSnap = false; });
+      }
+      auditLog('toggle_game', { id: g.id, live: nextLive });
+      renderAll();
+      toast(g.name + ' is now ' + (nextLive ? 'LIVE' : 'OFF'), 'ok');
+    }
+    function delGame(i) { var l = readArr(GAMES_KEY), g = l[i]; if (!g) return; lastLocalGameWriteTs = Date.now(); l.splice(i, 1); writeArr(GAMES_KEY, l); if (isCloudSync && fbRtdb) { suppressGameSnap = true; fbRtdb.ref('betx/games/' + g.id).remove().catch(function () {}); } renderAll(); }
 
-    function openEditUser(k) { var users = readMap(USERS_KEY), u = users[k] || {}, st = readMap(STATE_PREFIX + k); document.getElementById('eu-key').value = k; document.getElementById('eu-title').textContent = 'Edit User: ' + (u.username || k); document.getElementById('eu-bal').value = Number(st.balance != null ? st.balance : (u.balance || 0)); document.getElementById('eu-vault').value = Number(st.vaultBalance != null ? st.vaultBalance : (u.vaultBalance || 0)); document.getElementById('eu-vip').value = u.vipTier || 'VIP 1'; document.getElementById('eu-frozen').checked = !!u.frozen; document.getElementById('eu-note').value = ''; openAdminModalGuarded('edit-user-modal'); }
-    function saveEditedUser() { var k = document.getElementById('eu-key').value, users = readMap(USERS_KEY), prev = users[k] || {}, st = readMap(STATE_PREFIX + k); var nextBal = Number(Math.max(0, Number(document.getElementById('eu-bal').value || 0)).toFixed(2)), nextVault = Number(Math.max(0, Number(document.getElementById('eu-vault').value || 0)).toFixed(2)), vip = document.getElementById('eu-vip').value, frozen = !!document.getElementById('eu-frozen').checked, note = document.getElementById('eu-note').value.trim() || 'Admin edit'; st.balance = nextBal; st.vaultBalance = nextVault; writeMap(STATE_PREFIX + k, st); users[k] = Object.assign({}, prev, { username: prev.username || k, balance: nextBal, vaultBalance: nextVault, vipTier: vip, frozen: frozen, updatedAt: Date.now() }); writeMap(USERS_KEY, users); if (isCloudSync && fbRtdb) fbRtdb.ref('users/' + k).update({ balance: nextBal, vaultBalance: nextVault, vipTier: vip, frozen: frozen, updatedAt: Date.now() }).catch(function () {}); auditLog('edit_user', { user: k, balance: nextBal, frozen: frozen, note: note }); closeModal('edit-user-modal'); renderAll(); toast('User updated.', 'ok'); }
+    function openEditUser(k) { var users = readMap(USERS_KEY), u = users[k] || {}, st = readMap(STATE_PREFIX + k); document.getElementById('eu-key').value = k; document.getElementById('eu-title').textContent = 'Edit User: ' + (u.username || k); document.getElementById('eu-bal').value = getEffectiveUserBalance(k, users); document.getElementById('eu-vault').value = Number(st.vaultBalance != null ? st.vaultBalance : (u.vaultBalance || 0)); document.getElementById('eu-vip').value = u.vipTier || 'VIP 1'; document.getElementById('eu-frozen').checked = !!u.frozen; document.getElementById('eu-note').value = ''; openAdminModalGuarded('edit-user-modal'); }
+    function saveEditedUser() { var k = document.getElementById('eu-key').value, users = readMap(USERS_KEY), prev = users[k] || {}, st = readMap(STATE_PREFIX + k); var now = Date.now(), nextBal = Number(Math.max(0, Number(document.getElementById('eu-bal').value || 0)).toFixed(2)), nextVault = Number(Math.max(0, Number(document.getElementById('eu-vault').value || 0)).toFixed(2)), vip = document.getElementById('eu-vip').value, frozen = !!document.getElementById('eu-frozen').checked, note = document.getElementById('eu-note').value.trim() || 'Admin edit'; st.balance = nextBal; st.vaultBalance = nextVault; st.updatedAt = now; writeMap(STATE_PREFIX + k, st); users[k] = Object.assign({}, prev, { username: prev.username || k, balance: nextBal, vaultBalance: nextVault, vipTier: vip, frozen: frozen, updatedAt: now }); writeMap(USERS_KEY, users); if (isCloudSync && fbRtdb) fbRtdb.ref('users/' + k).update({ balance: nextBal, vaultBalance: nextVault, vipTier: vip, frozen: frozen, updatedAt: now }).catch(function () {}); auditLog('edit_user', { user: k, balance: nextBal, frozen: frozen, note: note }); closeModal('edit-user-modal'); renderAll(); toast('User updated.', 'ok'); }
+
+    function toggleFreezeDirect(k) {
+      var users = readMap(USERS_KEY), prev = users[k] || {}, nextFrozen = !prev.frozen, now = Date.now();
+      users[k] = Object.assign({}, prev, { frozen: nextFrozen, updatedAt: now });
+      writeMap(USERS_KEY, users);
+      if (isCloudSync && fbRtdb) fbRtdb.ref('users/' + k).update({ frozen: nextFrozen, updatedAt: now }).catch(function () {});
+      auditLog('toggle_freeze', { user: k, frozen: nextFrozen });
+      renderAll();
+      openUserAnalytics(k);
+      toast(nextFrozen ? 'Account frozen.' : 'Account unfrozen.', 'ok');
+    }
+
+    function openUserAnalytics(k) {
+      var users = readMap(USERS_KEY), u = users[k] || {}, st = readMap(STATE_PREFIX + k) || {};
+      var rawBets = objToArray(u.betHistory).concat(objToArray(st.betHistory));
+      var bets = pairSplitBetsForAnalytics(rawBets);
+      var txs = objToArray(u.transactions).concat(objToArray(st.transactions));
+      var wagered = 0, payout = 0, wins = 0, byGame = {};
+      bets.forEach(function (b) {
+        var stake = Number(b.bet || 0), pay = Number(b.payout || 0), g = String(b.game || b.gameName || 'Game');
+        wagered += stake; payout += pay; if (pay > stake && stake > 0) wins++;
+        if (!byGame[g]) byGame[g] = { game: g, count: 0, wagered: 0, payout: 0 };
+        byGame[g].count++; byGame[g].wagered += stake; byGame[g].payout += pay;
+      });
+      var pnl = payout - wagered, winRate = bets.length ? Math.round((wins / bets.length) * 100) : 0;
+      var depSum = 0, wdSum = 0, pendingCnt = 0;
+      txs.forEach(function (t) { var amt = Number(t.amount || 0); if (t.status === 'Pending') pendingCnt++; if (t.status === 'Completed') { if (t.type === 'Deposit') depSum += amt; if (t.type === 'Withdraw') wdSum += amt; } });
+      var bal = getEffectiveUserBalance(k, users), vault = Number(st.vaultBalance != null ? st.vaultBalance : (u.vaultBalance || 0));
+      var activeRun = liveBetsCache.filter(function (lb) { return lb && lb.status === 'Running' && String(lb.username || '').toLowerCase() === k; });
+      document.getElementById('ua-title').textContent = 'Analytics — ' + (u.username || k);
+      document.getElementById('ua-sub').textContent = (u.vipTier || 'VIP 1') + ' • ' + (u.frozen ? 'FROZEN' : 'ACTIVE') + ' • Balance ' + fmtINR(bal) + ' • Vault ' + fmtINR(vault);
+      document.getElementById('ua-wagered').textContent = fmtINR(wagered);
+      document.getElementById('ua-payout').textContent = fmtINR(payout);
+      var pnlEl = document.getElementById('ua-pnl'); pnlEl.textContent = (pnl >= 0 ? '+' : '') + fmtINR(pnl); pnlEl.className = 'text-base font-black tabular-nums mt-0.5 ' + (pnl >= 0 ? 'text-emerald-400' : 'text-red-300');
+      document.getElementById('ua-winrate').textContent = winRate + '% (' + bets.length + ')';
+      var gKeys = Object.keys(byGame);
+      document.getElementById('ua-games-breakdown').innerHTML = !gKeys.length ? '<div class="text-slate-500">No game bets recorded yet.</div>' : gKeys.map(function (gk) { var item = byGame[gk]; return '<div class="flex justify-between py-1 border-b border-[#1c283a]"><span class="font-bold text-white">' + esc(item.game) + ' (' + item.count + ')</span><span class="text-slate-300 tabular-nums">' + fmtINR(item.wagered) + ' → ' + fmtINR(item.payout) + '</span></div>'; }).join('');
+      document.getElementById('ua-cashflow').innerHTML = '<div class="flex justify-between"><span>Approved Deposits</span><span class="font-bold text-emerald-400 tabular-nums">' + fmtINR(depSum) + '</span></div><div class="flex justify-between"><span>Approved Withdrawals</span><span class="font-bold text-amber-300 tabular-nums">' + fmtINR(wdSum) + '</span></div><div class="flex justify-between"><span>Pending Requests</span><span class="font-bold text-white tabular-nums">' + pendingCnt + '</span></div><div class="flex justify-between"><span>Running Bets Now</span><span class="font-bold text-[#60a5fa] tabular-nums">' + activeRun.length + '</span></div>';
+      document.getElementById('ua-bets-list').innerHTML = !bets.length ? '<div class="text-slate-500">No recent bets.</div>' : bets.slice(0, 20).map(function (b) { return '<div class="flex items-center justify-between py-1.5 px-2 rounded bg-[#111824]"><span class="font-bold text-white">' + esc(b.game || b.gameName || 'Game') + ' <span class="text-[10px] text-slate-400">(' + esc(b.status || 'Settled') + ')</span></span><span class="text-emerald-400 font-bold tabular-nums">' + fmtINR(b.bet || 0) + ' → ' + fmtINR(b.payout || 0) + '</span></div>'; }).join('');
+      var fBtn = document.getElementById('ua-freeze-btn'); fBtn.textContent = u.frozen ? 'Unfreeze Account' : 'Freeze Account'; fBtn.onclick = function () { toggleFreezeDirect(k); };
+      document.getElementById('ua-edit-btn').onclick = function () { closeModal('user-analytics-modal'); openEditUser(k); };
+      document.getElementById('ua-export-btn').onclick = function () { var blob = new Blob([JSON.stringify({ user: k, profile: u, state: st, bets: bets, summary: { wagered: wagered, payout: payout, pnl: pnl, winRate: winRate, depSum: depSum, wdSum: wdSum } }, null, 2)], { type: 'application/json' }); var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'betx-user-' + k + '.json'; a.click(); };
+      openAdminModalGuarded('user-analytics-modal');
+    }
 
     function openProof(id) {
       var q = readArr(PENDING_KEY), idx = q.findIndex(function (x) { return x && String(x.id) === String(id); }); if (idx === -1) { toast('Request not found.', 'err'); return; } var r = q[idx]; if (!r.proof) { toast('No proof image attached.', 'err'); return; }
-      var k = String(r.username || '').toLowerCase().trim(), users = readMap(USERS_KEY), u = users[k] || {}, st = readMap(STATE_PREFIX + k), curBal = Number(st.balance != null ? st.balance : (u.balance || 0)), amt = Number(r.amount || 0), refCode = extractRef(r), isValid = validRef(refCode), creditedList = Array.isArray(st.creditedRequestIds) ? st.creditedRequestIds : [], alreadyCredited = creditedList.indexOf(String(r.id)) !== -1;
+      var k = String(r.username || '').toLowerCase().trim(), users = readMap(USERS_KEY), u = users[k] || {}, st = readMap(STATE_PREFIX + k), curBal = getEffectiveUserBalance(k, users), amt = Number(r.amount || 0), refCode = extractRef(r), isValid = validRef(refCode), creditedList = Array.isArray(st.creditedRequestIds) ? st.creditedRequestIds : [], alreadyCredited = creditedList.indexOf(String(r.id)) !== -1;
       document.getElementById('proof-title').textContent = 'Deposit Proof Verification — ' + (r.username || 'User'); document.getElementById('proof-img').src = r.proof; document.getElementById('proof-img-status').textContent = (r.proofName || 'Payment screenshot') + ' • ' + (isValid ? 'UTR Ready' : 'Check UTR');
       document.getElementById('proof-user').textContent = (r.username || k) + (u.vipTier ? ' (' + u.vipTier + ')' : ''); document.getElementById('proof-user-bal').textContent = 'Current Balance: ' + fmtINR(curBal); document.getElementById('proof-amount').textContent = fmtINR(amt) + ' INR'; document.getElementById('proof-utr').textContent = refCode || 'Missing';
       var utrBadge = document.getElementById('proof-utr-badge');
@@ -509,19 +636,19 @@
       var k = String(r.username || '').toLowerCase().trim(), a = Number(r.amount || 0);
       if (action === 'approve' && r.type === 'Deposit' && !validRef(extractRef(r))) { toast('Invalid UTR/TxID.', 'err'); delete reqLock[id]; return; }
       var users = readMap(USERS_KEY), st = readMap(STATE_PREFIX + k); st.creditedRequestIds = Array.isArray(st.creditedRequestIds) ? st.creditedRequestIds : [];
-      var base = Number(st.balance != null ? st.balance : (users[k] && users[k].balance) || 0), next = base, status = action === 'approve' ? 'Completed' : 'Rejected', now = Date.now(), doCredit = false, doLegacyDeduct = false, doRefund = false;
+      var base = getEffectiveUserBalance(k, users), next = base, status = action === 'approve' ? 'Completed' : 'Rejected', now = Date.now(), doCredit = false, doLegacyDeduct = false, doRefund = false;
       if (action === 'approve') {
         if ((r.type === 'Deposit' || r.type === 'Referral') && st.creditedRequestIds.indexOf(id) === -1) { next = Number((base + a).toFixed(2)); doCredit = true; st.creditedRequestIds.push(id); }
         else if (r.type === 'Withdraw' && r.deducted !== true) { var dk = 'wd_d_' + id; if (st.creditedRequestIds.indexOf(dk) === -1) { next = Number(Math.max(0, base - a).toFixed(2)); doLegacyDeduct = true; st.creditedRequestIds.push(dk); } }
       } else if (r.type === 'Withdraw' && r.deducted === true) { var rk = 'wd_r_' + id; if (st.creditedRequestIds.indexOf(rk) === -1) { next = Number((base + a).toFixed(2)); doRefund = true; st.creditedRequestIds.push(rk); } }
       r.status = status; r.resolvedAt = now; delete r.proof; delete r.proofName;
-      st.balance = next; writeMap(STATE_PREFIX + k, st); users[k] = Object.assign({}, users[k] || { username: r.username }, { balance: next, updatedAt: now }); writeMap(USERS_KEY, users); writeArr(PENDING_KEY, q);
+      st.balance = next; st.updatedAt = now; writeMap(STATE_PREFIX + k, st); users[k] = Object.assign({}, users[k] || { username: r.username }, { balance: next, updatedAt: now }); writeMap(USERS_KEY, users); writeArr(PENDING_KEY, q);
       if (isCloudSync && fbRtdb) {
         var patch = { status: status, resolvedAt: now, proof: null, proofName: null };
         fbRtdb.ref('pendingRequests/' + id).update(patch).catch(function () {}); fbRtdb.ref('users/' + k + '/transactions/' + id).update(patch).catch(function () {});
-        if (doCredit) fbRtdb.ref('users/' + k + '/creditedDeposits/' + id).transaction(function (c) { return c ? undefined : { amount: a, ts: now }; }, function (e, ok) { if (!e && ok) fbRtdb.ref('users/' + k + '/balance').transaction(function (b) { return Number((Number(b || 0) + a).toFixed(2)); }); });
-        else if (doLegacyDeduct) fbRtdb.ref('users/' + k + '/deductedWithdraws/' + id).transaction(function (c) { return c ? undefined : { amount: a, ts: now }; }, function (e, ok) { if (!e && ok) fbRtdb.ref('users/' + k + '/balance').transaction(function (b) { return Number(Math.max(0, Number(b || 0) - a).toFixed(2)); }); });
-        else if (doRefund) fbRtdb.ref('users/' + k + '/refundedWithdraws/' + id).transaction(function (c) { return c ? undefined : { amount: a, ts: now }; }, function (e, ok) { if (!e && ok) fbRtdb.ref('users/' + k + '/balance').transaction(function (b) { return Number((Number(b || 0) + a).toFixed(2)); }); });
+        if (doCredit) fbRtdb.ref('users/' + k + '/creditedDeposits/' + id).transaction(function (c) { return c ? undefined : { amount: a, ts: now }; }, function (e, ok) { if (!e && ok) fbRtdb.ref('users/' + k).update({ balance: Number((Number(base || 0) + a).toFixed(2)), updatedAt: now }); });
+        else if (doLegacyDeduct) fbRtdb.ref('users/' + k + '/deductedWithdraws/' + id).transaction(function (c) { return c ? undefined : { amount: a, ts: now }; }, function (e, ok) { if (!e && ok) fbRtdb.ref('users/' + k).update({ balance: Number(Math.max(0, Number(base || 0) - a).toFixed(2)), updatedAt: now }); });
+        else if (doRefund) fbRtdb.ref('users/' + k + '/refundedWithdraws/' + id).transaction(function (c) { return c ? undefined : { amount: a, ts: now }; }, function (e, ok) { if (!e && ok) fbRtdb.ref('users/' + k).update({ balance: Number((Number(base || 0) + a).toFixed(2)), updatedAt: now }); });
       }
       auditLog('req_' + action, { id: id, user: k, type: r.type, amount: a }); delete reqLock[id]; renderAll(); toast(r.type + ' ' + status + '.', 'ok');
     }
@@ -539,7 +666,7 @@
     function cancelAdEdit() { editingAdId = ''; document.getElementById('ad-merchant').value = ''; document.getElementById('ad-rate').value = ''; var b = document.getElementById('ad-submit-btn'); b.textContent = '+ Post P2P Ad'; b.setAttribute('onclick', 'addP2pAd()'); document.getElementById('ad-cancel-btn').classList.add('hidden'); }
     function deleteP2pAd(id) { var l = readArr(P2P_ADS_KEY).filter(function (x) { return x && String(x.id) !== String(id); }); writeArr(P2P_ADS_KEY, l); if (isCloudSync && fbRtdb) fbRtdb.ref('betx/p2pAds/' + id).remove().catch(function () {}); auditLog('delete_p2p_ad', { id: id }); renderAll(); toast('P2P Ad deleted.', 'ok'); }
     function saveRiskFlags() { var m = !!document.getElementById('risk-maint').checked, f = !!document.getElementById('risk-freeze').checked, b = document.getElementById('risk-banner').value.trim(); localStorage.setItem('betx_risk_control', JSON.stringify({ frozen: f })); if (isCloudSync && fbRtdb) { fbRtdb.ref('settings/maintenance').set(m).catch(function () {}); fbRtdb.ref('announcement').set({ active: !!b, text: b }).catch(function () {}); } toast('Risk settings saved.', 'ok'); }
-    function manualAdjust(mode) { var u = document.getElementById('adj-user').value.trim(), k = u.toLowerCase(), a = Number(document.getElementById('adj-amt').value || 0); if (!k || !a) return; var users = readMap(USERS_KEY), st = readMap(STATE_PREFIX + k), base = Number(st.balance != null ? st.balance : (users[k] && users[k].balance) || 0), next = Number((mode === 'add' ? base + a : Math.max(0, base - a)).toFixed(2)); st.balance = next; writeMap(STATE_PREFIX + k, st); users[k] = Object.assign({}, users[k] || { username: u }, { balance: next }); writeMap(USERS_KEY, users); if (isCloudSync && fbRtdb) fbRtdb.ref('users/' + k).update({ balance: next }).catch(function () {}); renderAll(); toast('Adjusted.', 'ok'); }
+    function manualAdjust(mode) { var u = document.getElementById('adj-user').value.trim(), k = u.toLowerCase(), a = Number(document.getElementById('adj-amt').value || 0); if (!k || !a) return; var users = readMap(USERS_KEY), st = readMap(STATE_PREFIX + k), base = getEffectiveUserBalance(k, users), next = Number((mode === 'add' ? base + a : Math.max(0, base - a)).toFixed(2)), now = Date.now(); st.balance = next; st.updatedAt = now; writeMap(STATE_PREFIX + k, st); users[k] = Object.assign({}, users[k] || { username: u }, { balance: next, updatedAt: now }); writeMap(USERS_KEY, users); if (isCloudSync && fbRtdb) fbRtdb.ref('users/' + k).update({ balance: next, updatedAt: now }).catch(function () {}); renderAll(); toast('Adjusted.', 'ok'); }
     function clearSettledLiveBets() { liveBetsCache = liveBetsCache.filter(function (b) { return b && b.status === 'Running'; }); renderAll(); }
 
     function renderAll() {
@@ -553,7 +680,7 @@
 
       var users = readMap(USERS_KEY), uKeys = Object.keys(users), q = readArr(PENDING_KEY), games = readArr(GAMES_KEY), ads = readArr(P2P_ADS_KEY);
       var depAmt = 0, wdAmt = 0, depCnt = 0, wdCnt = 0, flgCnt = 0, totalBal = 0;
-      uKeys.forEach(function (k) { var st = readMap(STATE_PREFIX + k); totalBal += Number(st.balance != null ? st.balance : (users[k].balance || 0)); });
+      uKeys.forEach(function (k) { totalBal += getEffectiveUserBalance(k, users); });
       q.forEach(function (r) { if (r.status === 'Pending') { if (r.type === 'Deposit') { depCnt++; depAmt += Number(r.amount || 0); if (!validRef(extractRef(r))) flgCnt++; } else if (r.type === 'Withdraw') { wdCnt++; wdAmt += Number(r.amount || 0); } } });
       document.getElementById('kpi-users').textContent = String(uKeys.length); document.getElementById('kpi-dep-count').textContent = depCnt + ' Pending'; document.getElementById('kpi-wd-count').textContent = wdCnt + ' Pending';
       document.getElementById('kpi-dep-amt').textContent = fmtINR(depAmt); document.getElementById('kpi-wd-amt').textContent = fmtINR(wdAmt); document.getElementById('kpi-total-bal').textContent = fmtINR(totalBal) + ' INR'; document.getElementById('top-held-bal').textContent = fmtINR(wdAmt); document.getElementById('nav-pending-badge').textContent = String(depCnt + wdCnt);
@@ -564,10 +691,10 @@
       var running = liveBetsCache.filter(function (b) { return b && b.status === 'Running'; });
       document.getElementById('live-exp-val').textContent = fmtINR(running.reduce(function (s, b) { return s + Number(b.betAmount || 0); }, 0)); document.getElementById('live-run-cnt').textContent = running.length + ' bets';
       document.getElementById('live-bets-cards').innerHTML = !liveBetsCache.length ? '<div class="col-span-3 text-xs text-slate-500 py-4 text-center">No active live bets.</div>' : liveBetsCache.slice(0, 3).map(function (b) { return '<div class="p-3 rounded-lg bg-[#0b1018] border border-[#233146]"><div class="text-[11px] text-slate-400 truncate">' + esc(b.gameName) + ' (' + esc(b.username) + ')</div><div class="text-sm font-black text-white mt-0.5 tabular-nums">' + fmtINR(b.betAmount) + '</div></div>'; }).join('');
-      document.getElementById('dash-games-cards').innerHTML = !games.length ? '<div class="col-span-4 text-xs text-slate-500 py-4 text-center">No games published.</div>' : games.slice(0, 4).map(function (g, i) { var img = g.thumbnail || g.image || g.png || ''; return '<div class="rounded-lg overflow-hidden bg-[#0b1018] border border-[#233146] relative">' + (img ? '<img src="' + esc(img) + '" class="w-full h-20 object-cover" />' : '<div class="h-20 flex items-center justify-center text-2xl">' + esc(g.icon || '🎮') + '</div>') + '<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-[#16a34a] text-[9px] font-black text-white">' + (g.active !== false ? 'active' : 'off') + '</span><div class="p-2 flex items-center justify-between gap-1"><span class="text-[11px] font-bold truncate">' + esc(g.name) + '</span><button type="button" onclick="openEditGame(' + i + ')" class="text-[10px] text-[#60a5fa] font-bold">Edit</button></div></div>'; }).join('');
-      document.getElementById('games-manage-list').innerHTML = games.map(function (g, i) { var img = g.thumbnail || g.image || g.png || '', c = g.config || {}; return '<div class="p-3 rounded-lg bg-[#0b1018] border border-[#233146] flex items-center justify-between gap-2 text-xs"><div class="flex items-center gap-2.5 min-w-0">' + (img ? '<img src="' + esc(img) + '" class="w-10 h-10 rounded object-cover" />' : '<span class="text-xl">' + esc(g.icon || '🎮') + '</span>') + '<div class="truncate"><div class="font-bold text-white">' + (g.featured ? '⭐ ' : '') + esc(g.name) + '</div><div class="text-[10px] text-slate-400">' + esc(g.category || 'Originals') + ' • RTP ' + esc(c.rtp != null ? c.rtp : 96) + '%</div></div></div><div class="flex gap-1.5"><button type="button" onclick="openEditGame(' + i + ')" class="px-2.5 py-1 rounded bg-[#16202e] text-[#60a5fa] font-bold">Edit</button><button type="button" onclick="toggleGame(' + i + ')" class="px-2.5 py-1 rounded bg-[#16202e] text-emerald-400 font-bold">' + (g.active !== false ? 'LIVE' : 'OFF') + '</button><button type="button" onclick="delGame(' + i + ')" class="px-2.5 py-1 rounded bg-red-950 text-red-300 font-bold">Del</button></div></div>'; }).join('');
+      document.getElementById('dash-games-cards').innerHTML = !games.length ? '<div class="col-span-4 text-xs text-slate-500 py-4 text-center">No games published.</div>' : games.slice(0, 4).map(function (g, i) { var img = g.thumbnail || g.image || g.png || '', live = isGameLive(g); return '<div class="rounded-lg overflow-hidden bg-[#0b1018] border border-[#233146] relative">' + (img ? '<img src="' + esc(img) + '" class="w-full h-20 object-cover" />' : '<div class="h-20 flex items-center justify-center text-2xl">' + esc(g.icon || '🎮') + '</div>') + '<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded ' + (live ? 'bg-[#16a34a]' : 'bg-slate-700') + ' text-[9px] font-black text-white">' + (live ? 'active' : 'off') + '</span><div class="p-2 flex items-center justify-between gap-1"><span class="text-[11px] font-bold truncate">' + esc(g.name) + '</span><button type="button" onclick="openEditGame(' + i + ')" class="text-[10px] text-[#60a5fa] font-bold">Edit</button></div></div>'; }).join('');
+      document.getElementById('games-manage-list').innerHTML = games.map(function (g, i) { var img = g.thumbnail || g.image || g.png || '', c = g.config || {}, live = isGameLive(g); return '<div class="p-3 rounded-lg bg-[#0b1018] border border-[#233146] flex items-center justify-between gap-2 text-xs"><div class="flex items-center gap-2.5 min-w-0">' + (img ? '<img src="' + esc(img) + '" class="w-10 h-10 rounded object-cover" />' : '<span class="text-xl">' + esc(g.icon || '🎮') + '</span>') + '<div class="truncate"><div class="font-bold text-white">' + (g.featured ? '⭐ ' : '') + esc(g.name) + '</div><div class="text-[10px] text-slate-400">' + esc(g.category || 'Originals') + ' • RTP ' + esc(c.rtp != null ? c.rtp : 96) + '%</div></div></div><div class="flex gap-1.5"><button type="button" onclick="openEditGame(' + i + ')" class="px-2.5 py-1 rounded bg-[#16202e] text-[#60a5fa] font-bold">Edit</button><button type="button" onclick="toggleGame(' + i + ')" class="px-2.5 py-1 rounded bg-[#16202e] ' + (live ? 'text-emerald-400' : 'text-slate-400') + ' font-bold">' + (live ? 'LIVE' : 'OFF') + '</button><button type="button" onclick="delGame(' + i + ')" class="px-2.5 py-1 rounded bg-red-950 text-red-300 font-bold">Del</button></div></div>'; }).join('');
       var us = (document.getElementById('user-search').value || '').toLowerCase().trim(), uf = document.getElementById('user-filter').value;
-      document.getElementById('users-tbody').innerHTML = uKeys.filter(function (k) { var u = users[k] || {}; if (uf === 'frozen' && !u.frozen) return false; if (uf === 'active' && u.frozen) return false; return !us || k.indexOf(us) !== -1; }).map(function (k) { var u = users[k] || {}, st = readMap(STATE_PREFIX + k); return '<tr class="hover:bg-[#151f2e]"><td class="py-2.5 px-3 font-bold text-white">' + esc(u.username || k) + '</td><td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-bold">' + esc(u.vipTier || 'VIP 1') + '</span></td><td class="py-2.5 px-3 font-bold text-emerald-400 tabular-nums">' + fmtINR(st.balance != null ? st.balance : u.balance) + '</td><td class="py-2.5 px-3 tabular-nums">' + fmtINR(st.vaultBalance != null ? st.vaultBalance : u.vaultBalance) + '</td><td class="py-2.5 px-3">' + (u.frozen ? '<span class="text-red-400 font-bold">Frozen</span>' : '<span class="text-emerald-400 font-bold">Active</span>') + '</td><td class="py-2.5 px-3 text-right"><button type="button" onclick="openEditUser(\'' + esc(k) + '\')" class="px-2.5 py-1 rounded bg-[#16202e] border border-[#233146] text-[#60a5fa] font-bold">Edit</button></td></tr>'; }).join('');
+      document.getElementById('users-tbody').innerHTML = uKeys.filter(function (k) { var u = users[k] || {}; if (uf === 'frozen' && !u.frozen) return false; if (uf === 'active' && u.frozen) return false; return !us || k.indexOf(us) !== -1; }).map(function (k) { var u = users[k] || {}, st = readMap(STATE_PREFIX + k); return '<tr class="hover:bg-[#151f2e]"><td class="py-2.5 px-3 font-bold text-white">' + esc(u.username || k) + '</td><td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-bold">' + esc(u.vipTier || 'VIP 1') + '</span></td><td class="py-2.5 px-3 font-bold text-emerald-400 tabular-nums">' + fmtINR(getEffectiveUserBalance(k, users)) + '</td><td class="py-2.5 px-3 tabular-nums">' + fmtINR(st.vaultBalance != null ? st.vaultBalance : u.vaultBalance) + '</td><td class="py-2.5 px-3">' + (u.frozen ? '<span class="text-red-400 font-bold">Frozen</span>' : '<span class="text-emerald-400 font-bold">Active</span>') + '</td><td class="py-2.5 px-3 text-right"><button type="button" onclick="openUserAnalytics(\'' + esc(k) + '\')" class="px-2.5 py-1 rounded bg-[#16202e] border border-[#233146] text-amber-300 font-bold mr-1">Analyze</button><button type="button" onclick="openEditUser(\'' + esc(k) + '\')" class="px-2.5 py-1 rounded bg-[#16202e] border border-[#233146] text-[#60a5fa] font-bold">Edit</button></td></tr>'; }).join('');
       document.getElementById('gift-list').innerHTML = Object.keys(giftsCache).map(function (k) { var g = giftsCache[k]; return '<div class="p-2.5 rounded-lg bg-[#0b1018] border border-[#233146] flex justify-between text-xs"><span><strong>' + esc(k) + '</strong> • ' + fmtINR(g.amount) + '</span><span class="text-slate-400">Used ' + (g.usedCount || 0) + '</span></div>'; }).join('');
       document.getElementById('gw-list').innerHTML = readArr(GATEWAYS_KEY).map(function (g, i) { return '<div class="p-2.5 rounded-lg bg-[#0b1018] border border-[#233146] flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><strong>' + esc(g.network) + '</strong> • ' + esc(g.name) + ' <span class="text-slate-400 font-mono">' + esc(g.upi) + '</span></div><div class="flex gap-1.5 shrink-0"><button type="button" onclick="editGateway(' + i + ')" class="px-2 py-1 rounded bg-[#16202e] text-[#60a5fa] font-bold">Edit</button><button type="button" onclick="delGateway(' + i + ')" class="px-2 py-1 rounded bg-red-950 text-red-300 font-bold">Delete</button></div></div>'; }).join('');
       document.getElementById('p2p-ads-list').innerHTML = !ads.length ? '<div class="text-center text-xs text-slate-500 py-4">No P2P ads.</div>' : ads.map(function (ad) { return '<div class="p-3 rounded-lg bg-[#0b1018] border border-[#233146] flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><span class="px-1.5 py-0.5 rounded bg-[#16202e] text-[#60a5fa] font-black mr-1.5">' + esc(ad.side) + '</span><strong>' + esc(ad.merchant) + '</strong> • ' + fmtINR(ad.rate) + ' <span class="text-slate-400">(' + esc(ad.method) + ')</span></div><div class="flex gap-1.5 shrink-0"><button type="button" onclick="editP2pAd(\'' + esc(ad.id) + '\')" class="px-2 py-1 rounded bg-[#16202e] text-[#60a5fa] font-bold">Edit Ad</button><button type="button" onclick="deleteP2pAd(\'' + esc(ad.id) + '\')" class="px-2 py-1 rounded bg-red-950 text-red-300 font-bold">Delete Ad</button></div></div>'; }).join('');
@@ -579,7 +706,7 @@
       if (bxAdminIgnorePop) { bxAdminIgnorePop = false; bxAdminModalPushed = false; return; }
       bxAdminModalPushed = false;
       var closed = false;
-      ['proof-modal', 'edit-game-modal', 'edit-user-modal'].forEach(function (id) { var el = document.getElementById(id); if (el && !el.classList.contains('hidden')) { el.classList.add('hidden'); closed = true; } });
+      ['user-analytics-modal', 'proof-modal', 'edit-game-modal', 'edit-user-modal'].forEach(function (id) { var el = document.getElementById(id); if (el && !el.classList.contains('hidden')) { el.classList.add('hidden'); closed = true; } });
       if (closed) return;
       var dash = document.getElementById('sec-queue');
       if (dash && dash.classList.contains('hidden')) {
@@ -595,8 +722,35 @@
           var app = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
           fbRtdb = firebase.database(app); isCloudSync = true;
           fbRtdb.ref('pendingRequests').on('value', function (s) { var v = s.val(); if (v && typeof v === 'object') { var prev = {}; readArr(PENDING_KEY).forEach(function (x) { if (x.proof) prev[x.id] = x.proof; }); writeArr(PENDING_KEY, Object.keys(v).map(function (k) { var o = Object.assign({ id: k }, v[k]); if (!o.proof && prev[k]) o.proof = prev[k]; return o; }).sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); })); renderAll(); } });
-          fbRtdb.ref('users').on('value', function (s) { if (s.val()) { writeMap(USERS_KEY, s.val()); renderAll(); } });
-          fbRtdb.ref('betx/games').on('value', function (s) { if (suppressGameSnap) { suppressGameSnap = false; return; } var v = s.val(); if (v && typeof v === 'object') { writeArr(GAMES_KEY, Object.keys(v).map(function (k) { return Object.assign({ id: k }, v[k]); })); renderAll(); } });
+          fbRtdb.ref('users').on('value', function (s) {
+            var v = s.val();
+            if (!v || typeof v !== 'object') return;
+            var prevUsers = readMap(USERS_KEY);
+            Object.keys(v).forEach(function (k) {
+              var cloudU = v[k] || {}, localU = prevUsers[k] || {}, st = readMap(STATE_PREFIX + k) || {};
+              var cBal = Number(cloudU.balance);
+              if (!isNaN(cBal) && Number(cloudU.updatedAt || 0) >= Number(localU.updatedAt || 0)) {
+                st.balance = cBal; st.updatedAt = Number(cloudU.updatedAt || Date.now());
+                writeMap(STATE_PREFIX + k, st);
+              }
+            });
+            writeMap(USERS_KEY, v); renderAll();
+          });
+          fbRtdb.ref('betx/games').on('value', function (s) {
+            if (suppressGameSnap) { suppressGameSnap = false; return; }
+            var v = s.val();
+            if (v && typeof v === 'object') {
+              var localGames = readArr(GAMES_KEY), localMap = {};
+              localGames.forEach(function (g) { if (g && g.id) localMap[g.id] = g; });
+              var merged = Object.keys(v).map(function (k) {
+                var cloudG = Object.assign({ id: k }, v[k]);
+                var locG = localMap[k];
+                if (locG && Number(locG.updatedAt || 0) > Number(cloudG.updatedAt || 0) && (Date.now() - lastLocalGameWriteTs) < 4000) return locG;
+                return cloudG;
+              });
+              writeArr(GAMES_KEY, merged); renderAll();
+            }
+          });
           fbRtdb.ref('betx/categories').on('value', function (s) { if (Array.isArray(s.val()) && s.val().length) { writeArr(CATS_KEY, s.val()); renderAll(); } });
           fbRtdb.ref('betx/giftCodes').on('value', function (s) { giftsCache = s.val() || {}; renderAll(); });
           fbRtdb.ref('betx/gateways').on('value', function (s) { if (Array.isArray(s.val())) { writeArr(GATEWAYS_KEY, s.val()); renderAll(); } });
