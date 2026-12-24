@@ -19,27 +19,10 @@ const io = new Server(server, {
 const MIN_BET = 10;
 
 // ============================================================
-// HEALTH CHECK (Required by Render / external hosts)
-// ============================================================
-app.get('/', (req, res) => {
-  res.json({
-    ok: true,
-    service: 'betx-live-server',
-    uptime: process.uptime(),
-    aviatorPhase: aviator.phase,
-    aviatorRoundId: aviator.roundId
-  });
-});
-
-app.get('/health', (req, res) => {
-  res.status(200).json({ ok: true, status: 'live', ts: Date.now() });
-});
-
-// ============================================================
 // PROVABLY FAIR HELPERS
 // ============================================================
 function sha256(str) {
-  return crypto.createHash('sha256').update(str).digest('hex');
+  return crypto.createHash('sha256').update(String(str)).digest('hex');
 }
 
 function generateCrashPoint(serverSeed, clientSeed, nonce) {
@@ -92,7 +75,9 @@ function publicAviatorState() {
     mult: aviator.currentMult,
     waitUntil: aviator.waitUntil,
     flyStart: aviator.flyStart,
+    commitHash: sha256(`${aviator.roundId}:${aviator.serverSeed}`),
     crashAt: aviator.phase === 'crashed' ? aviator.crashAt : null,
+    serverSeed: aviator.phase === 'crashed' ? aviator.serverSeed : null,
     history: aviator.history.slice(0, 15),
     bets: Array.from(aviator.bets.values())
   };
@@ -134,6 +119,8 @@ setInterval(() => {
       io.to('aviator').emit('aviator:crash', {
         roundId: aviator.roundId,
         crashAt: aviator.crashAt,
+        serverSeed: aviator.serverSeed,
+        commitHash: sha256(`${aviator.roundId}:${aviator.serverSeed}`),
         history: aviator.history.slice(0, 15),
         bets: Array.from(aviator.bets.values())
       });
@@ -173,6 +160,141 @@ function generateMinesBoard(totalCells, minesCount, serverSeed, nonce) {
   }
   return mines;
 }
+
+// ============================================================
+// 3. WALLET IDEMPOTENCY + HTTP ROUND SEED & CASH-OUT LOCK
+// ============================================================
+const usedEventIds = new Set();
+const httpRounds = new Map();
+
+function lockEventId(eventId) {
+  const id = String(eventId || '').trim();
+  if (!id) return { ok: false, reason: 'MISSING_EVENT_ID' };
+  if (usedEventIds.has(id)) return { ok: true, duplicate: true };
+  usedEventIds.add(id);
+  if (usedEventIds.size > 50000) {
+    const first = usedEventIds.values().next().value;
+    usedEventIds.delete(first);
+  }
+  return { ok: true, duplicate: false };
+}
+
+// ============================================================
+// HEALTH CHECK & REST ENDPOINTS
+// ============================================================
+app.get('/', (req, res) => {
+  res.json({
+    ok: true,
+    service: 'betx-live-server',
+    uptime: process.uptime(),
+    aviatorPhase: aviator.phase,
+    aviatorRoundId: aviator.roundId
+  });
+});
+
+app.get('/health', (req, res) => {
+  res.status(200).json({ ok: true, status: 'live', ts: Date.now() });
+});
+
+app.post('/api/wallet/ack-guard', (req, res) => {
+  const { eventId } = req.body || {};
+  const guard = lockEventId(eventId);
+  if (!guard.ok) return res.status(400).json(guard);
+  return res.json({ ok: true, duplicate: guard.duplicate });
+});
+
+app.post('/api/round/start', (req, res) => {
+  const roundId = 'rnd_' + Date.now();
+  const nonce = aviator.nonce + 1;
+  const serverSeed = crypto.randomBytes(16).toString('hex');
+  const crashAt = generateCrashPoint(serverSeed, 'betx-public-seed', nonce);
+  const startedAt = Date.now() + 3000;
+
+  const round = {
+    roundId,
+    nonce,
+    serverSeed,
+    commitHash: sha256(`${roundId}:${serverSeed}`),
+    crashAt,
+    createdAt: Date.now(),
+    startedAt,
+    status: 'waiting',
+    bets: new Map()
+  };
+  httpRounds.set(roundId, round);
+
+  setTimeout(() => {
+    const r = httpRounds.get(roundId);
+    if (r && r.status === 'waiting') r.status = 'flying';
+  }, 3000);
+
+  res.json({ ok: true, roundId, commitHash: round.commitHash, startsInMs: 3000 });
+});
+
+app.post('/api/round/bet', (req, res) => {
+  const { roundId, user, slot = 0, stake, eventId } = req.body || {};
+  const round = httpRounds.get(roundId);
+  if (!round || round.status !== 'waiting') {
+    return res.status(409).json({ ok: false, reason: 'ROUND_CLOSED' });
+  }
+  const amt = Number(stake || 0);
+  if (!user || !Number.isFinite(amt) || amt < MIN_BET) {
+    return res.status(400).json({ ok: false, reason: 'INVALID_STAKE' });
+  }
+  const guard = lockEventId(eventId || `${roundId}:${user}:${slot}:bet`);
+  if (guard.duplicate) return res.json({ ok: true, duplicate: true });
+
+  const key = `${String(user).toLowerCase()}:${slot}`;
+  round.bets.set(key, {
+    user: String(user).toLowerCase(),
+    slot: Number(slot),
+    stake: Number(amt.toFixed(2)),
+    cashedOutAt: null,
+    payout: 0
+  });
+  return res.json({ ok: true, roundId, slot: Number(slot), stake: amt });
+});
+
+app.post('/api/round/cashout', (req, res) => {
+  const { roundId, user, slot = 0, eventId } = req.body || {};
+  const round = httpRounds.get(roundId);
+  if (!round || round.status !== 'flying') {
+    return res.status(409).json({ ok: false, reason: 'ROUND_NOT_FLYING' });
+  }
+  const liveMult = calcMult(Date.now() - round.startedAt);
+  if (liveMult >= round.crashAt) {
+    round.status = 'crashed';
+    return res.status(409).json({ ok: false, reason: 'ALREADY_CRASHED', crashAt: round.crashAt });
+  }
+  const key = `${String(user).toLowerCase()}:${slot}`;
+  const bet = round.bets.get(key);
+  if (!bet || bet.cashedOutAt !== null) {
+    return res.status(400).json({ ok: false, reason: 'NO_ACTIVE_BET' });
+  }
+  const guard = lockEventId(eventId || `${roundId}:${key}:cashout`);
+  if (guard.duplicate) {
+    return res.json({ ok: true, duplicate: true, multiplier: bet.cashedOutAt, payout: bet.payout });
+  }
+  const payout = Number((bet.stake * liveMult).toFixed(2));
+  bet.cashedOutAt = liveMult;
+  bet.payout = payout;
+  return res.json({ ok: true, roundId, slot: Number(slot), multiplier: liveMult, payout });
+});
+
+app.post('/api/round/settle', (req, res) => {
+  const { roundId } = req.body || {};
+  const round = httpRounds.get(roundId);
+  if (!round) return res.status(404).json({ ok: false, reason: 'NOT_FOUND' });
+  round.status = 'crashed';
+  return res.json({
+    ok: true,
+    roundId,
+    crashAt: round.crashAt,
+    serverSeed: round.serverSeed,
+    commitHash: round.commitHash,
+    bets: Array.from(round.bets.values())
+  });
+});
 
 // ============================================================
 // SOCKET.IO HANDLERS
