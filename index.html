@@ -94,15 +94,12 @@
 
     <main class="w-full max-w-[520px] mx-auto px-4 pt-4 space-y-5">
       <section id="view-lobby" class="space-y-4">
-        <div class="grid grid-cols-2 gap-3">
-          <button type="button" onclick="filterByCategory('casino')" class="text-left rounded-2xl overflow-hidden bg-[#16202c] border border-[#243447] hover:border-[#1677ff]">
-            <div class="h-28 bg-gradient-to-br from-[#2b9eff] to-[#1677ff] p-3.5 flex flex-col justify-between"><span class="text-sm font-black text-white">CASINO</span><span class="text-4xl self-center">🎰</span></div>
-            <div class="px-3 py-2 flex items-center gap-1.5 text-[11px] text-bx-muted"><span class="w-2 h-2 rounded-full bg-[#00e701]"></span><span class="font-bold text-white">40,877</span> playing</div>
-          </button>
-          <button type="button" onclick="filterByCategory('originals')" class="text-left rounded-2xl overflow-hidden bg-[#16202c] border border-[#243447] hover:border-[#1677ff]">
-            <div class="h-28 bg-gradient-to-br from-[#2b9eff] to-[#1677ff] p-3.5 flex flex-col justify-between"><span class="text-sm font-black text-white">ORIGINALS</span><span class="text-4xl self-center">🏆</span></div>
-            <div class="px-3 py-2 flex items-center gap-1.5 text-[11px] text-bx-muted"><span class="w-2 h-2 rounded-full bg-[#00e701]"></span><span class="font-bold text-white">21,214</span> betting</div>
-          </button>
+        <div id="featured-slider-wrap" class="hidden space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-black uppercase tracking-wider text-amber-300">⭐ Featured Games</h2>
+            <div id="featured-slider-dots" class="flex items-center gap-1"></div>
+          </div>
+          <div id="featured-games-slider" class="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar snap-x snap-mandatory"></div>
         </div>
 
         <div class="relative">
@@ -294,7 +291,7 @@
     var FIREBASE_CONFIG = { apiKey: "AIzaSyCIaEynhVdsCyQnQ8tCY47ycNJ9y8q5c1I", authDomain: "betxp2p.firebaseapp.com", databaseURL: "https://betxp2p-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "betxp2p", storageBucket: "betxp2p.firebasestorage.app", messagingSenderId: "80433414501", appId: "1:80433414501:web:d49860e9a7c873b7e1e18c" };
     var STATE_PREFIX = 'betx_state_', SESSION_KEY = 'betx_session', USERS_KEY = 'betx_users', PENDING_KEY = 'betx_pending_deposits', GAMES_KEY = 'betx_custom_games', CATS_KEY = 'betx_game_categories', RISK_KEY = 'betx_risk_control', LIVE_BETS_KEY = 'betx_live_bets', GATEWAYS_KEY = 'betx_payment_gateways', RENDER_URL_KEY = 'betx_render_url';
     var fbApp = null, fbRtdb = null, isCloudSync = false, customGamesCache = [], gatewaysCache = [], adminGiftCodesCache = {}, referralConfigCache = { commissionPct: 5, signupBonus: 50, enabled: true }, refListenerRef = null, refListenerCb = null, userWalletListenerRef = null, userWalletListenerCb = null, vaultMode = 'deposit', depositMode = 'local', processedBetEvents = {}, betxAckedEvents = {}, pendingDepositProofData = '', pendingDepositProofName = '', lastSubmittedProofName = '', lastSubmittedProofData = '', frameSyncTimer = null, storageListenerBound = false;
-    var balance = 0, vaultBalance = 0, isLoggedIn = false, currentUsername = 'Player', transactions = [], betHistory = [], redeemedCodes = [], creditedRefIds = [], creditedRequestIds = [], activeCategory = 'all', allGamesCategory = 'all', activeCustomGameRecord = null;
+    var balance = 0, vaultBalance = 0, userFrozen = false, isLoggedIn = false, currentUsername = 'Player', transactions = [], betHistory = [], redeemedCodes = [], creditedRefIds = [], creditedRequestIds = [], activeCategory = 'all', allGamesCategory = 'all', activeCustomGameRecord = null, announcementTextCache = '';
 
     var BETX_SILENT_AUDIT = {
       seenIds: {},
@@ -315,12 +312,29 @@
     function extractGameHtml(g) { if (!g || typeof g !== 'object') return ''; return String(g.html || g.customHtml || g.code || g.iframeHtml || ''); }
     function extractGameThumb(g) { if (!g || typeof g !== 'object') return ''; var raw = String(g.thumbnail || g.image || g.png || '').trim(); if (!raw) return ''; return /^(https?:\/\/|data:image\/|blob:)/i.test(raw) ? raw : raw.replace(/^\/+/, ''); }
     function fallbackCardSvg(label) { var safe = String(label || 'BX').slice(0, 4).replace(/[<>&"]/g, ''); return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0d1520"/></linearGradient></defs><rect width="300" height="400" fill="url(#g)"/><text x="150" y="218" text-anchor="middle" fill="#00e701" font-family="Inter,Arial,sans-serif" font-weight="900" font-size="64">' + safe + '</text></svg>'); }
-    function normalizeGameRecord(key, g) { var item = g || {}, isActive = (item.active !== false && item.enabled !== false && item.status !== 'off'), code = extractGameHtml(item), thumb = extractGameThumb(item); return Object.assign({ id: item.id || key }, item, { name: item.name || item.title || key, icon: item.icon || item.glyph || '🎮', category: item.category || 'Originals', thumbnail: thumb, image: thumb, png: thumb, active: isActive, enabled: isActive, featured: !!item.featured, html: code, customHtml: code }); }
+    function normalizeGameRecord(key, g) { var item = g || {}, isActive = (item.active !== false && item.enabled !== false && item.status !== 'off'), code = extractGameHtml(item), thumb = extractGameThumb(item); return Object.assign({ id: item.id || key }, item, { name: item.name || item.title || key, icon: item.icon || item.glyph || '🎮', category: item.category || 'Originals', thumbnail: thumb, image: thumb, png: thumb, active: isActive, enabled: isActive, featured: !!item.featured, featuredOrder: Number(item.featuredOrder || 999), html: code, customHtml: code }); }
     function makeReferralCode(u) { return 'BETX-' + (String(u || 'PLAYER').toUpperCase().replace(/[^A-Z0-9]/g, '') || 'PLAYER'); }
     function getCurrentUserKey() { return String(currentUsername || '').toLowerCase().trim(); }
     function getStoredRenderUrl() { try { return String(localStorage.getItem(RENDER_URL_KEY) || '').trim().replace(/\/+$/, ''); } catch (e) { return ''; } }
     function injectRenderUrlIntoGameHtml(rawHtml, renderUrl) { var code = String(rawHtml || ''), clean = String(renderUrl || '').trim().replace(/\/+$/, ''); if (!clean) return code; code = code.replace(/https:\/\/YOUR-SERVICE-NAME\.onrender\.com/gi, clean).replace(/https:\/\/[a-z0-9-]+\.onrender\.com/gi, clean); var bootTag = '<script>window.BETX_RENDER_URL=' + JSON.stringify(clean) + ';window.RENDER_URL=window.BETX_RENDER_URL;<\/script>'; return /<head[^>]*>/i.test(code) ? code.replace(/<head([^>]*)>/i, '<head$1>' + bootTag) : (bootTag + code); }
-    function validateBetStake(amt) { var val = Number(amt); if (!isFinite(val) || val < MIN_BET) { showToast('Minimum bet is ' + fmtINR(MIN_BET) + '.', 'error'); return null; } if (balance < val) { showToast('Insufficient balance.', 'error'); return null; } return Number(val.toFixed(2)); }
+    function getRiskControl() { try { return Object.assign({ frozen: false }, JSON.parse(localStorage.getItem(RISK_KEY) || '{}')); } catch (e) { return { frozen: false }; } }
+    function isUserFrozen() { return Boolean(userFrozen || getRiskControl().frozen); }
+    function syncFrozenState() {
+      var frozen = isUserFrozen(), banner = document.getElementById('announcement-banner');
+      if (banner) {
+        if (frozen) { banner.textContent = 'Account is frozen by Admin. Betting and wallet actions are paused.'; banner.classList.remove('hidden'); }
+        else if (announcementTextCache) { banner.textContent = announcementTextCache; banner.classList.remove('hidden'); }
+        else { banner.classList.add('hidden'); }
+      }
+      sendBalanceToGameFrame();
+    }
+    function validateBetStake(amt) {
+      if (isUserFrozen()) { showToast('Account is frozen by Admin.', 'error'); return null; }
+      var val = Number(amt);
+      if (!isFinite(val) || val < MIN_BET) { showToast('Minimum bet is ' + fmtINR(MIN_BET) + '.', 'error'); return null; }
+      if (balance < val) { showToast('Insufficient balance.', 'error'); return null; }
+      return Number(val.toFixed(2));
+    }
     function showToast(msg, type) { var c = document.getElementById('toast-container'); if (!c) return; var cls = type === 'success' ? 'bg-[#0d2417] border-[#00e701]/60 text-[#00e701]' : (type === 'error' ? 'bg-[#261116] border-red-500/60 text-red-200' : (type === 'warning' ? 'bg-[#241c0c] border-amber-500/60 text-amber-200' : 'bg-[#16202c] border-[#243447] text-white')); var el = document.createElement('div'); el.className = 'px-4 py-2.5 rounded-xl border text-xs font-bold shadow-xl ' + cls; el.textContent = msg; c.appendChild(el); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2800); }
     function openModal(id) { var el = document.getElementById(id); if (el) { el.classList.remove('hidden'); el.classList.add('flex'); } }
     function closeModal(id) { var el = document.getElementById(id); if (el) { el.classList.add('hidden'); el.classList.remove('flex'); } if (id === 'qr-zoom-modal') { var zi = document.getElementById('qr-zoom-img'), zc = document.getElementById('qr-zoom-caption'); if (zi) zi.src = ''; if (zc) zc.textContent = ''; } if (id === 'referral-modal' && refListenerRef && refListenerCb) { refListenerRef.off('value', refListenerCb); refListenerRef = null; refListenerCb = null; } }
@@ -328,19 +342,11 @@
     function saveUsers(u) { try { localStorage.setItem(USERS_KEY, JSON.stringify(u)); } catch (e) {} }
     function getPendingQueue() { try { var q = JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); return Array.isArray(q) ? q : []; } catch (e) { return []; } }
     function savePendingQueue(q) { try { localStorage.setItem(PENDING_KEY, JSON.stringify((q || []).slice(0, 80))); } catch (e) { throw e; } }
-    function getRiskControl() { try { return Object.assign({ frozen: false }, JSON.parse(localStorage.getItem(RISK_KEY) || '{}')); } catch (e) { return { frozen: false }; } }
     function isDemoUser() { return isLoggedIn && currentUsername.toLowerCase() === 'demoplayer'; }
 
     function getActiveGameConfig() {
-      var g = activeCustomGameRecord || {};
-      var c = g.config || {};
-      var risk = getRiskControl();
-      return {
-        rtp: Number.isFinite(Number(c.rtp)) ? Number(c.rtp) : 96,
-        minBet: Number.isFinite(Number(c.minBet)) ? Number(c.minBet) : MIN_BET,
-        maxBet: Number.isFinite(Number(c.maxBet)) ? Number(c.maxBet) : 50000,
-        freezeAll: Boolean(c.freezeAll) || Boolean(risk.frozen)
-      };
+      var g = activeCustomGameRecord || {}, c = g.config || {};
+      return { rtp: Number.isFinite(Number(c.rtp)) ? Number(c.rtp) : 96, minBet: Number.isFinite(Number(c.minBet)) ? Number(c.minBet) : MIN_BET, maxBet: Number.isFinite(Number(c.maxBet)) ? Number(c.maxBet) : 50000, freezeAll: Boolean(c.freezeAll) || isUserFrozen() };
     }
 
     function registerUserInDirectory(username, balVal, referredBy) {
@@ -375,23 +381,9 @@
     function sendBalanceToGameFrame() {
       var frame = document.getElementById('custom-game-frame');
       if (!frame || !frame.contentWindow) return;
-      var mode = isDemoUser() ? 'demo' : 'live';
-      var cfg = getActiveGameConfig();
-      frame.contentWindow.postMessage({
-        type: 'SET_BALANCE',
-        mode: mode,
-        balance: Number(balance || 0),
-        username: currentUsername,
-        currency: 'INR',
-        renderUrl: getStoredRenderUrl(),
-        config: cfg
-      }, '*');
-      frame.contentWindow.postMessage({
-        type: 'BETX_CONFIG_UPDATE',
-        mode: mode,
-        currency: 'INR',
-        config: cfg
-      }, '*');
+      var mode = isDemoUser() ? 'demo' : 'live', cfg = getActiveGameConfig();
+      frame.contentWindow.postMessage({ type: 'SET_BALANCE', mode: mode, balance: Number(balance || 0), username: currentUsername, currency: 'INR', renderUrl: getStoredRenderUrl(), config: cfg }, '*');
+      frame.contentWindow.postMessage({ type: 'BETX_CONFIG_UPDATE', mode: mode, currency: 'INR', config: cfg }, '*');
     }
     function startFrameBalanceHandshake() { clearInterval(frameSyncTimer); var attempts = 0; sendBalanceToGameFrame(); frameSyncTimer = setInterval(function () { attempts++; sendBalanceToGameFrame(); if (attempts >= 12) clearInterval(frameSyncTimer); }, 250); }
 
@@ -439,6 +431,11 @@
       if (eventId && (betxAckedEvents[eventId] || BETX_SILENT_AUDIT.isDuplicateEvent('msg_' + eventId))) { if (ev.source && ev.source.postMessage) ev.source.postMessage({ type: 'WALLET_ACK', eventId: eventId, balance: balance }, '*'); return; }
       if (data.type === 'BETX_WALLET_DELTA') {
         ensurePlaySession();
+        if (isUserFrozen()) {
+          if (ev.source && ev.source.postMessage) ev.source.postMessage({ type: 'WALLET_ACK', eventId: eventId, balance: balance, rejected: true, frozen: true }, '*');
+          showToast('Account is frozen by Admin.', 'error');
+          return;
+        }
         var delta = Number(data.delta || 0);
         if (!isNaN(delta)) {
           if (delta < 0 && balance < Math.abs(delta)) { if (ev.source && ev.source.postMessage) ev.source.postMessage({ type: 'WALLET_ACK', eventId: eventId, balance: balance, rejected: true }, '*'); showToast('Insufficient balance for bet.', 'error'); return; }
@@ -463,7 +460,7 @@
 
     function saveUserState() { if (!isLoggedIn) return; try { localStorage.setItem(STATE_PREFIX + currentUsername.toLowerCase(), JSON.stringify({ balance: balance, vaultBalance: vaultBalance, transactions: (transactions || []).slice(0, 80), betHistory: (betHistory || []).slice(0, 80), redeemedCodes: redeemedCodes, creditedRefIds: creditedRefIds, creditedRequestIds: creditedRequestIds })); } catch (e) { throw e; } }
     function loadStateForUser(u) { try { var s = JSON.parse(localStorage.getItem(STATE_PREFIX + u.toLowerCase()) || 'null') || {}; balance = Number(s.balance || 0); vaultBalance = Number(s.vaultBalance || 0); transactions = Array.isArray(s.transactions) ? s.transactions : []; betHistory = Array.isArray(s.betHistory) ? s.betHistory : []; redeemedCodes = Array.isArray(s.redeemedCodes) ? s.redeemedCodes : []; creditedRefIds = Array.isArray(s.creditedRefIds) ? s.creditedRefIds : []; creditedRequestIds = Array.isArray(s.creditedRequestIds) ? s.creditedRequestIds : []; } catch (e) {} }
-    function loadUserState() { var s = localStorage.getItem(SESSION_KEY); if (s) { isLoggedIn = true; currentUsername = s; loadStateForUser(s); } }
+    function loadUserState() { var s = localStorage.getItem(SESSION_KEY); if (s) { isLoggedIn = true; currentUsername = s; loadStateForUser(s); var uRec = getUsers()[getCurrentUserKey()]; userFrozen = Boolean(uRec && uRec.frozen); } }
     function updateUI() {
       document.getElementById('header-balance').textContent = fmtINR(balance);
       document.getElementById('wallet-balance-label').textContent = fmtINR(balance);
@@ -493,6 +490,8 @@
       userWalletListenerRef = fbRtdb.ref('users/' + key);
       userWalletListenerCb = function (snap) {
         var d = snap.val(); if (!d) return;
+        userFrozen = Boolean(d.frozen);
+        syncFrozenState();
         if (d.creditedDeposits && typeof d.creditedDeposits === 'object') Object.keys(d.creditedDeposits).forEach(function (rid) { if (creditedRequestIds.indexOf(rid) === -1) creditedRequestIds.push(rid); });
         if (d.betHistory && typeof d.betHistory === 'object') {
           var cloudBets = Object.keys(d.betHistory).map(function (k) { return d.betHistory[k]; }).filter(Boolean);
@@ -509,7 +508,11 @@
       userWalletListenerRef.on('value', userWalletListenerCb);
     }
 
-    function startAdminBannerSync() { if (!isCloudSync || !fbRtdb) return; fbRtdb.ref('announcement').on('value', function (snap) { var a = snap.val() || {}, banner = document.getElementById('announcement-banner'); if (!banner) return; if (a.active && a.text) { banner.textContent = String(a.text); banner.classList.remove('hidden'); } else { banner.classList.add('hidden'); } }); fbRtdb.ref('settings/maintenance').on('value', function (snap) { var overlay = document.getElementById('maintenance-overlay'); if (overlay) overlay.classList.toggle('hidden', snap.val() !== true); }); }
+    function startAdminBannerSync() {
+      if (!isCloudSync || !fbRtdb) return;
+      fbRtdb.ref('announcement').on('value', function (snap) { var a = snap.val() || {}; announcementTextCache = (a.active && a.text) ? String(a.text) : ''; syncFrozenState(); });
+      fbRtdb.ref('settings/maintenance').on('value', function (snap) { var overlay = document.getElementById('maintenance-overlay'); if (overlay) overlay.classList.toggle('hidden', snap.val() !== true); });
+    }
     function getVaultPinKey() { return 'betx_vault_pin_' + String(currentUsername || 'guest').toLowerCase().trim(); }
     function setVaultPinPrompt() { ensurePlaySession(); var pin = window.prompt('Set a 4+ digit Vault PIN (leave blank to clear):'); if (pin === null) return; var clean = String(pin).trim(); if (!clean) { try { localStorage.removeItem(getVaultPinKey()); } catch (e) {} showToast('Vault PIN cleared.', 'info'); return; } if (clean.length < 4) { showToast('PIN must be at least 4 characters.', 'error'); return; } try { localStorage.setItem(getVaultPinKey(), clean); } catch (e) {} showToast('Vault PIN saved!', 'success'); }
     function verifyVaultPinForWithdraw() { var saved = ''; try { saved = localStorage.getItem(getVaultPinKey()) || ''; } catch (e) {} if (!saved) return true; var entered = window.prompt('Enter Vault PIN to withdraw:'); if (entered !== saved) { showToast('Incorrect Vault PIN.', 'error'); return false; } return true; }
@@ -552,7 +555,7 @@
       updateUI(); startUserWalletSync(); closeModal('auth-modal'); return false;
     }
     function submitDemoLogin() { isLoggedIn = true; currentUsername = 'DemoPlayer'; localStorage.setItem(SESSION_KEY, currentUsername); if (balance < 100) balance = 10000; saveUserState(); updateUI(); closeModal('auth-modal'); }
-    function logoutUser() { clearInterval(frameSyncTimer); isLoggedIn = false; currentUsername = 'Player'; balance = 0; localStorage.removeItem(SESSION_KEY); switchView('lobby'); updateUI(); }
+    function logoutUser() { clearInterval(frameSyncTimer); isLoggedIn = false; currentUsername = 'Player'; balance = 0; userFrozen = false; localStorage.removeItem(SESSION_KEY); switchView('lobby'); updateUI(); }
     function handleBalanceClick() { ensurePlaySession(); switchView('wallet'); }
     function handleAvatarClick(e) { e.stopPropagation(); if (!isLoggedIn) openAuthModal('signin'); else document.getElementById('account-dropdown').classList.toggle('hidden'); }
     function accountMenuAction(a) { document.getElementById('account-dropdown').classList.add('hidden'); if (a === 'profile') openProfileModal(); else if (a === 'wallet') switchView('wallet'); else if (a === 'vault') openVaultModal(); else if (a === 'gift') openGiftModal(); else if (a === 'vip') openProfileModal(); else if (a === 'affiliate') openReferralModal(); else if (a === 'statistics') openProfileModal(); else if (a === 'transactions') { openHistory(); switchHistoryTab('tx'); } else if (a === 'mybets') { openHistory(); switchHistoryTab('bets'); } else if (a === 'settings') openSettingsModal(); else if (a === 'support') toggleChat(); else if (a === 'signout') logoutUser(); }
@@ -562,7 +565,7 @@
     function sendChat() { var i = document.getElementById('chat-input'), t = i.value.trim(); if (!t) return; var b = document.getElementById('chat-messages'), d = document.createElement('div'); d.textContent = currentUsername + ': ' + t; b.appendChild(d); i.value = ''; }
     function openVaultModal() { ensurePlaySession(); document.getElementById('vault-source-balance').textContent = fmtINR(balance); document.getElementById('vault-sub-balance').textContent = 'Vault: ' + fmtINR(vaultBalance); switchVaultTab('deposit'); openModal('vault-modal'); }
     function switchVaultTab(m) { vaultMode = m === 'withdraw' ? 'withdraw' : 'deposit'; document.getElementById('vault-submit-btn').textContent = vaultMode === 'withdraw' ? 'Withdraw from Vault' : 'Deposit to Vault'; }
-    function submitVaultAction() { var a = Number(document.getElementById('vault-amount').value || 0); if (!a || a <= 0) return; if (vaultMode === 'withdraw') { if (!verifyVaultPinForWithdraw() || a > vaultBalance) return; vaultBalance -= a; balance += a; } else { if (a > balance) return; balance -= a; vaultBalance += a; } syncBalanceToStorageAndCloud(balance); document.getElementById('vault-source-balance').textContent = fmtINR(balance); document.getElementById('vault-sub-balance').textContent = 'Vault: ' + fmtINR(vaultBalance); showToast('Vault updated!', 'success'); }
+    function submitVaultAction() { if (isUserFrozen()) { showToast('Account is frozen by Admin.', 'error'); return; } var a = Number(document.getElementById('vault-amount').value || 0); if (!a || a <= 0) return; if (vaultMode === 'withdraw') { if (!verifyVaultPinForWithdraw() || a > vaultBalance) return; vaultBalance -= a; balance += a; } else { if (a > balance) return; balance -= a; vaultBalance += a; } syncBalanceToStorageAndCloud(balance); document.getElementById('vault-source-balance').textContent = fmtINR(balance); document.getElementById('vault-sub-balance').textContent = 'Vault: ' + fmtINR(vaultBalance); showToast('Vault updated!', 'success'); }
     function switchWalletTab(t) { document.getElementById('panel-deposit').classList.toggle('hidden', t === 'withdraw'); document.getElementById('panel-withdraw').classList.toggle('hidden', t !== 'withdraw'); if (t === 'deposit') populateGatewayDropdown(); }
     function setDepAmount(v) { document.getElementById('dep-amount').value = v; updateDepositGateway(); }
     function copyDepositId() { try { navigator.clipboard.writeText(document.getElementById('dep-id-value').value); showToast('Copied!', 'success'); } catch (e) {} }
@@ -571,6 +574,7 @@
 
     function submitDeposit() {
       ensurePlaySession();
+      if (isUserFrozen()) { showToast('Account is frozen by Admin.', 'error'); return; }
       var a = Number(document.getElementById('dep-amount').value), u = String(document.getElementById('dep-utr').value || '').trim(), sel = document.getElementById('dep-network'), gwList = (sel && sel._gateways) || getGateways(), gw = gwList[Number((sel && sel.value) || 0)] || gwList[0] || {}, isCrypto = gw.type === 'usdt';
       if (!a || a <= 0) { showToast('Enter a valid amount.', 'error'); return; }
       var proofToUse = pendingDepositProofData || lastSubmittedProofData || '', proofNameToUse = pendingDepositProofName || lastSubmittedProofName || 'payment-proof.jpg';
@@ -589,6 +593,7 @@
 
     function submitWithdraw() {
       ensurePlaySession();
+      if (isUserFrozen()) { showToast('Account is frozen by Admin.', 'error'); return; }
       var a = Number(document.getElementById('wd-amount').value), d = document.getElementById('wd-dest').value.trim(), net = document.getElementById('wd-network').value;
       if (!a || a > balance || d.length < 4) { showToast('Check withdrawal amount and destination.', 'error'); return; }
       syncBalanceToStorageAndCloud(balance - a);
@@ -602,6 +607,7 @@
     function renderRedeemedCodes() { var box = document.getElementById('gift-quick-codes'); if (!box) return; var keys = Object.keys(adminGiftCodesCache || {}); if (!keys.length) { box.innerHTML = ''; box.classList.add('hidden'); return; } box.classList.remove('hidden'); box.innerHTML = keys.map(function (k) { var cfg = adminGiftCodesCache[k], amt = typeof cfg === 'object' ? Number(cfg.amount || 0) : Number(cfg || 0); return '<button type="button" onclick="document.getElementById(\'gift-code-input\').value=\'' + escHtml(k) + '\'" class="px-2.5 py-1.5 rounded-lg bg-[#0d1520] text-[10px] font-bold">' + escHtml(k + ' (' + fmtINR(amt) + ')') + '</button>'; }).join(''); }
     function redeemGiftCode() {
       ensurePlaySession();
+      if (isUserFrozen()) { showToast('Account is frozen by Admin.', 'error'); return; }
       var c = String(document.getElementById('gift-code-input').value || '').trim().toUpperCase(), cfg = adminGiftCodesCache[c], amt = typeof cfg === 'object' ? Number(cfg.amount || 0) : Number(cfg || 0), active = typeof cfg === 'object' ? (cfg.active !== false) : true, maxUses = typeof cfg === 'object' ? Number(cfg.maxUses || 0) : 0, usedCount = typeof cfg === 'object' ? Number(cfg.usedCount || 0) : 0;
       if (!c || !active || amt <= 0 || redeemedCodes.indexOf(c) !== -1 || (maxUses > 0 && usedCount >= maxUses)) { showToast('Invalid or expired gift code.', 'error'); return; }
       redeemedCodes.push(c); transactions.unshift({ id: 'gift_' + Date.now(), type: 'Gift Code (' + c + ')', username: currentUsername, amount: amt, status: 'Completed', createdAt: Date.now() });
@@ -617,6 +623,26 @@
     function renderSyncedCategoryPills() { var cats = ['all'].concat(getSyncedCategories()); function build(el, isAll) { if (!el) return; var cur = normalizeCatSlug(isAll ? allGamesCategory : activeCategory) || 'all'; el.innerHTML = cats.map(function (c) { var slug = normalizeCatSlug(c) || 'all', act = cur === slug; return '<button type="button" onclick="' + (isAll ? "filterAllGamesByCategory('" : "filterByCategory('") + escHtml(slug) + '\')" class="px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap border shrink-0 ' + (act ? 'bg-[#1677ff] text-white border-[#1677ff]' : 'bg-[#16202c] text-bx-muted border-[#243447]') + '">' + escHtml(slug === 'all' ? 'All Games' : c) + '</button>'; }).join(''); } build(document.getElementById('category-pills'), false); build(document.getElementById('all-games-category-pills'), true); }
     function getStoredCustomGames() { try { var a = JSON.parse(localStorage.getItem(GAMES_KEY) || '[]'); return Array.isArray(a) ? a.map(function (g, i) { return normalizeGameRecord(g.id || ('game_' + i), g); }) : []; } catch (e) { return []; } }
 
+    function renderFeaturedSlider() {
+      var wrap = document.getElementById('featured-slider-wrap'), track = document.getElementById('featured-games-slider'), dots = document.getElementById('featured-slider-dots');
+      if (!wrap || !track) return;
+      var featured = customGamesCache
+        .filter(function (g) { return g && g.active !== false && g.featured; })
+        .sort(function (a, b) { return Number(a.featuredOrder || 999) - Number(b.featuredOrder || 999); });
+      if (!featured.length) { wrap.classList.add('hidden'); track.innerHTML = ''; if (dots) dots.innerHTML = ''; return; }
+      wrap.classList.remove('hidden'); track.innerHTML = '';
+      featured.forEach(function (g, idx) {
+        var title = g.name || g.title || g.id, icon = g.icon || g.glyph || '🎮', thumb = extractGameThumb(g), fb = fallbackCardSvg(icon);
+        var card = document.createElement('button'); card.type = 'button';
+        card.className = 'relative shrink-0 w-44 aspect-[16/10] rounded-2xl overflow-hidden bg-[#16202c] border border-amber-400/40 snap-start text-left group';
+        card.onclick = function () { openCustomGame(g.id); };
+        var media = thumb ? '<img src="' + escHtml(thumb) + '" alt="' + escHtml(title) + '" onerror="this.onerror=null;this.src=\'' + fb + '\';" class="absolute inset-0 w-full h-full object-cover object-center" />' : '<div class="absolute inset-0 flex items-center justify-center text-3xl bg-[#0d1520]">' + escHtml(icon) + '</div>';
+        card.innerHTML = media + '<div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent"></div><span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-amber-400 text-[#0d1520] text-[9px] font-black uppercase">#' + (idx + 1) + '</span><div class="relative z-10 h-full p-2.5 flex items-end justify-between gap-1"><span class="text-xs font-black text-white truncate">' + escHtml(title) + '</span><span class="text-[10px] font-extrabold text-[#00e701] shrink-0">Play →</span></div>';
+        track.appendChild(card);
+      });
+      if (dots) dots.innerHTML = featured.map(function (_, i) { return '<span class="w-1.5 h-1.5 rounded-full ' + (i === 0 ? 'bg-amber-400' : 'bg-[#243447]') + '"></span>'; }).join('');
+    }
+
     function buildFullBleedGameCard(g, isAllGrid) {
       var title = g.name || g.title || g.id, icon = g.icon || g.glyph || '🎮', thumb = extractGameThumb(g), fb = fallbackCardSvg(icon);
       var btn = document.createElement('button'); btn.type = 'button';
@@ -629,10 +655,15 @@
     }
 
     function renderDynamicGames() {
-      customGamesCache = getStoredCustomGames().filter(function (g) { return g && g.id; }).sort(function (a, b) { return (b.featured ? 1 : 0) - (a.featured ? 1 : 0); });
+      customGamesCache = getStoredCustomGames().filter(function (g) { return g && g.id; }).sort(function (a, b) {
+        var fa = a.featured ? 1 : 0, fb = b.featured ? 1 : 0;
+        if (fb !== fa) return fb - fa;
+        return Number(a.featuredOrder || 999) - Number(b.featuredOrder || 999);
+      });
       var lg = document.getElementById('lobby-games-grid'), ag = document.getElementById('all-games-grid');
       if (lg) { lg.innerHTML = ''; customGamesCache.forEach(function (g) { lg.appendChild(buildFullBleedGameCard(g, false)); }); }
       if (ag) { ag.innerHTML = ''; customGamesCache.forEach(function (g) { ag.appendChild(buildFullBleedGameCard(g, true)); }); }
+      renderFeaturedSlider();
       var sc = document.getElementById('set-game-count'); if (sc) sc.textContent = String(customGamesCache.length);
       filterGames(); filterAllGames();
     }
@@ -648,7 +679,7 @@
 
     function openCustomGame(id) {
       ensurePlaySession();
-      if (getRiskControl().frozen) { showToast('Games are paused by admin.', 'error'); return; }
+      if (isUserFrozen()) { showToast('Account is frozen by Admin.', 'error'); return; }
       var list = customGamesCache.length ? customGamesCache : getStoredCustomGames(), f = list.find(function (g) { return String(g.id) === String(id); }), code = f ? extractGameHtml(f) : '';
       if (f && code) {
         activeCustomGameRecord = f;
@@ -669,7 +700,7 @@
     function filterAllGames() { var q = (document.getElementById('all-games-search').value || '').toLowerCase().trim(), cat = normalizeCatSlug(allGamesCategory) || 'all', v = 0; document.querySelectorAll('.all-game-tile').forEach(function (t) { var isLive = t.getAttribute('data-live') !== '0', tt = t.getAttribute('data-title') || '', cc = t.getAttribute('data-cat') || '', show = isLive && (!q || (tt + ' ' + cc).indexOf(q) !== -1) && (cat === 'all' || cc.indexOf(cat) !== -1); t.style.display = show ? 'flex' : 'none'; if (show) v++; }); document.getElementById('all-games-count').textContent = v + ' Games'; document.getElementById('all-games-empty').classList.toggle('hidden', v > 0); }
     function filterAllGamesByCategory(c) { allGamesCategory = c || 'all'; renderSyncedCategoryPills(); filterAllGames(); }
     function clearAllGamesSearch() { document.getElementById('all-games-search').value = ''; filterAllGamesByCategory('all'); }
-    function openGame(g) { ensurePlaySession(); openModal('modal-' + g); }
+    function openGame(g) { ensurePlaySession(); if (isUserFrozen()) { showToast('Account is frozen by Admin.', 'error'); return; } openModal('modal-' + g); }
     function closeGame(g) { closeModal('modal-' + g); }
     var aviatorRunning = false, aviatorTimer = null, aviatorMult = 1, aviatorCrash = 2, aviatorBet = 100, aviatorRoundId = '';
     function aviatorAction() {
@@ -720,13 +751,13 @@
 
     document.addEventListener('DOMContentLoaded', function () {
       try { var refParam = new URLSearchParams(window.location.search).get('ref'), regRefEl = document.getElementById('reg-ref'); if (refParam && regRefEl) regRefEl.value = normalizeRefCode(refParam); } catch (e) {}
-      loadUserState(); updateUI(); populateGatewayDropdown(); renderSyncedCategoryPills(); renderDynamicGames(); renderRedeemedCodes(); renderLastProofNote();
+      loadUserState(); updateUI(); populateGatewayDropdown(); renderSyncedCategoryPills(); renderDynamicGames(); renderRedeemedCodes(); renderLastProofNote(); syncFrozenState();
       if (isLoggedIn) registerUserInDirectory(currentUsername, balance);
       prependWagerRow('Aviator Crash', 'DevX', 500, 2.1, 1050);
       try { if (window.firebase && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== 'YOUR_API_KEY') { fbApp = firebase.apps && firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG); fbRtdb = firebase.database(fbApp); isCloudSync = true; startRealtimeGamesSync(); startUserWalletSync(); startAdminBannerSync(); } } catch (e) { isCloudSync = false; }
       if (!storageListenerBound) {
         storageListenerBound = true;
-        window.addEventListener('storage', function () { populateGatewayDropdown(); renderSyncedCategoryPills(); renderDynamicGames(); if (isLoggedIn) { loadStateForUser(currentUsername); updateUI(); sendBalanceToGameFrame(); } });
+        window.addEventListener('storage', function () { populateGatewayDropdown(); renderSyncedCategoryPills(); renderDynamicGames(); if (isLoggedIn) { loadStateForUser(currentUsername); var uRec = getUsers()[getCurrentUserKey()]; userFrozen = Boolean(uRec && uRec.frozen); updateUI(); syncFrozenState(); } });
       }
       document.addEventListener('click', function (e) { var w = document.getElementById('account-menu-wrap'); if (w && !w.contains(e.target)) document.getElementById('account-dropdown').classList.add('hidden'); });
     });
