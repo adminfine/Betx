@@ -283,7 +283,7 @@
         <button type="button" onclick="closeCustomGame()" class="px-2.5 py-1 rounded-lg bg-[#261116] border border-red-500/40 text-xs font-extrabold text-red-200 leading-none">&times;</button>
       </div>
     </div>
-    <iframe id="custom-game-frame" class="w-full flex-1 bg-[#0d1520] border-0" allow="autoplay; fullscreen" allowfullscreen sandbox="allow-scripts allow-same-origin"></iframe>
+    <iframe id="custom-game-frame" class="w-full flex-1 bg-[#0d1520] border-0" allow="autoplay; fullscreen" allowfullscreen sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups"></iframe>
   </div>
 
   <script>
@@ -406,8 +406,10 @@
       var frame = document.getElementById('custom-game-frame');
       if (!frame || !frame.contentWindow) return;
       var mode = isDemoUser() ? 'demo' : 'live', cfg = getActiveGameConfig();
-      frame.contentWindow.postMessage({ type: 'SET_BALANCE', mode: mode, balance: Number(balance || 0), username: currentUsername, currency: 'INR', renderUrl: getStoredRenderUrl(), config: cfg }, '*');
-      frame.contentWindow.postMessage({ type: 'BETX_CONFIG_UPDATE', mode: mode, currency: 'INR', config: cfg }, '*');
+      var gId = activeCustomGameRecord ? (activeCustomGameRecord.id || '') : '';
+      var gName = activeCustomGameRecord ? (activeCustomGameRecord.name || gId) : '';
+      frame.contentWindow.postMessage({ type: 'SET_BALANCE', mode: mode, balance: Number(balance || 0), username: currentUsername, currency: 'INR', renderUrl: getStoredRenderUrl(), gameId: gId, gameName: gName, config: cfg }, '*');
+      frame.contentWindow.postMessage({ type: 'BETX_CONFIG_UPDATE', mode: mode, currency: 'INR', gameId: gId, gameName: gName, config: cfg }, '*');
     }
     function startFrameBalanceHandshake() { clearInterval(frameSyncTimer); var attempts = 0; sendBalanceToGameFrame(); frameSyncTimer = setInterval(function () { attempts++; sendBalanceToGameFrame(); if (attempts >= 12) clearInterval(frameSyncTimer); }, 250); }
 
@@ -478,7 +480,9 @@
       if (data.type === 'GAME_READY') {
         ensurePlaySession(); clearInterval(frameSyncTimer);
         var cfg = getActiveGameConfig();
-        frame.contentWindow.postMessage({ type: 'BETX_INIT', mode: isDemoUser() ? 'demo' : 'live', currency: 'INR', balance: Number(balance || 0), config: cfg }, '*');
+        var gId = activeCustomGameRecord ? (activeCustomGameRecord.id || '') : '';
+        var gName = activeCustomGameRecord ? (activeCustomGameRecord.name || gId) : '';
+        frame.contentWindow.postMessage({ type: 'BETX_INIT', mode: isDemoUser() ? 'demo' : 'live', currency: 'INR', balance: Number(balance || 0), gameId: gId, gameName: gName, config: cfg }, '*');
         sendBalanceToGameFrame(); return;
       }
       var eventId = String(data.eventId || '');
@@ -659,7 +663,13 @@
         }
       }, function () {});
       fbRtdb.ref('betx/games').on('value', function (snap) {
-        var data = snap.val(), arr = data && typeof data === 'object' ? Object.keys(data).map(function (k) { return normalizeGameRecord(k, data[k]); }) : [];
+        var data = snap.val();
+        var localArr = getStoredCustomGames();
+        if (!data || typeof data !== 'object') {
+          if (localArr.length) renderDynamicGames();
+          return;
+        }
+        var arr = Object.keys(data).map(function (k) { return normalizeGameRecord(k, data[k]); });
         try { localStorage.setItem(GAMES_KEY, JSON.stringify(arr)); } catch (e) {}
         if (activeCustomGameRecord) {
           var updated = arr.find(function (x) { return String(x.id) === String(activeCustomGameRecord.id); });
