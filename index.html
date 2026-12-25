@@ -290,7 +290,7 @@
     var MIN_BET = 10;
     var FIREBASE_CONFIG = { apiKey: "AIzaSyCIaEynhVdsCyQnQ8tCY47ycNJ9y8q5c1I", authDomain: "betxp2p.firebaseapp.com", databaseURL: "https://betxp2p-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "betxp2p", storageBucket: "betxp2p.firebasestorage.app", messagingSenderId: "80433414501", appId: "1:80433414501:web:d49860e9a7c873b7e1e18c" };
     var STATE_PREFIX = 'betx_state_', SESSION_KEY = 'betx_session', USERS_KEY = 'betx_users', PENDING_KEY = 'betx_pending_deposits', GAMES_KEY = 'betx_custom_games', CATS_KEY = 'betx_game_categories', RISK_KEY = 'betx_risk_control', LIVE_BETS_KEY = 'betx_live_bets', GATEWAYS_KEY = 'betx_payment_gateways', RENDER_URL_KEY = 'betx_render_url';
-    var fbApp = null, fbRtdb = null, isCloudSync = false, adminFreezeAllCache = false, customGamesCache = [], gatewaysCache = [], adminGiftCodesCache = {}, referralConfigCache = { commissionPct: 5, signupBonus: 50, enabled: true }, refListenerRef = null, refListenerCb = null, userWalletListenerRef = null, userWalletListenerCb = null, vaultMode = 'deposit', depositMode = 'local', processedBetEvents = {}, betxAckedEvents = {}, pendingDepositProofData = '', pendingDepositProofName = '', lastSubmittedProofName = '', lastSubmittedProofData = '', frameSyncTimer = null, storageListenerBound = false;
+    var fbApp = null, fbRtdb = null, isCloudSync = false, adminFreezeAllCache = false, customGamesCache = [], customGamesMem = null, gatewaysCache = [], adminGiftCodesCache = {}, referralConfigCache = { commissionPct: 5, signupBonus: 50, enabled: true }, refListenerRef = null, refListenerCb = null, userWalletListenerRef = null, userWalletListenerCb = null, vaultMode = 'deposit', depositMode = 'local', processedBetEvents = {}, betxAckedEvents = {}, pendingDepositProofData = '', pendingDepositProofName = '', lastSubmittedProofName = '', lastSubmittedProofData = '', frameSyncTimer = null, storageListenerBound = false;
     var balance = 0, vaultBalance = 0, lastBalanceSyncTs = 0, userFrozen = false, isLoggedIn = false, currentUsername = 'Player', transactions = [], betHistory = [], redeemedCodes = [], creditedRefIds = [], creditedRequestIds = [], activeCategory = 'all', allGamesCategory = 'all', activeCustomGameRecord = null, announcementTextCache = '';
     var bxGameStatePushed = false, bxIgnorePop = false;
 
@@ -307,8 +307,18 @@
     function normalizeRefCode(raw) { return String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, ''); }
     function isValidUtrOrTxid(raw) { var clean = String(raw || '').trim(); return /^[0-9]{12}$/.test(clean) || /^[A-Za-z0-9_-]{6,32}$/.test(clean); }
     function extractGameHtml(g) { if (!g || typeof g !== 'object') return ''; return String(g.html || g.customHtml || g.code || g.iframeHtml || ''); }
-    function extractGameThumb(g) { if (!g || typeof g !== 'object') return ''; var raw = String(g.thumbnail || g.image || g.png || '').trim(); if (!raw) return ''; return /^(https?:\/\/|data:image\/|blob:)/i.test(raw) ? raw : raw.replace(/^\/+/, ''); }
+    function extractGameThumb(g) { if (!g || typeof g !== 'object') return ''; var raw = String(g.thumbnail || g.image || g.png || '').trim(); if (!raw) return ''; if (/^(https?:\/\/|data:image\/|blob:)/i.test(raw)) return raw; return raw.replace(/^\/+/, ''); }
     function fallbackCardSvg(label) { var safe = String(label || 'BX').slice(0, 4).replace(/[<>&"]/g, ''); return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0d1520"/></linearGradient></defs><rect width="300" height="400" fill="url(#g)"/><text x="150" y="218" text-anchor="middle" fill="#00e701" font-family="Inter,Arial,sans-serif" font-weight="900" font-size="64">' + safe + '</text></svg>'); }
+    function applySafeGameImage(imgEl, thumb, fallbackLabel) {
+      if (!imgEl) return;
+      var fb = fallbackCardSvg(fallbackLabel || 'BX');
+      imgEl.onerror = function () {
+        if (imgEl.dataset.fbApplied) return;
+        imgEl.dataset.fbApplied = '1';
+        imgEl.src = fb;
+      };
+      imgEl.src = thumb || fb;
+    }
     function normalizeGameRecord(key, g) {
       var item = g || {}, isActive = (item.active !== false && item.enabled !== false && String(item.status || '').toLowerCase() !== 'off'), code = extractGameHtml(item), thumb = extractGameThumb(item);
       return Object.assign({ id: item.id || key }, item, { name: item.name || item.title || key, icon: item.icon || item.glyph || '🎮', category: item.category || 'Originals', thumbnail: thumb, image: thumb, png: thumb, status: isActive ? 'live' : 'off', active: isActive, enabled: isActive, featured: !!item.featured, featuredOrder: Number(item.featuredOrder || 999), html: code, customHtml: code });
@@ -405,7 +415,7 @@
     function openSettingsModal() { ensurePlaySession(); var key = getCurrentUserKey(), rec = getUsers()[key] || {}; document.getElementById('set-user-name').textContent = currentUsername || 'Player'; document.getElementById('set-user-bal').textContent = fmtINR(balance); document.getElementById('set-user-vault').textContent = fmtINR(vaultBalance); document.getElementById('set-user-ref').textContent = rec.referredBy || '—'; switchSettingsTab('user'); openModal('settings-modal'); }
     function handleChangePassword(e) { if (e && e.preventDefault) e.preventDefault(); showToast('Password updated!', 'success'); return false; }
     function saveUserPreferences() { showToast('Settings saved.', 'success'); }
-    function resetLocalGameCache() { try { localStorage.removeItem(GAMES_KEY); localStorage.removeItem(CATS_KEY); } catch (e) {} renderSyncedCategoryPills(); renderDynamicGames(); showToast('Local game cache cleared.', 'success'); }
+    function resetLocalGameCache() { customGamesMem = null; try { localStorage.removeItem(GAMES_KEY); localStorage.removeItem(CATS_KEY); } catch (e) {} renderSyncedCategoryPills(); renderDynamicGames(); showToast('Local game cache cleared.', 'success'); }
     function openAuthModal(t) { switchAuthTab(t); openModal('auth-modal'); }
     function switchAuthTab(t) { var isIn = t !== 'register'; document.getElementById('auth-form-signin').classList.toggle('hidden', !isIn); document.getElementById('auth-form-register').classList.toggle('hidden', isIn); }
     function handleSignIn(e) { e.preventDefault(); var u = String(document.getElementById('signin-username').value || '').trim(); if (!u) return false; isLoggedIn = true; currentUsername = u; localStorage.setItem(SESSION_KEY, currentUsername); loadStateForUser(currentUsername); registerUserInDirectory(currentUsername, balance); updateUI(); startUserWalletSync(); closeModal('auth-modal'); return false; }
@@ -438,7 +448,19 @@
 
     function getSyncedCategories() { try { var a = JSON.parse(localStorage.getItem(CATS_KEY) || '[]'); if (Array.isArray(a) && a.length) return a; } catch (e) {} return ['Originals', 'Casino', 'Crash', 'Instant Win']; }
     function renderSyncedCategoryPills() { var cats = ['all'].concat(getSyncedCategories()); function build(el, isAll) { if (!el) return; var cur = normalizeCatSlug(isAll ? allGamesCategory : activeCategory) || 'all'; el.innerHTML = cats.map(function (c) { var slug = normalizeCatSlug(c) || 'all', act = cur === slug; return '<button type="button" onclick="' + (isAll ? "filterAllGamesByCategory('" : "filterByCategory('") + escHtml(slug) + '\')" class="px-3.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap border shrink-0 ' + (act ? 'bg-[#1677ff] text-white border-[#1677ff]' : 'bg-[#16202c] text-bx-muted border-[#243447]') + '">' + escHtml(slug === 'all' ? 'All Games' : c) + '</button>'; }).join(''); } build(document.getElementById('category-pills'), false); build(document.getElementById('all-games-category-pills'), true); }
-    function getStoredCustomGames() { try { var a = JSON.parse(localStorage.getItem(GAMES_KEY) || '[]'); return Array.isArray(a) ? a.map(function (g, i) { return normalizeGameRecord(g.id || ('game_' + i), g); }) : []; } catch (e) { return []; } }
+    function getStoredCustomGames() {
+      try {
+        var raw = localStorage.getItem(GAMES_KEY);
+        if (raw) {
+          var a = JSON.parse(raw);
+          if (Array.isArray(a)) {
+            customGamesMem = a;
+            return a.map(function (g, i) { return normalizeGameRecord(g.id || ('game_' + i), g); });
+          }
+        }
+      } catch (e) {}
+      return Array.isArray(customGamesMem) ? customGamesMem.map(function (g, i) { return normalizeGameRecord(g.id || ('game_' + i), g); }) : [];
+    }
 
     function renderFeaturedSlider() {
       var wrap = document.getElementById('featured-slider-wrap'), track = document.getElementById('featured-games-slider'), dots = document.getElementById('featured-slider-dots'); if (!wrap || !track) return;
@@ -446,26 +468,51 @@
       if (!featured.length) { wrap.classList.add('hidden'); track.innerHTML = ''; if (dots) dots.innerHTML = ''; return; }
       wrap.classList.remove('hidden'); track.innerHTML = '';
       featured.forEach(function (g, idx) {
-        var title = g.name || g.title || g.id, icon = g.icon || g.glyph || '🎮', thumb = extractGameThumb(g), fb = fallbackCardSvg(icon), card = document.createElement('button');
+        var title = g.name || g.title || g.id, icon = g.icon || g.glyph || '🎮', thumb = extractGameThumb(g), card = document.createElement('button');
         card.type = 'button'; card.className = 'relative shrink-0 w-44 aspect-[16/10] rounded-2xl overflow-hidden bg-[#16202c] border border-amber-400/40 snap-start text-left group'; card.onclick = function () { openCustomGame(g.id); };
-        var media = thumb ? '<img src="' + escHtml(thumb) + '" alt="' + escHtml(title) + '" onerror="this.onerror=null;this.src=\'' + fb + '\';" class="absolute inset-0 w-full h-full object-cover object-center" />' : '<div class="absolute inset-0 flex items-center justify-center text-3xl bg-[#0d1520]">' + escHtml(icon) + '</div>';
-        card.innerHTML = media + '<div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent"></div><span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-amber-400 text-[#0d1520] text-[9px] font-black uppercase">#' + (idx + 1) + '</span><div class="relative z-10 h-full p-2.5 flex items-end justify-between gap-1"><span class="text-xs font-black text-white truncate">' + escHtml(title) + '</span><span class="text-[10px] font-extrabold text-[#00e701] shrink-0">Play →</span></div>';
+        var img = document.createElement('img');
+        img.alt = title;
+        img.className = 'absolute inset-0 w-full h-full object-cover object-center';
+        applySafeGameImage(img, thumb, icon);
+        card.appendChild(img);
+        var overlay = document.createElement('div');
+        overlay.className = 'absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent';
+        card.appendChild(overlay);
+        var badge = document.createElement('span');
+        badge.className = 'absolute top-2 left-2 px-1.5 py-0.5 rounded bg-amber-400 text-[#0d1520] text-[9px] font-black uppercase';
+        badge.textContent = '#' + (idx + 1);
+        card.appendChild(badge);
+        var footer = document.createElement('div');
+        footer.className = 'relative z-10 h-full p-2.5 flex items-end justify-between gap-1';
+        footer.innerHTML = '<span class="text-xs font-black text-white truncate">' + escHtml(title) + '</span><span class="text-[10px] font-extrabold text-[#00e701] shrink-0">Play →</span>';
+        card.appendChild(footer);
         track.appendChild(card);
       });
       if (dots) dots.innerHTML = featured.map(function (_, i) { return '<span class="w-1.5 h-1.5 rounded-full ' + (i === 0 ? 'bg-amber-400' : 'bg-[#243447]') + '"></span>'; }).join('');
     }
 
     function buildFullBleedGameCard(g, isAllGrid) {
-      var title = g.name || g.title || g.id, icon = g.icon || g.glyph || '🎮', thumb = extractGameThumb(g), fb = fallbackCardSvg(icon), live = g.active !== false && g.enabled !== false && String(g.status || '').toLowerCase() !== 'off', btn = document.createElement('button');
+      var title = g.name || g.title || g.id, icon = g.icon || g.glyph || '🎮', thumb = extractGameThumb(g), live = g.active !== false && g.enabled !== false && String(g.status || '').toLowerCase() !== 'off', btn = document.createElement('button');
       btn.type = 'button'; btn.className = isAllGrid ? 'all-game-tile relative w-full aspect-[3/4] rounded-2xl overflow-hidden bg-[#16202c] border border-[#243447] flex flex-col justify-between text-left group' : 'game-tile relative w-full aspect-[3/4] rounded-2xl overflow-hidden grad-custom border border-white/10 flex flex-col justify-between text-left group';
       btn.setAttribute('data-title', String(title).toLowerCase()); btn.setAttribute('data-cat', normalizeCatSlug(g.category)); btn.setAttribute('data-live', live ? '1' : '0'); btn.onclick = function () { openCustomGame(g.id); };
-      var imgHtml = thumb ? '<img src="' + escHtml(thumb) + '" alt="' + escHtml(title) + '" onerror="this.onerror=null;this.src=\'' + fb + '\';" class="absolute inset-0 w-full h-full object-cover object-center" />' : '<div class="absolute inset-0 flex items-center justify-center text-4xl bg-[#0d1520]">' + escHtml(icon) + '</div>';
-      btn.innerHTML = imgHtml + '<div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent"></div><div class="relative z-10 mt-auto p-2.5 flex items-end justify-between gap-1"><span class="text-[11px] font-black uppercase tracking-wide text-white truncate">' + escHtml(title) + '</span>' + (isAllGrid ? '<span class="text-[10px] font-extrabold text-[#00e701] shrink-0">Play →</span>' : '') + '</div>';
+      var img = document.createElement('img');
+      img.alt = title;
+      img.className = 'absolute inset-0 w-full h-full object-cover object-center';
+      applySafeGameImage(img, thumb, icon);
+      btn.appendChild(img);
+      var grad = document.createElement('div');
+      grad.className = 'absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent';
+      btn.appendChild(grad);
+      var footer = document.createElement('div');
+      footer.className = 'relative z-10 mt-auto p-2.5 flex items-end justify-between gap-1';
+      footer.innerHTML = '<span class="text-[11px] font-black uppercase tracking-wide text-white truncate">' + escHtml(title) + '</span>' + (isAllGrid ? '<span class="text-[10px] font-extrabold text-[#00e701] shrink-0">Play →</span>' : '');
+      btn.appendChild(footer);
       return btn;
     }
 
     function renderDynamicGames() {
-      customGamesCache = getStoredCustomGames().filter(function (g) { return g && g.id; }).sort(function (a, b) { var fa = a.featured ? 1 : 0, fb = b.featured ? 1 : 0; if (fb !== fa) return fb - fa; return Number(a.featuredOrder || 999) - Number(b.featuredOrder || 999); });
+      var baseList = customGamesCache.length ? customGamesCache : getStoredCustomGames();
+      customGamesCache = baseList.filter(function (g) { return g && g.id; }).sort(function (a, b) { var fa = a.featured ? 1 : 0, fb = b.featured ? 1 : 0; if (fb !== fa) return fb - fa; return Number(a.featuredOrder || 999) - Number(b.featuredOrder || 999); });
       var liveGames = customGamesCache.filter(function (g) { return g.active !== false && g.enabled !== false && String(g.status || '').toLowerCase() !== 'off'; });
       var lg = document.getElementById('lobby-games-grid'), ag = document.getElementById('all-games-grid');
       if (lg) { lg.innerHTML = ''; liveGames.forEach(function (g) { lg.appendChild(buildFullBleedGameCard(g, false)); }); }
@@ -505,6 +552,7 @@
         if (!data || typeof data !== 'object') { if (localArr.length) { customGamesCache = localArr; renderDynamicGames(); } return; }
         var arr = Object.keys(data).map(function (k) { return normalizeGameRecord(k, data[k]); });
         customGamesCache = arr;
+        customGamesMem = arr.slice();
         try { localStorage.setItem(GAMES_KEY, JSON.stringify(arr)); } catch (e) {}
         if (activeCustomGameRecord) { var updated = arr.find(function (x) { return String(x.id) === String(activeCustomGameRecord.id); }); if (updated) { activeCustomGameRecord = updated; sendBalanceToGameFrame(); if (updated.active === false) closeCustomGame(); } }
         renderDynamicGames();
