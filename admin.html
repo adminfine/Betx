@@ -241,18 +241,12 @@
     </main>
   </div>
 
-  <!-- User Analytics Modal -->
+  <!-- Modals -->
   <div id="user-analytics-modal" class="hidden fixed inset-0 z-[215] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeModal('user-analytics-modal')">
     <div class="w-full max-w-3xl rounded-2xl bg-[#111824] border border-[#233146] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col" onclick="event.stopPropagation()">
       <div class="px-5 py-3.5 bg-[#0e1520] border-b border-[#233146] flex items-center justify-between gap-2 shrink-0">
-        <div class="min-w-0">
-          <h3 id="ua-title" class="text-sm font-black text-white truncate">User Analytics</h3>
-          <div id="ua-sub" class="text-[11px] text-slate-400 truncate">—</div>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button type="button" id="ua-export-btn" class="px-2.5 py-1.5 rounded-lg bg-[#16202e] border border-[#233146] text-[11px] font-bold text-slate-200 whitespace-nowrap shrink-0">Export JSON</button>
-          <button type="button" onclick="closeModal('user-analytics-modal')" class="text-slate-400 hover:text-white text-2xl leading-none shrink-0">&times;</button>
-        </div>
+        <div class="min-w-0"><h3 id="ua-title" class="text-sm font-black text-white truncate">User Analytics</h3><div id="ua-sub" class="text-[11px] text-slate-400 truncate">—</div></div>
+        <div class="flex items-center gap-2 shrink-0"><button type="button" id="ua-export-btn" class="px-2.5 py-1.5 rounded-lg bg-[#16202e] border border-[#233146] text-[11px] font-bold text-slate-200 whitespace-nowrap shrink-0">Export JSON</button><button type="button" onclick="closeModal('user-analytics-modal')" class="text-slate-400 hover:text-white text-2xl leading-none shrink-0">&times;</button></div>
       </div>
       <div class="p-5 overflow-y-auto space-y-4 text-xs">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -262,71 +256,34 @@
           <div class="p-3 rounded-xl bg-[#0b1018] border border-[#233146]"><div class="text-[10px] text-slate-400">Win Rate / Bets</div><div id="ua-winrate" class="text-base font-black text-[#60a5fa] tabular-nums mt-0.5">0% (0)</div></div>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div class="p-3 rounded-xl bg-[#0b1018] border border-[#233146] space-y-2">
-            <div class="font-extrabold text-white">🎮 Game Breakdown</div>
-            <div id="ua-games-breakdown" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
-          </div>
-          <div class="p-3 rounded-xl bg-[#0b1018] border border-[#233146] space-y-2">
-            <div class="font-extrabold text-white">💳 Cash Flow</div>
-            <div id="ua-cashflow" class="space-y-1.5 text-slate-300"></div>
-            <div class="pt-2 flex flex-wrap gap-2">
-              <button type="button" id="ua-freeze-btn" class="px-3 py-1.5 rounded-lg bg-red-950 border border-red-500/40 text-red-200 font-bold">Toggle Freeze</button>
-              <button type="button" id="ua-edit-btn" class="px-3 py-1.5 rounded-lg bg-[#1677ff] text-white font-bold">Edit Wallet</button>
-            </div>
-          </div>
+          <div class="p-3 rounded-xl bg-[#0b1018] border border-[#233146] space-y-2"><div class="font-extrabold text-white">🎮 Game Breakdown</div><div id="ua-games-breakdown" class="space-y-1.5 max-h-40 overflow-y-auto"></div></div>
+          <div class="p-3 rounded-xl bg-[#0b1018] border border-[#233146] space-y-2"><div class="font-extrabold text-white">💳 Cash Flow</div><div id="ua-cashflow" class="space-y-1.5 text-slate-300"></div><div class="pt-2 flex flex-wrap gap-2"><button type="button" id="ua-freeze-btn" class="px-3 py-1.5 rounded-lg bg-red-950 border border-red-500/40 text-red-200 font-bold">Toggle Freeze</button><button type="button" id="ua-edit-btn" class="px-3 py-1.5 rounded-lg bg-[#1677ff] text-white font-bold">Edit Wallet</button></div></div>
         </div>
-        <div class="p-3 rounded-xl bg-[#0b1018] border border-[#233146] space-y-2">
-          <div class="font-extrabold text-white">📜 Recent Bets</div>
-          <div id="ua-bets-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
-        </div>
+        <div class="p-3 rounded-xl bg-[#0b1018] border border-[#233146] space-y-2"><div class="font-extrabold text-white">📜 Recent Bets</div><div id="ua-bets-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div></div>
       </div>
     </div>
   </div>
 
-  <!-- Edit Game Modal -->
   <div id="edit-game-modal" class="hidden fixed inset-0 z-[200] bg-black/80 flex items-center justify-center p-4" onclick="closeModal('edit-game-modal')">
     <div class="w-full max-w-lg rounded-xl bg-[#111824] border border-[#233146] p-4 space-y-3 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between"><h3 id="eg-title" class="text-sm font-black text-white">Edit Game</h3><button type="button" onclick="closeModal('edit-game-modal')" class="text-slate-400 text-xl leading-none">&times;</button></div>
       <input id="eg-id" type="hidden" />
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        <input id="eg-name" type="text" placeholder="Game Name" class="sm:col-span-2 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
-        <select id="eg-cat" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white"></select>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        <input id="eg-icon" type="text" maxlength="4" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
-        <input id="eg-thumb-url" type="url" oninput="onEditThumbUrl(this.value)" placeholder="PNG / Thumbnail URL" class="sm:col-span-2 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
-      </div>
-      <div class="grid grid-cols-3 gap-2">
-        <input id="eg-rtp" type="number" min="1" max="99.9" step="0.1" placeholder="RTP %" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
-        <input id="eg-minbet" type="number" min="1" step="1" placeholder="Min Bet" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
-        <input id="eg-maxbet" type="number" min="10" step="10" placeholder="Max Bet" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
-      </div>
-      <div class="p-2.5 rounded-lg bg-[#0b1018] border border-[#233146] flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5"><img id="eg-thumb-prev" src="" alt="" class="hidden w-11 h-11 rounded-lg object-cover border border-[#233146]" /><span class="text-xs font-bold text-slate-300">PNG Thumbnail</span></div>
-        <label class="px-2.5 py-1.5 rounded bg-[#16202e] border border-[#233146] text-xs font-bold text-[#60a5fa] cursor-pointer">Upload PNG <input type="file" accept="image/png,image/jpeg,image/webp" onchange="onEditThumbFile(this)" class="hidden" /></label>
-      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2"><input id="eg-name" type="text" placeholder="Game Name" class="sm:col-span-2 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" /><select id="eg-cat" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white"></select></div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2"><input id="eg-icon" type="text" maxlength="4" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" /><input id="eg-thumb-url" type="url" oninput="onEditThumbUrl(this.value)" placeholder="PNG / Thumbnail URL" class="sm:col-span-2 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" /></div>
+      <div class="grid grid-cols-3 gap-2"><input id="eg-rtp" type="number" min="1" max="99.9" step="0.1" placeholder="RTP %" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" /><input id="eg-minbet" type="number" min="1" step="1" placeholder="Min Bet" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" /><input id="eg-maxbet" type="number" min="10" step="10" placeholder="Max Bet" class="px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" /></div>
+      <div class="p-2.5 rounded-lg bg-[#0b1018] border border-[#233146] flex items-center justify-between gap-2"><div class="flex items-center gap-2.5"><img id="eg-thumb-prev" src="" alt="" class="hidden w-11 h-11 rounded-lg object-cover border border-[#233146]" /><span class="text-xs font-bold text-slate-300">PNG Thumbnail</span></div><label class="px-2.5 py-1.5 rounded bg-[#16202e] border border-[#233146] text-xs font-bold text-[#60a5fa] cursor-pointer">Upload PNG <input type="file" accept="image/png,image/jpeg,image/webp" onchange="onEditThumbFile(this)" class="hidden" /></label></div>
       <input id="eg-render-url" type="url" placeholder="Render URL (optional)" class="w-full px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs text-white" />
-      <div class="flex items-center gap-4 text-xs font-bold">
-        <label class="flex items-center gap-2 text-amber-300"><input id="eg-featured" type="checkbox" /> <span>Featured in Lobby</span></label>
-        <label class="flex items-center gap-2 text-red-300"><input id="eg-freeze" type="checkbox" /> <span>Freeze Game</span></label>
-      </div>
+      <div class="flex items-center gap-4 text-xs font-bold"><label class="flex items-center gap-2 text-amber-300"><input id="eg-featured" type="checkbox" /> <span>Featured in Lobby</span></label><label class="flex items-center gap-2 text-red-300"><input id="eg-freeze" type="checkbox" /> <span>Freeze Game</span></label></div>
       <textarea id="eg-html" rows="6" class="w-full px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-mono text-white"></textarea>
-      <div class="grid grid-cols-2 gap-2">
-        <button type="button" onclick="saveEditedGame()" class="py-2 rounded-lg bg-[#16a34a] text-xs font-black text-white">Save Changes</button>
-        <button type="button" onclick="closeModal('edit-game-modal')" class="py-2 rounded-lg bg-[#16202e] text-xs font-bold text-slate-200">Cancel</button>
-      </div>
+      <div class="grid grid-cols-2 gap-2"><button type="button" onclick="saveEditedGame()" class="py-2 rounded-lg bg-[#16a34a] text-xs font-black text-white">Save Changes</button><button type="button" onclick="closeModal('edit-game-modal')" class="py-2 rounded-lg bg-[#16202e] text-xs font-bold text-slate-200">Cancel</button></div>
     </div>
   </div>
 
-  <!-- Edit User Modal -->
   <div id="edit-user-modal" class="hidden fixed inset-0 z-[200] bg-black/80 flex items-center justify-center p-4" onclick="closeModal('edit-user-modal')">
     <div class="w-full max-w-md rounded-xl bg-[#111824] border border-[#233146] p-4 space-y-3" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between"><h3 id="eu-title" class="text-sm font-black text-white">Edit User</h3><button type="button" onclick="closeModal('edit-user-modal')" class="text-slate-400 text-xl leading-none">&times;</button></div>
       <input id="eu-key" type="hidden" />
-      <div class="grid grid-cols-2 gap-2">
-        <div><label class="text-[10px] font-bold text-slate-400 uppercase">Balance (INR)</label><input id="eu-bal" type="number" step="0.01" min="0" class="w-full mt-1 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" /></div>
-        <div><label class="text-[10px] font-bold text-slate-400 uppercase">Vault (INR)</label><input id="eu-vault" type="number" step="0.01" min="0" class="w-full mt-1 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" /></div>
-      </div>
+      <div class="grid grid-cols-2 gap-2"><div><label class="text-[10px] font-bold text-slate-400 uppercase">Balance (INR)</label><input id="eu-bal" type="number" step="0.01" min="0" class="w-full mt-1 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" /></div><div><label class="text-[10px] font-bold text-slate-400 uppercase">Vault (INR)</label><input id="eu-vault" type="number" step="0.01" min="0" class="w-full mt-1 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" /></div></div>
       <div><label class="text-[10px] font-bold text-slate-400 uppercase">VIP Tier</label><select id="eu-vip" class="w-full mt-1 px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white"><option value="VIP 1">VIP 1</option><option value="VIP 2">VIP 2</option><option value="VIP 3">VIP 3</option></select></div>
       <label class="flex items-center justify-between p-3 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold"><span>Freeze Account</span><input id="eu-frozen" type="checkbox" /></label>
       <input id="eu-note" type="text" placeholder="Reason Note (required for audit)" class="w-full px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs text-white" />
@@ -334,23 +291,13 @@
     </div>
   </div>
 
-  <!-- Deposit Proof Verification Modal -->
   <div id="proof-modal" class="hidden fixed inset-0 z-[210] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeModal('proof-modal')">
     <div class="w-full max-w-3xl rounded-2xl bg-[#111824] border border-[#233146] shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
       <div class="px-5 py-3.5 bg-[#0e1520] border-b border-[#233146] flex items-center justify-between"><div class="flex items-center gap-2"><span class="text-[#60a5fa]">🔍</span><h3 id="proof-title" class="text-sm font-black text-white">Deposit Proof Verification</h3></div><button type="button" onclick="closeModal('proof-modal')" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button></div>
       <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-5">
         <div class="flex flex-col gap-2"><div class="rounded-xl bg-[#0b1018] border border-[#233146] p-3 flex items-center justify-center min-h-[280px] max-h-[60vh] overflow-auto"><img id="proof-img" src="" alt="Payment Proof" class="max-w-full max-h-[55vh] object-contain rounded-lg" /></div><div id="proof-img-status" class="text-center text-[11px] font-bold text-slate-400">Receipt attached</div></div>
         <div class="flex flex-col justify-between gap-4">
-          <div class="space-y-3">
-            <h4 class="text-xs font-extrabold text-white uppercase tracking-wider border-b border-[#233146] pb-2">Transaction Details &amp; Ledger Check</h4>
-            <div class="space-y-2.5 text-xs">
-              <div class="flex justify-between items-start gap-2"><span class="text-slate-400">User</span><div class="text-right"><div id="proof-user" class="font-bold text-white">—</div><div id="proof-user-bal" class="text-[10px] text-slate-400 tabular-nums">Current Balance: ₹0.00</div></div></div>
-              <div class="flex justify-between items-center gap-2"><span class="text-slate-400">Amount to Credit</span><span id="proof-amount" class="text-base font-black text-emerald-400 tabular-nums">₹0.00 INR</span></div>
-              <div class="flex justify-between items-center gap-2"><span class="text-slate-400">Submitted UTR / Ref</span><span id="proof-utr" class="font-mono font-bold text-white bg-[#0b1018] px-2 py-1 rounded border border-[#233146]">—</span></div>
-              <div class="flex justify-between items-center gap-2"><span class="text-slate-400">UTR Format Check</span><span id="proof-utr-badge" class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-[10px] font-bold">—</span></div>
-              <div class="p-3 rounded-xl bg-[#0b1018] border border-[#233146] space-y-1"><div class="flex items-center gap-1.5 text-[11px] font-bold text-slate-200"><span>🛡️</span><span id="proof-ledger-title">Ledger Guard: Checking...</span></div><div id="proof-ledger-sub" class="text-[10px] text-slate-400">Verifying creditedDeposits/{id} status</div></div>
-            </div>
-          </div>
+          <div class="space-y-3"><h4 class="text-xs font-extrabold text-white uppercase tracking-wider border-b border-[#233146] pb-2">Transaction Details &amp; Ledger Check</h4><div class="space-y-2.5 text-xs"><div class="flex justify-between items-start gap-2"><span class="text-slate-400">User</span><div class="text-right"><div id="proof-user" class="font-bold text-white">—</div><div id="proof-user-bal" class="text-[10px] text-slate-400 tabular-nums">Current Balance: ₹0.00</div></div></div><div class="flex justify-between items-center gap-2"><span class="text-slate-400">Amount to Credit</span><span id="proof-amount" class="text-base font-black text-emerald-400 tabular-nums">₹0.00 INR</span></div><div class="flex justify-between items-center gap-2"><span class="text-slate-400">Submitted UTR / Ref</span><span id="proof-utr" class="font-mono font-bold text-white bg-[#0b1018] px-2 py-1 rounded border border-[#233146]">—</span></div><div class="flex justify-between items-center gap-2"><span class="text-slate-400">UTR Format Check</span><span id="proof-utr-badge" class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-[10px] font-bold">—</span></div><div class="p-3 rounded-xl bg-[#0b1018] border border-[#233146] space-y-1"><div class="flex items-center gap-1.5 text-[11px] font-bold text-slate-200"><span>🛡️</span><span id="proof-ledger-title">Ledger Guard: Checking...</span></div><div id="proof-ledger-sub" class="text-[10px] text-slate-400">Verifying creditedDeposits/{id} status</div></div></div></div>
           <div id="proof-actions" class="grid grid-cols-2 gap-2.5 pt-2 border-t border-[#233146]"><button type="button" id="proof-reject-btn" class="py-2.5 rounded-xl bg-red-950/80 hover:bg-red-900 border border-red-500/50 text-red-200 text-xs font-black">Reject Deposit</button><button type="button" id="proof-approve-btn" class="py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#22c55e] text-white text-xs font-black">Approve &amp; Credit</button></div>
           <div id="proof-resolved-note" class="hidden text-center text-xs font-bold text-slate-400 py-2 rounded-xl bg-[#0b1018] border border-[#233146]"></div>
         </div>
@@ -368,11 +315,7 @@
     function fmtINR(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function toast(msg, kind) { var box = document.getElementById('toast-container'); if (!box) return; var el = document.createElement('div'); var c = kind === 'err' ? 'bg-red-950 border-red-500/50 text-red-200' : 'bg-[#0d2417] border-[#16a34a]/60 text-[#4ade80]'; el.className = 'px-3.5 py-2.5 rounded-lg border text-xs font-bold shadow-xl ' + c; el.textContent = msg; box.appendChild(el); setTimeout(function () { el.remove(); }, 2800); }
-    function closeModal(id) {
-      document.getElementById(id).classList.add('hidden');
-      if (bxAdminModalPushed && !bxAdminIgnorePop) { bxAdminModalPushed = false; bxAdminIgnorePop = true; try { history.back(); } catch (e) {} setTimeout(function () { bxAdminIgnorePop = false; }, 120); }
-      else { bxAdminModalPushed = false; }
-    }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); if (bxAdminModalPushed && !bxAdminIgnorePop) { bxAdminModalPushed = false; bxAdminIgnorePop = true; try { history.back(); } catch (e) {} setTimeout(function () { bxAdminIgnorePop = false; }, 120); } else { bxAdminModalPushed = false; } }
     function openAdminModalGuarded(id) { var el = document.getElementById(id); if (!el) return; el.classList.remove('hidden'); if (!bxAdminModalPushed) { try { history.pushState({ bxAdminModal: id }, '', location.href); bxAdminModalPushed = true; } catch (e) {} } }
     function toggleSidebar() { var sb = document.getElementById('admin-sidebar'), bd = document.getElementById('sidebar-backdrop'); var open = sb.classList.contains('-translate-x-full'); sb.classList.toggle('-translate-x-full', !open); bd.classList.toggle('hidden', !open); }
     function syncGlobalSearch(v) { var r = document.getElementById('req-search'); if (r) r.value = v; renderAll(); }
@@ -395,42 +338,26 @@
     }
 
     function mergeGamesCatalog(cloudObj) {
-      var localList = readArr(GAMES_KEY);
-      var byId = {};
-
-      localList.forEach(function (g) {
-        if (g && g.id && !deletedGameIds[String(g.id)]) byId[String(g.id)] = g;
-      });
-
+      var localList = readArr(GAMES_KEY), byId = {};
+      localList.forEach(function (g) { if (g && g.id && !deletedGameIds[String(g.id)]) byId[String(g.id)] = g; });
       if (cloudObj && typeof cloudObj === 'object') {
         Object.keys(cloudObj).forEach(function (key) {
-          var cg = cloudObj[key];
-          if (!cg) return;
+          var cg = cloudObj[key]; if (!cg) return;
           var id = String(cg.id || key);
           if (deletedGameIds[id] && (Date.now() - deletedGameIds[id]) < 6000) return;
           delete deletedGameIds[id];
-          var cloudG = Object.assign({ id: id }, cg);
-          var locG = byId[id];
-          if (locG && Number(locG.updatedAt || 0) > Number(cloudG.updatedAt || 0) && (Date.now() - lastLocalGameWriteTs) < 8000) {
-            byId[id] = locG;
-          } else {
-            byId[id] = cloudG;
-          }
+          var cloudG = Object.assign({ id: id }, cg), locG = byId[id];
+          byId[id] = (locG && Number(locG.updatedAt || 0) > Number(cloudG.updatedAt || 0) && (Date.now() - lastLocalGameWriteTs) < 8000) ? locG : cloudG;
         });
       }
-
-      var merged = Object.keys(byId).map(function (k) { return byId[k]; })
-        .sort(function (a, b) { return Number(b.updatedAt || 0) - Number(a.updatedAt || 0); });
-
-      writeArr(GAMES_KEY, merged);
+      var merged = Object.keys(byId).map(function (k) { return byId[k]; }).sort(function (a, b) { return Number(b.updatedAt || 0) - Number(a.updatedAt || 0); });
+      try { writeArr(GAMES_KEY, merged); } catch (e) {}
       return merged;
     }
 
     function getEffectiveUserBalance(k, usersMap) {
-      var u = (usersMap && usersMap[k]) || {};
-      var st = readMap(STATE_PREFIX + k) || {};
-      var uBal = Number(u.balance), stBal = Number(st.balance);
-      var uTs = Number(u.updatedAt || 0), stTs = Number(st.updatedAt || 0);
+      var u = (usersMap && usersMap[k]) || {}, st = readMap(STATE_PREFIX + k) || {};
+      var uBal = Number(u.balance), stBal = Number(st.balance), uTs = Number(u.updatedAt || 0), stTs = Number(st.updatedAt || 0);
       if (!isNaN(uBal) && !isNaN(stBal)) return uTs >= stTs ? uBal : Math.max(uBal, stBal);
       if (!isNaN(uBal)) return uBal;
       if (!isNaN(stBal)) return stBal;
@@ -438,74 +365,22 @@
     }
 
     function pairSplitBetsForAnalytics(rawBets) {
-      var list = (rawBets || []).slice().sort(function (a, b) {
-        return Number(a.ts || a.updatedAt || 0) - Number(b.ts || b.updatedAt || 0);
-      });
+      var list = (rawBets || []).slice().sort(function (a, b) { return Number(a.ts || a.updatedAt || 0) - Number(b.ts || b.updatedAt || 0); });
       var byRound = {}, openPlacedByGame = {}, out = [];
       list.forEach(function (b) {
         if (!b) return;
-        var game = String(b.game || b.gameName || 'Game');
-        var gKey = game.toLowerCase();
-        var stake = Number(b.bet != null ? b.bet : (b.betAmount || 0));
-        var pay = Number(b.payout || 0);
-        var ts = Number(b.ts || b.updatedAt || 0);
-        var rid = String(b.roundId || b.id || '');
-        var isWinOnly = (b.status === 'Won' || b.status === 'Cashed Out') && stake === 0 && pay > 0;
-        if (rid && byRound[rid]) {
-          var target = byRound[rid];
-          target.bet = Math.max(target.bet, stake);
-          target.payout = Math.max(target.payout, pay);
-          if (b.status === 'Won' || b.status === 'Cashed Out' || b.status === 'Settled') target.status = b.status;
-          target.ts = Math.max(target.ts, ts);
-          return;
-        }
-        if (isWinOnly && openPlacedByGame[gKey] && openPlacedByGame[gKey].length) {
-          var placedRow = openPlacedByGame[gKey].shift();
-          placedRow.payout = pay;
-          placedRow.status = b.status || 'Won';
-          placedRow.multiplier = placedRow.bet > 0 ? Number((pay / placedRow.bet).toFixed(2)) : Number(b.multiplier || 1);
-          placedRow.ts = Math.max(placedRow.ts, ts);
-          return;
-        }
-        var entry = {
-          id: b.id || rid || ('row_' + ts + '_' + Math.random().toString(36).slice(2, 5)),
-          roundId: rid,
-          game: game,
-          gameName: game,
-          bet: stake,
-          payout: pay,
-          multiplier: Number(b.multiplier || (stake > 0 && pay > 0 ? pay / stake : 1)),
-          status: b.status || 'Settled',
-          ts: ts
-        };
-        out.push(entry);
-        if (rid) byRound[rid] = entry;
-        if (stake > 0 && pay === 0 && b.status === 'Placed') {
-          if (!openPlacedByGame[gKey]) openPlacedByGame[gKey] = [];
-          openPlacedByGame[gKey].push(entry);
-        }
+        var game = String(b.game || b.gameName || 'Game'), gKey = game.toLowerCase(), stake = Number(b.bet != null ? b.bet : (b.betAmount || 0)), pay = Number(b.payout || 0), ts = Number(b.ts || b.updatedAt || 0), rid = String(b.roundId || b.id || '');
+        if (rid && byRound[rid]) { var target = byRound[rid]; target.bet = Math.max(target.bet, stake); target.payout = Math.max(target.payout, pay); if (b.status === 'Won' || b.status === 'Cashed Out' || b.status === 'Settled') target.status = b.status; target.ts = Math.max(target.ts, ts); return; }
+        if ((b.status === 'Won' || b.status === 'Cashed Out') && stake === 0 && pay > 0 && openPlacedByGame[gKey] && openPlacedByGame[gKey].length) { var placedRow = openPlacedByGame[gKey].shift(); placedRow.payout = pay; placedRow.status = b.status || 'Won'; placedRow.multiplier = placedRow.bet > 0 ? Number((pay / placedRow.bet).toFixed(2)) : Number(b.multiplier || 1); placedRow.ts = Math.max(placedRow.ts, ts); return; }
+        var entry = { id: b.id || rid || ('row_' + ts + '_' + Math.random().toString(36).slice(2, 5)), roundId: rid, game: game, gameName: game, bet: stake, payout: pay, multiplier: Number(b.multiplier || (stake > 0 && pay > 0 ? pay / stake : 1)), status: b.status || 'Settled', ts: ts };
+        out.push(entry); if (rid) byRound[rid] = entry; if (stake > 0 && pay === 0 && b.status === 'Placed') { if (!openPlacedByGame[gKey]) openPlacedByGame[gKey] = []; openPlacedByGame[gKey].push(entry); }
       });
       return out.sort(function (a, b) { return b.ts - a.ts; });
     }
 
     function readCategories() { try { var a = readArr(CATS_KEY); if (a.length) return a; } catch (e) {} return DEFAULT_CATS.slice(); }
-    function writeCategories(arr) {
-      var clean = [];
-      (arr || []).forEach(function (c) { var t = String(c || '').trim(); if (t && clean.indexOf(t) === -1) clean.push(t); });
-      if (!clean.length) clean = DEFAULT_CATS.slice();
-      writeArr(CATS_KEY, clean);
-      if (isCloudSync && fbRtdb) fbRtdb.ref('betx/categories').set(clean).catch(function () {});
-      return clean;
-    }
-    function populateCategorySelects(selectedNew, selectedEdit) {
-      var cats = readCategories();
-      ['new-game-cat', 'eg-cat'].forEach(function (id, idx) {
-        var sel = document.getElementById(id); if (!sel) return;
-        var cur = idx === 0 ? (selectedNew || sel.value || 'Originals') : (selectedEdit || sel.value || 'Originals');
-        var list = cats.indexOf(cur) === -1 ? [cur].concat(cats) : cats;
-        sel.innerHTML = list.map(function (c) { return '<option value="' + esc(c) + '"' + (c === cur ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('');
-      });
-    }
+    function writeCategories(arr) { var clean = []; (arr || []).forEach(function (c) { var t = String(c || '').trim(); if (t && clean.indexOf(t) === -1) clean.push(t); }); if (!clean.length) clean = DEFAULT_CATS.slice(); writeArr(CATS_KEY, clean); if (isCloudSync && fbRtdb) fbRtdb.ref('betx/categories').set(clean).catch(function () {}); return clean; }
+    function populateCategorySelects(selectedNew, selectedEdit) { var cats = readCategories(); ['new-game-cat', 'eg-cat'].forEach(function (id, idx) { var sel = document.getElementById(id); if (!sel) return; var cur = idx === 0 ? (selectedNew || sel.value || 'Originals') : (selectedEdit || sel.value || 'Originals'); var list = cats.indexOf(cur) === -1 ? [cur].concat(cats) : cats; sel.innerHTML = list.map(function (c) { return '<option value="' + esc(c) + '"' + (c === cur ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join(''); }); }
     function addCategory() { var inp = document.getElementById('new-cat-name'), name = String((inp && inp.value) || '').trim(); if (!name) { toast('Enter a category name.', 'err'); return; } writeCategories(readCategories().concat([name])); if (inp) inp.value = ''; auditLog('add_category', { name: name }); renderAll(); toast('Category added.', 'ok'); }
     function renameCategory(idx) { var cats = readCategories(), oldName = cats[idx]; if (!oldName) return; var nextName = window.prompt('Rename category:', oldName); if (nextName == null) return; nextName = String(nextName).trim(); if (!nextName) return; cats[idx] = nextName; writeCategories(cats); auditLog('rename_category', { from: oldName, to: nextName }); renderAll(); toast('Category renamed.', 'ok'); }
     function deleteCategory(idx) { var cats = readCategories(), removed = cats[idx]; if (!removed) return; cats.splice(idx, 1); writeCategories(cats); auditLog('delete_category', { name: removed }); renderAll(); toast('Category removed.', 'ok'); }
@@ -523,9 +398,7 @@
       document.getElementById('sec-queue').classList.toggle('hidden', !showQueue);
       document.getElementById('sec-dashboard-widgets').classList.toggle('hidden', tab !== 'dashboard');
       ['users', 'lobby', 'games', 'categories', 'gifts', 'gateways', 'p2pads', 'risk', 'settings'].forEach(function (s) { document.getElementById('sec-' + s).classList.toggle('hidden', tab !== s); });
-      if (tab === 'games' && isCloudSync && fbRtdb) {
-        fbRtdb.ref('betx/games').once('value').then(function (s) { mergeGamesCatalog(s.val()); renderAll(); }).catch(function () {});
-      }
+      if (tab === 'games' && isCloudSync && fbRtdb) { fbRtdb.ref('betx/games').once('value').then(function (s) { mergeGamesCatalog(s.val()); renderAll(); }).catch(function () {}); }
       if (window.innerWidth < 1024) { document.getElementById('admin-sidebar').classList.add('-translate-x-full'); document.getElementById('sidebar-backdrop').classList.add('hidden'); }
       renderAll();
     }
@@ -535,15 +408,13 @@
       if (!inp || !inp.files || !inp.files[0]) return;
       var f = inp.files[0], fr = new FileReader();
       fr.onload = function (ev) {
-        var html = String((ev && ev.target && ev.target.result) || '');
-        var ta = document.getElementById('new-game-html');
+        var html = String((ev && ev.target && ev.target.result) || ''), ta = document.getElementById('new-game-html');
         if (ta) ta.value = html;
         var nameInp = document.getElementById('new-game-name');
         if (nameInp && !nameInp.value.trim()) nameInp.value = f.name.replace(/\.(html|htm)$/i, '').replace(/[_-]+/g, ' ');
         toast('Loaded ' + f.name, 'ok');
       };
-      fr.readAsText(f);
-      inp.value = '';
+      fr.readAsText(f); inp.value = '';
     }
 
     function compressImg(file, maxDim, cb) { var fr = new FileReader(); fr.onload = function (ev) { var img = new Image(); img.onload = function () { var w = img.width || maxDim, h = img.height || maxDim; if (w > maxDim || h > maxDim) { if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; } else { w = Math.round(w * maxDim / h); h = maxDim; } } var c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h); cb(file.type === 'image/png' ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.78)); }; img.src = String(ev.target.result || ''); }; fr.readAsDataURL(file); }
@@ -555,198 +426,67 @@
     function saveRenderUrl(v) { var clean = String(v || '').trim().replace(/\/+$/, ''); try { localStorage.setItem(RENDER_URL_KEY, clean); } catch (e) {} if (isCloudSync && fbRtdb) fbRtdb.ref('betx/settings/renderUrl').set(clean).catch(function () {}); toast('Render URL saved.', 'ok'); }
 
     function publishNewGame() {
-      var nameEl = document.getElementById('new-game-name');
-      var htmlEl = document.getElementById('new-game-html');
-      var btn = document.getElementById('publish-game-btn');
-      var name = String((nameEl && nameEl.value) || '').trim();
-      var html = String((htmlEl && htmlEl.value) || '').trim();
-      var cat = String((document.getElementById('new-game-cat').value) || 'Originals').trim();
-      var icon = String((document.getElementById('new-game-icon').value) || '🎮').trim() || '🎮';
+      var nameEl = document.getElementById('new-game-name'), htmlEl = document.getElementById('new-game-html'), btn = document.getElementById('publish-game-btn');
+      var name = String((nameEl && nameEl.value) || '').trim(), html = String((htmlEl && htmlEl.value) || '').trim();
+      var cat = String((document.getElementById('new-game-cat').value) || 'Originals').trim(), icon = String((document.getElementById('new-game-icon').value) || '🎮').trim() || '🎮';
       var thumb = newThumbData || String((document.getElementById('new-game-thumb-url').value) || '').trim();
-
       if (!name) { toast('Enter a game name.', 'err'); return; }
       if (!html) { toast('Paste single-file game HTML or upload an .html file.', 'err'); return; }
-
-      var rtpRaw = Number(document.getElementById('new-game-rtp').value);
-      var minBetRaw = Number(document.getElementById('new-game-minbet').value);
-      var maxBetRaw = Number(document.getElementById('new-game-maxbet').value);
-      var minBet = Math.max(1, isFinite(minBetRaw) ? minBetRaw : 10);
-      var maxBet = Math.max(minBet, isFinite(maxBetRaw) ? maxBetRaw : 50000);
+      var rtpRaw = Number(document.getElementById('new-game-rtp').value), minBetRaw = Number(document.getElementById('new-game-minbet').value), maxBetRaw = Number(document.getElementById('new-game-maxbet').value);
+      var minBet = Math.max(1, isFinite(minBetRaw) ? minBetRaw : 10), maxBet = Math.max(minBet, isFinite(maxBetRaw) ? maxBetRaw : 50000);
       var cfg = { rtp: Math.min(99.9, Math.max(1, isFinite(rtpRaw) ? rtpRaw : 96)), minBet: minBet, maxBet: maxBet, freezeAll: false };
-
       var id = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || ('game_' + Date.now());
       delete deletedGameIds[id];
-      var now = Date.now();
-      var item = { id: id, name: name, title: name, category: cat, icon: icon, thumbnail: thumb, image: thumb, png: thumb, status: 'live', active: true, enabled: true, featured: false, featuredOrder: 999, config: cfg, html: html, customHtml: html, updatedAt: now };
-
+      var now = Date.now(), item = { id: id, name: name, title: name, category: cat, icon: icon, thumbnail: thumb, image: thumb, png: thumb, status: 'live', active: true, enabled: true, featured: false, featuredOrder: 999, config: cfg, html: html, customHtml: html, updatedAt: now };
       lastLocalGameWriteTs = now;
-      var list = readArr(GAMES_KEY).filter(function (x) { return x && x.id !== id; });
-      list.unshift(item);
-      writeArr(GAMES_KEY, list);
-      if (btn) btn.disabled = true;
-      renderAll();
-
+      var list = readArr(GAMES_KEY).filter(function (x) { return x && x.id !== id; }); list.unshift(item);
+      try { writeArr(GAMES_KEY, list); } catch (e) {}
+      if (btn) btn.disabled = true; renderAll();
       if (isCloudSync && fbRtdb) {
         fbRtdb.ref('betx/games/' + id).set(item).then(function () {
-          if (btn) btn.disabled = false;
-          nameEl.value = ''; htmlEl.value = ''; clearNewThumb();
-          auditLog('publish_game', { id: id, name: name });
-          renderAll(); toast('Game published to Firebase RTDB.', 'ok');
+          if (btn) btn.disabled = false; nameEl.value = ''; htmlEl.value = ''; clearNewThumb();
+          auditLog('publish_game', { id: id, name: name }); renderAll(); toast('Game published to Firebase RTDB.', 'ok');
         }).catch(function (err) {
-          if (btn) btn.disabled = false;
-          renderAll();
+          if (btn) btn.disabled = false; renderAll();
           toast('Saved locally, RTDB rejected: ' + (err && err.message ? err.message : 'permission_denied'), 'err');
         });
       } else {
-        if (btn) btn.disabled = false;
-        nameEl.value = ''; htmlEl.value = ''; clearNewThumb();
-        auditLog('publish_game_local', { id: id, name: name });
-        renderAll(); toast('Game published locally.', 'ok');
+        if (btn) btn.disabled = false; nameEl.value = ''; htmlEl.value = ''; clearNewThumb();
+        auditLog('publish_game_local', { id: id, name: name }); renderAll(); toast('Game published locally.', 'ok');
       }
     }
 
     function openEditGame(idx) {
-      var list = readArr(GAMES_KEY), g = list[idx]; if (!g) return;
-      var c = g.config || {};
-      editThumbData = g.thumbnail || g.image || g.png || '';
-      populateCategorySelects(null, g.category || 'Originals');
-      document.getElementById('eg-id').value = g.id;
-      document.getElementById('eg-title').textContent = 'Edit Game: ' + (g.name || g.id);
-      document.getElementById('eg-name').value = g.name || '';
-      document.getElementById('eg-cat').value = g.category || 'Originals';
-      document.getElementById('eg-icon').value = g.icon || '🎮';
+      var list = readArr(GAMES_KEY), g = list[idx]; if (!g) return; var c = g.config || {};
+      editThumbData = g.thumbnail || g.image || g.png || ''; populateCategorySelects(null, g.category || 'Originals');
+      document.getElementById('eg-id').value = g.id; document.getElementById('eg-title').textContent = 'Edit Game: ' + (g.name || g.id);
+      document.getElementById('eg-name').value = g.name || ''; document.getElementById('eg-cat').value = g.category || 'Originals'; document.getElementById('eg-icon').value = g.icon || '🎮';
       document.getElementById('eg-thumb-url').value = editThumbData.indexOf('data:') === 0 ? '' : editThumbData;
-      document.getElementById('eg-rtp').value = c.rtp != null ? c.rtp : 96;
-      document.getElementById('eg-minbet').value = c.minBet != null ? c.minBet : 10;
-      document.getElementById('eg-maxbet').value = c.maxBet != null ? c.maxBet : 50000;
-      onEditThumbUrl(editThumbData);
-      document.getElementById('eg-render-url').value = g.renderUrl || localStorage.getItem(RENDER_URL_KEY) || '';
-      document.getElementById('eg-featured').checked = !!g.featured;
-      document.getElementById('eg-freeze').checked = !!c.freezeAll;
-      document.getElementById('eg-html').value = g.html || g.customHtml || '';
+      document.getElementById('eg-rtp').value = c.rtp != null ? c.rtp : 96; document.getElementById('eg-minbet').value = c.minBet != null ? c.minBet : 10; document.getElementById('eg-maxbet').value = c.maxBet != null ? c.maxBet : 50000;
+      onEditThumbUrl(editThumbData); document.getElementById('eg-render-url').value = g.renderUrl || localStorage.getItem(RENDER_URL_KEY) || '';
+      document.getElementById('eg-featured').checked = !!g.featured; document.getElementById('eg-freeze').checked = !!c.freezeAll; document.getElementById('eg-html').value = g.html || g.customHtml || '';
       openAdminModalGuarded('edit-game-modal');
     }
     function saveEditedGame() {
       var id = document.getElementById('eg-id').value, list = readArr(GAMES_KEY), idx = list.findIndex(function (x) { return x.id === id; }); if (idx === -1) return;
       var thumb = editThumbData || document.getElementById('eg-thumb-url').value.trim(), featured = !!document.getElementById('eg-featured').checked;
       var cfg = { rtp: Math.min(99.9, Math.max(1, Number(document.getElementById('eg-rtp').value) || 96)), minBet: Math.max(1, Number(document.getElementById('eg-minbet').value) || 10), maxBet: Math.max(10, Number(document.getElementById('eg-maxbet').value) || 50000), freezeAll: !!document.getElementById('eg-freeze').checked };
-      var prevOrder = list[idx].featuredOrder, now = Date.now(), live = isGameLive(list[idx]);
-      var htmlVal = document.getElementById('eg-html').value;
+      var prevOrder = list[idx].featuredOrder, now = Date.now(), live = isGameLive(list[idx]), htmlVal = document.getElementById('eg-html').value;
       var upd = Object.assign({}, list[idx], { name: document.getElementById('eg-name').value.trim(), title: document.getElementById('eg-name').value.trim(), category: document.getElementById('eg-cat').value.trim() || 'Originals', icon: document.getElementById('eg-icon').value.trim() || '🎮', thumbnail: thumb, image: thumb, png: thumb, renderUrl: document.getElementById('eg-render-url').value.trim().replace(/\/+$/, ''), featured: featured, featuredOrder: featured ? (prevOrder || (getFeaturedGamesOrdered().length + 1)) : 999, active: live, enabled: live, status: live ? 'live' : 'off', config: cfg, html: htmlVal, customHtml: htmlVal, updatedAt: now });
-      lastLocalGameWriteTs = now;
-      list[idx] = upd; writeArr(GAMES_KEY, list);
-      if (isCloudSync && fbRtdb) { fbRtdb.ref('betx/games/' + id).set(upd).catch(function (err) { toast('RTDB update failed: ' + (err && err.message ? err.message : 'permission_denied'), 'err'); }); }
-      auditLog('edit_game', { id: id, name: upd.name, config: cfg });
-      closeModal('edit-game-modal'); renderAll(); toast('Game saved.', 'ok');
+      lastLocalGameWriteTs = now; list[idx] = upd; writeArr(GAMES_KEY, list);
+      if (isCloudSync && fbRtdb) fbRtdb.ref('betx/games/' + id).set(upd).catch(function (err) { toast('RTDB update failed: ' + (err && err.message ? err.message : 'permission_denied'), 'err'); });
+      auditLog('edit_game', { id: id, name: upd.name, config: cfg }); closeModal('edit-game-modal'); renderAll(); toast('Game saved.', 'ok');
     }
-    function toggleGame(i) {
-      var l = readArr(GAMES_KEY), g = l[i]; if (!g) return;
-      var nextLive = !isGameLive(g), now = Date.now();
-      g.active = nextLive; g.enabled = nextLive; g.status = nextLive ? 'live' : 'off'; g.updatedAt = now;
-      lastLocalGameWriteTs = now;
-      writeArr(GAMES_KEY, l);
-      if (isCloudSync && fbRtdb && g.id) {
-        fbRtdb.ref('betx/games/' + g.id).update({ active: nextLive, enabled: nextLive, status: g.status, updatedAt: now }).catch(function () {});
-      }
-      auditLog('toggle_game', { id: g.id, live: nextLive });
-      renderAll();
-      toast(g.name + ' is now ' + (nextLive ? 'LIVE' : 'OFF'), 'ok');
-    }
-    function delGame(i) { var l = readArr(GAMES_KEY), g = l[i]; if (!g) return; deletedGameIds[String(g.id)] = Date.now(); lastLocalGameWriteTs = Date.now(); l.splice(i, 1); writeArr(GAMES_KEY, l); if (isCloudSync && fbRtdb) { fbRtdb.ref('betx/games/' + g.id).remove().catch(function () {}); } renderAll(); }
+    function toggleGame(i) { var l = readArr(GAMES_KEY), g = l[i]; if (!g) return; var nextLive = !isGameLive(g), now = Date.now(); g.active = nextLive; g.enabled = nextLive; g.status = nextLive ? 'live' : 'off'; g.updatedAt = now; lastLocalGameWriteTs = now; writeArr(GAMES_KEY, l); if (isCloudSync && fbRtdb && g.id) fbRtdb.ref('betx/games/' + g.id).update({ active: nextLive, enabled: nextLive, status: g.status, updatedAt: now }).catch(function () {}); auditLog('toggle_game', { id: g.id, live: nextLive }); renderAll(); toast(g.name + ' is now ' + (nextLive ? 'LIVE' : 'OFF'), 'ok'); }
+    function delGame(i) { var l = readArr(GAMES_KEY), g = l[i]; if (!g) return; deletedGameIds[String(g.id)] = Date.now(); lastLocalGameWriteTs = Date.now(); l.splice(i, 1); writeArr(GAMES_KEY, l); if (isCloudSync && fbRtdb) fbRtdb.ref('betx/games/' + g.id).remove().catch(function () {}); renderAll(); }
 
     function openEditUser(k) { var users = readMap(USERS_KEY), u = users[k] || {}, st = readMap(STATE_PREFIX + k); document.getElementById('eu-key').value = k; document.getElementById('eu-title').textContent = 'Edit User: ' + (u.username || k); document.getElementById('eu-bal').value = getEffectiveUserBalance(k, users); document.getElementById('eu-vault').value = Number(st.vaultBalance != null ? st.vaultBalance : (u.vaultBalance || 0)); document.getElementById('eu-vip').value = u.vipTier || 'VIP 1'; document.getElementById('eu-frozen').checked = !!u.frozen; document.getElementById('eu-note').value = ''; openAdminModalGuarded('edit-user-modal'); }
     function saveEditedUser() { var k = document.getElementById('eu-key').value, users = readMap(USERS_KEY), prev = users[k] || {}, st = readMap(STATE_PREFIX + k); var now = Date.now(), nextBal = Number(Math.max(0, Number(document.getElementById('eu-bal').value || 0)).toFixed(2)), nextVault = Number(Math.max(0, Number(document.getElementById('eu-vault').value || 0)).toFixed(2)), vip = document.getElementById('eu-vip').value, frozen = !!document.getElementById('eu-frozen').checked, note = document.getElementById('eu-note').value.trim() || 'Admin edit'; st.balance = nextBal; st.vaultBalance = nextVault; st.updatedAt = now; writeMap(STATE_PREFIX + k, st); users[k] = Object.assign({}, prev, { username: prev.username || k, balance: nextBal, vaultBalance: nextVault, vipTier: vip, frozen: frozen, updatedAt: now }); writeMap(USERS_KEY, users); if (isCloudSync && fbRtdb) fbRtdb.ref('users/' + k).update({ balance: nextBal, vaultBalance: nextVault, vipTier: vip, frozen: frozen, updatedAt: now }).catch(function () {}); auditLog('edit_user', { user: k, balance: nextBal, frozen: frozen, note: note }); closeModal('edit-user-modal'); renderAll(); toast('User updated.', 'ok'); }
-
-    function toggleFreezeDirect(k) {
-      var users = readMap(USERS_KEY), prev = users[k] || {}, nextFrozen = !prev.frozen, now = Date.now();
-      users[k] = Object.assign({}, prev, { frozen: nextFrozen, updatedAt: now });
-      writeMap(USERS_KEY, users);
-      if (isCloudSync && fbRtdb) fbRtdb.ref('users/' + k).update({ frozen: nextFrozen, updatedAt: now }).catch(function () {});
-      auditLog('toggle_freeze', { user: k, frozen: nextFrozen });
-      renderAll();
-      openUserAnalytics(k);
-      toast(nextFrozen ? 'Account frozen.' : 'Account unfrozen.', 'ok');
-    }
-
-    function openUserAnalytics(k) {
-      var users = readMap(USERS_KEY), u = users[k] || {}, st = readMap(STATE_PREFIX + k) || {};
-      var rawBets = objToArray(u.betHistory).concat(objToArray(st.betHistory));
-      var bets = pairSplitBetsForAnalytics(rawBets);
-      var txs = objToArray(u.transactions).concat(objToArray(st.transactions));
-      var wagered = 0, payout = 0, wins = 0, byGame = {};
-      bets.forEach(function (b) {
-        var stake = Number(b.bet || 0), pay = Number(b.payout || 0), g = String(b.game || b.gameName || 'Game');
-        wagered += stake; payout += pay; if (pay > stake && stake > 0) wins++;
-        if (!byGame[g]) byGame[g] = { game: g, count: 0, wagered: 0, payout: 0 };
-        byGame[g].count++; byGame[g].wagered += stake; byGame[g].payout += pay;
-      });
-      var pnl = payout - wagered, winRate = bets.length ? Math.round((wins / bets.length) * 100) : 0;
-      var depSum = 0, wdSum = 0, pendingCnt = 0;
-      txs.forEach(function (t) { var amt = Number(t.amount || 0); if (t.status === 'Pending') pendingCnt++; if (t.status === 'Completed') { if (t.type === 'Deposit') depSum += amt; if (t.type === 'Withdraw') wdSum += amt; } });
-      var bal = getEffectiveUserBalance(k, users), vault = Number(st.vaultBalance != null ? st.vaultBalance : (u.vaultBalance || 0));
-      var activeRun = liveBetsCache.filter(function (lb) { return lb && lb.status === 'Running' && String(lb.username || '').toLowerCase() === k; });
-      document.getElementById('ua-title').textContent = 'Analytics — ' + (u.username || k);
-      document.getElementById('ua-sub').textContent = (u.vipTier || 'VIP 1') + ' • ' + (u.frozen ? 'FROZEN' : 'ACTIVE') + ' • Balance ' + fmtINR(bal) + ' • Vault ' + fmtINR(vault);
-      document.getElementById('ua-wagered').textContent = fmtINR(wagered);
-      document.getElementById('ua-payout').textContent = fmtINR(payout);
-      var pnlEl = document.getElementById('ua-pnl'); pnlEl.textContent = (pnl >= 0 ? '+' : '') + fmtINR(pnl); pnlEl.className = 'text-base font-black tabular-nums mt-0.5 ' + (pnl >= 0 ? 'text-emerald-400' : 'text-red-300');
-      document.getElementById('ua-winrate').textContent = winRate + '% (' + bets.length + ')';
-      var gKeys = Object.keys(byGame);
-      document.getElementById('ua-games-breakdown').innerHTML = !gKeys.length ? '<div class="text-slate-500">No game bets recorded yet.</div>' : gKeys.map(function (gk) { var item = byGame[gk]; return '<div class="flex justify-between py-1 border-b border-[#1c283a]"><span class="font-bold text-white">' + esc(item.game) + ' (' + item.count + ')</span><span class="text-slate-300 tabular-nums">' + fmtINR(item.wagered) + ' → ' + fmtINR(item.payout) + '</span></div>'; }).join('');
-      document.getElementById('ua-cashflow').innerHTML = '<div class="flex justify-between"><span>Approved Deposits</span><span class="font-bold text-emerald-400 tabular-nums">' + fmtINR(depSum) + '</span></div><div class="flex justify-between"><span>Approved Withdrawals</span><span class="font-bold text-amber-300 tabular-nums">' + fmtINR(wdSum) + '</span></div><div class="flex justify-between"><span>Pending Requests</span><span class="font-bold text-white tabular-nums">' + pendingCnt + '</span></div><div class="flex justify-between"><span>Running Bets Now</span><span class="font-bold text-[#60a5fa] tabular-nums">' + activeRun.length + '</span></div>';
-      document.getElementById('ua-bets-list').innerHTML = !bets.length ? '<div class="text-slate-500">No recent bets.</div>' : bets.slice(0, 20).map(function (b) { return '<div class="flex items-center justify-between py-1.5 px-2 rounded bg-[#111824]"><span class="font-bold text-white">' + esc(b.game || b.gameName || 'Game') + ' <span class="text-[10px] text-slate-400">(' + esc(b.status || 'Settled') + ')</span></span><span class="text-emerald-400 font-bold tabular-nums">' + fmtINR(b.bet || 0) + ' → ' + fmtINR(b.payout || 0) + '</span></div>'; }).join('');
-      var fBtn = document.getElementById('ua-freeze-btn'); fBtn.textContent = u.frozen ? 'Unfreeze Account' : 'Freeze Account'; fBtn.onclick = function () { toggleFreezeDirect(k); };
-      document.getElementById('ua-edit-btn').onclick = function () { closeModal('user-analytics-modal'); openEditUser(k); };
-      document.getElementById('ua-export-btn').onclick = function () { var blob = new Blob([JSON.stringify({ user: k, profile: u, state: st, bets: bets, summary: { wagered: wagered, payout: payout, pnl: pnl, winRate: winRate, depSum: depSum, wdSum: wdSum } }, null, 2)], { type: 'application/json' }); var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'betx-user-' + k + '.json'; a.click(); };
-      openAdminModalGuarded('user-analytics-modal');
-    }
-
-    function openProof(id) {
-      var q = readArr(PENDING_KEY), idx = q.findIndex(function (x) { return x && String(x.id) === String(id); }); if (idx === -1) { toast('Request not found.', 'err'); return; } var r = q[idx]; if (!r.proof) { toast('No proof image attached.', 'err'); return; }
-      var k = String(r.username || '').toLowerCase().trim(), users = readMap(USERS_KEY), u = users[k] || {}, st = readMap(STATE_PREFIX + k), curBal = getEffectiveUserBalance(k, users), amt = Number(r.amount || 0), refCode = extractRef(r), isValid = validRef(refCode), creditedList = Array.isArray(st.creditedRequestIds) ? st.creditedRequestIds : [], alreadyCredited = creditedList.indexOf(String(r.id)) !== -1;
-      document.getElementById('proof-title').textContent = 'Deposit Proof Verification — ' + (r.username || 'User'); document.getElementById('proof-img').src = r.proof; document.getElementById('proof-img-status').textContent = (r.proofName || 'Payment screenshot') + ' • ' + (isValid ? 'UTR Ready' : 'Check UTR');
-      document.getElementById('proof-user').textContent = (r.username || k) + (u.vipTier ? ' (' + u.vipTier + ')' : ''); document.getElementById('proof-user-bal').textContent = 'Current Balance: ' + fmtINR(curBal); document.getElementById('proof-amount').textContent = fmtINR(amt) + ' INR'; document.getElementById('proof-utr').textContent = refCode || 'Missing';
-      var utrBadge = document.getElementById('proof-utr-badge');
-      if (isValid) { utrBadge.className = 'px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-[10px] font-bold'; utrBadge.textContent = /^[0-9]{12}$/.test(refCode) ? '✓ Valid 12-Digit UTR' : '✓ Valid Ref Code'; }
-      else { utrBadge.className = 'px-2 py-0.5 rounded bg-red-950 border border-red-500/50 text-red-300 text-[10px] font-bold'; utrBadge.textContent = '✗ Invalid / Missing'; }
-      document.getElementById('proof-ledger-title').textContent = alreadyCredited ? 'Ledger Guard: Already Credited' : 'Ledger Guard: Ready';
-      document.getElementById('proof-ledger-sub').textContent = alreadyCredited ? 'This request ID is already in creditedRequestIds.' : 'First-time deposit ID • Atomic transaction lock active.';
-      var actionsEl = document.getElementById('proof-actions'), resolvedEl = document.getElementById('proof-resolved-note');
-      if (r.status === 'Pending') {
-        actionsEl.classList.remove('hidden'); resolvedEl.classList.add('hidden');
-        var appBtn = document.getElementById('proof-approve-btn'), rejBtn = document.getElementById('proof-reject-btn');
-        appBtn.textContent = 'Approve ' + fmtINR(amt); appBtn.disabled = !isValid || alreadyCredited;
-        appBtn.className = appBtn.disabled ? 'py-2.5 rounded-xl bg-slate-700 text-slate-400 text-xs font-black cursor-not-allowed' : 'py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#22c55e] text-white text-xs font-black';
-        appBtn.onclick = function () { handleReq(idx, 'approve'); closeModal('proof-modal'); };
-        rejBtn.onclick = function () { handleReq(idx, 'reject'); closeModal('proof-modal'); };
-      } else { actionsEl.classList.add('hidden'); resolvedEl.classList.remove('hidden'); resolvedEl.textContent = 'Already resolved: ' + r.status; }
-      openAdminModalGuarded('proof-modal');
-    }
-
-    function handleReq(idx, action) {
-      var q = readArr(PENDING_KEY), r = q[idx]; if (!r || r.status !== 'Pending') return;
-      var id = String(r.id || ('req_' + idx)); if (reqLock[id]) return; reqLock[id] = true;
-      var k = String(r.username || '').toLowerCase().trim(), a = Number(r.amount || 0);
-      if (action === 'approve' && r.type === 'Deposit' && !validRef(extractRef(r))) { toast('Invalid UTR/TxID.', 'err'); delete reqLock[id]; return; }
-      var users = readMap(USERS_KEY), st = readMap(STATE_PREFIX + k); st.creditedRequestIds = Array.isArray(st.creditedRequestIds) ? st.creditedRequestIds : [];
-      var base = getEffectiveUserBalance(k, users), next = base, status = action === 'approve' ? 'Completed' : 'Rejected', now = Date.now(), doCredit = false, doLegacyDeduct = false, doRefund = false;
-      if (action === 'approve') {
-        if ((r.type === 'Deposit' || r.type === 'Referral') && st.creditedRequestIds.indexOf(id) === -1) { next = Number((base + a).toFixed(2)); doCredit = true; st.creditedRequestIds.push(id); }
-        else if (r.type === 'Withdraw' && r.deducted !== true) { var dk = 'wd_d_' + id; if (st.creditedRequestIds.indexOf(dk) === -1) { next = Number(Math.max(0, base - a).toFixed(2)); doLegacyDeduct = true; st.creditedRequestIds.push(dk); } }
-      } else if (r.type === 'Withdraw' && r.deducted === true) { var rk = 'wd_r_' + id; if (st.creditedRequestIds.indexOf(rk) === -1) { next = Number((base + a).toFixed(2)); doRefund = true; st.creditedRequestIds.push(rk); } }
-      r.status = status; r.resolvedAt = now; delete r.proof; delete r.proofName;
-      st.balance = next; st.updatedAt = now; writeMap(STATE_PREFIX + k, st); users[k] = Object.assign({}, users[k] || { username: r.username }, { balance: next, updatedAt: now }); writeMap(USERS_KEY, users); writeArr(PENDING_KEY, q);
-      if (isCloudSync && fbRtdb) {
-        var patch = { status: status, resolvedAt: now, proof: null, proofName: null };
-        fbRtdb.ref('pendingRequests/' + id).update(patch).catch(function () {}); fbRtdb.ref('users/' + k + '/transactions/' + id).update(patch).catch(function () {});
-        if (doCredit) fbRtdb.ref('users/' + k + '/creditedDeposits/' + id).transaction(function (c) { return c ? undefined : { amount: a, ts: now }; }, function (e, ok) { if (!e && ok) fbRtdb.ref('users/' + k).update({ balance: Number((Number(base || 0) + a).toFixed(2)), updatedAt: now }); });
-        else if (doLegacyDeduct) fbRtdb.ref('users/' + k + '/deductedWithdraws/' + id).transaction(function (c) { return c ? undefined : { amount: a, ts: now }; }, function (e, ok) { if (!e && ok) fbRtdb.ref('users/' + k).update({ balance: Number(Math.max(0, Number(base || 0) - a).toFixed(2)), updatedAt: now }); });
-        else if (doRefund) fbRtdb.ref('users/' + k + '/refundedWithdraws/' + id).transaction(function (c) { return c ? undefined : { amount: a, ts: now }; }, function (e, ok) { if (!e && ok) fbRtdb.ref('users/' + k).update({ balance: Number((Number(base || 0) + a).toFixed(2)), updatedAt: now }); });
-      }
-      auditLog('req_' + action, { id: id, user: k, type: r.type, amount: a }); delete reqLock[id]; renderAll(); toast(r.type + ' ' + status + '.', 'ok');
-    }
+    function toggleFreezeDirect(k) { var users = readMap(USERS_KEY), prev = users[k] || {}, nextFrozen = !prev.frozen, now = Date.now(); users[k] = Object.assign({}, prev, { frozen: nextFrozen, updatedAt: now }); writeMap(USERS_KEY, users); if (isCloudSync && fbRtdb) fbRtdb.ref('users/' + k).update({ frozen: nextFrozen, updatedAt: now }).catch(function () {}); auditLog('toggle_freeze', { user: k, frozen: nextFrozen }); renderAll(); openUserAnalytics(k); toast(nextFrozen ? 'Account frozen.' : 'Account unfrozen.', 'ok'); }
+    function openUserAnalytics(k) { var users = readMap(USERS_KEY), u = users[k] || {}, st = readMap(STATE_PREFIX + k) || {}, bets = pairSplitBetsForAnalytics(objToArray(u.betHistory).concat(objToArray(st.betHistory))), txs = objToArray(u.transactions).concat(objToArray(st.transactions)); var wagered = 0, payout = 0, wins = 0, byGame = {}; bets.forEach(function (b) { var stake = Number(b.bet || 0), pay = Number(b.payout || 0), g = String(b.game || b.gameName || 'Game'); wagered += stake; payout += pay; if (pay > stake && stake > 0) wins++; if (!byGame[g]) byGame[g] = { game: g, count: 0, wagered: 0, payout: 0 }; byGame[g].count++; byGame[g].wagered += stake; byGame[g].payout += pay; }); var pnl = payout - wagered, winRate = bets.length ? Math.round((wins / bets.length) * 100) : 0, depSum = 0, wdSum = 0, pendingCnt = 0; txs.forEach(function (t) { var amt = Number(t.amount || 0); if (t.status === 'Pending') pendingCnt++; if (t.status === 'Completed') { if (t.type === 'Deposit') depSum += amt; if (t.type === 'Withdraw') wdSum += amt; } }); var bal = getEffectiveUserBalance(k, users), vault = Number(st.vaultBalance != null ? st.vaultBalance : (u.vaultBalance || 0)), activeRun = liveBetsCache.filter(function (lb) { return lb && lb.status === 'Running' && String(lb.username || '').toLowerCase() === k; }); document.getElementById('ua-title').textContent = 'Analytics — ' + (u.username || k); document.getElementById('ua-sub').textContent = (u.vipTier || 'VIP 1') + ' • ' + (u.frozen ? 'FROZEN' : 'ACTIVE') + ' • Balance ' + fmtINR(bal) + ' • Vault ' + fmtINR(vault); document.getElementById('ua-wagered').textContent = fmtINR(wagered); document.getElementById('ua-payout').textContent = fmtINR(payout); var pnlEl = document.getElementById('ua-pnl'); pnlEl.textContent = (pnl >= 0 ? '+' : '') + fmtINR(pnl); pnlEl.className = 'text-base font-black tabular-nums mt-0.5 ' + (pnl >= 0 ? 'text-emerald-400' : 'text-red-300'); document.getElementById('ua-winrate').textContent = winRate + '% (' + bets.length + ')'; var gKeys = Object.keys(byGame); document.getElementById('ua-games-breakdown').innerHTML = !gKeys.length ? '<div class="text-slate-500">No game bets recorded yet.</div>' : gKeys.map(function (gk) { var item = byGame[gk]; return '<div class="flex justify-between py-1 border-b border-[#1c283a]"><span class="font-bold text-white">' + esc(item.game) + ' (' + item.count + ')</span><span class="text-slate-300 tabular-nums">' + fmtINR(item.wagered) + ' → ' + fmtINR(item.payout) + '</span></div>'; }).join(''); document.getElementById('ua-cashflow').innerHTML = '<div class="flex justify-between"><span>Approved Deposits</span><span class="font-bold text-emerald-400 tabular-nums">' + fmtINR(depSum) + '</span></div><div class="flex justify-between"><span>Approved Withdrawals</span><span class="font-bold text-amber-300 tabular-nums">' + fmtINR(wdSum) + '</span></div><div class="flex justify-between"><span>Pending Requests</span><span class="font-bold text-white tabular-nums">' + pendingCnt + '</span></div><div class="flex justify-between"><span>Running Bets Now</span><span class="font-bold text-[#60a5fa] tabular-nums">' + activeRun.length + '</span></div>'; document.getElementById('ua-bets-list').innerHTML = !bets.length ? '<div class="text-slate-500">No recent bets.</div>' : bets.slice(0, 20).map(function (b) { return '<div class="flex items-center justify-between py-1.5 px-2 rounded bg-[#111824]"><span class="font-bold text-white">' + esc(b.game || b.gameName || 'Game') + ' <span class="text-[10px] text-slate-400">(' + esc(b.status || 'Settled') + ')</span></span><span class="text-emerald-400 font-bold tabular-nums">' + fmtINR(b.bet || 0) + ' → ' + fmtINR(b.payout || 0) + '</span></div>'; }).join(''); var fBtn = document.getElementById('ua-freeze-btn'); fBtn.textContent = u.frozen ? 'Unfreeze Account' : 'Freeze Account'; fBtn.onclick = function () { toggleFreezeDirect(k); }; document.getElementById('ua-edit-btn').onclick = function () { closeModal('user-analytics-modal'); openEditUser(k); }; document.getElementById('ua-export-btn').onclick = function () { var blob = new Blob([JSON.stringify({ user: k, profile: u, state: st, bets: bets, summary: { wagered: wagered, payout: payout, pnl: pnl, winRate: winRate, depSum: depSum, wdSum: wdSum } }, null, 2)], { type: 'application/json' }); var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'betx-user-' + k + '.json'; a.click(); }; openAdminModalGuarded('user-analytics-modal'); }
+    function openProof(id) { var q = readArr(PENDING_KEY), idx = q.findIndex(function (x) { return x && String(x.id) === String(id); }); if (idx === -1) { toast('Request not found.', 'err'); return; } var r = q[idx]; if (!r.proof) { toast('No proof image attached.', 'err'); return; } var k = String(r.username || '').toLowerCase().trim(), users = readMap(USERS_KEY), u = users[k] || {}, st = readMap(STATE_PREFIX + k), curBal = getEffectiveUserBalance(k, users), amt = Number(r.amount || 0), refCode = extractRef(r), isValid = validRef(refCode), creditedList = Array.isArray(st.creditedRequestIds) ? st.creditedRequestIds : [], alreadyCredited = creditedList.indexOf(String(r.id)) !== -1; document.getElementById('proof-title').textContent = 'Deposit Proof Verification — ' + (r.username || 'User'); document.getElementById('proof-img').src = r.proof; document.getElementById('proof-img-status').textContent = (r.proofName || 'Payment screenshot') + ' • ' + (isValid ? 'UTR Ready' : 'Check UTR'); document.getElementById('proof-user').textContent = (r.username || k) + (u.vipTier ? ' (' + u.vipTier + ')' : ''); document.getElementById('proof-user-bal').textContent = 'Current Balance: ' + fmtINR(curBal); document.getElementById('proof-amount').textContent = fmtINR(amt) + ' INR'; document.getElementById('proof-utr').textContent = refCode || 'Missing'; var utrBadge = document.getElementById('proof-utr-badge'); if (isValid) { utrBadge.className = 'px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-[10px] font-bold'; utrBadge.textContent = /^[0-9]{12}$/.test(refCode) ? '✓ Valid 12-Digit UTR' : '✓ Valid Ref Code'; } else { utrBadge.className = 'px-2 py-0.5 rounded bg-red-950 border border-red-500/50 text-red-300 text-[10px] font-bold'; utrBadge.textContent = '✗ Invalid / Missing'; } document.getElementById('proof-ledger-title').textContent = alreadyCredited ? 'Ledger Guard: Already Credited' : 'Ledger Guard: Ready'; document.getElementById('proof-ledger-sub').textContent = alreadyCredited ? 'This request ID is already in creditedRequestIds.' : 'First-time deposit ID • Atomic transaction lock active.'; var actionsEl = document.getElementById('proof-actions'), resolvedEl = document.getElementById('proof-resolved-note'); if (r.status === 'Pending') { actionsEl.classList.remove('hidden'); resolvedEl.classList.add('hidden'); var appBtn = document.getElementById('proof-approve-btn'), rejBtn = document.getElementById('proof-reject-btn'); appBtn.textContent = 'Approve ' + fmtINR(amt); appBtn.disabled = !isValid || alreadyCredited; appBtn.className = appBtn.disabled ? 'py-2.5 rounded-xl bg-slate-700 text-slate-400 text-xs font-black cursor-not-allowed' : 'py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#22c55e] text-white text-xs font-black'; appBtn.onclick = function () { handleReq(idx, 'approve'); closeModal('proof-modal'); }; rejBtn.onclick = function () { handleReq(idx, 'reject'); closeModal('proof-modal'); }; } else { actionsEl.classList.add('hidden'); resolvedEl.classList.remove('hidden'); resolvedEl.textContent = 'Already resolved: ' + r.status; } openAdminModalGuarded('proof-modal'); }
+    function handleReq(idx, action) { var q = readArr(PENDING_KEY), r = q[idx]; if (!r || r.status !== 'Pending') return; var id = String(r.id || ('req_' + idx)); if (reqLock[id]) return; reqLock[id] = true; var k = String(r.username || '').toLowerCase().trim(), a = Number(r.amount || 0); if (action === 'approve' && r.type === 'Deposit' && !validRef(extractRef(r))) { toast('Invalid UTR/TxID.', 'err'); delete reqLock[id]; return; } var users = readMap(USERS_KEY), st = readMap(STATE_PREFIX + k); st.creditedRequestIds = Array.isArray(st.creditedRequestIds) ? st.creditedRequestIds : []; var base = getEffectiveUserBalance(k, users), next = base, status = action === 'approve' ? 'Completed' : 'Rejected', now = Date.now(), doCredit = false, doLegacyDeduct = false, doRefund = false; if (action === 'approve') { if ((r.type === 'Deposit' || r.type === 'Referral') && st.creditedRequestIds.indexOf(id) === -1) { next = Number((base + a).toFixed(2)); doCredit = true; st.creditedRequestIds.push(id); } else if (r.type === 'Withdraw' && r.deducted !== true) { var dk = 'wd_d_' + id; if (st.creditedRequestIds.indexOf(dk) === -1) { next = Number(Math.max(0, base - a).toFixed(2)); doLegacyDeduct = true; st.creditedRequestIds.push(dk); } } } else if (r.type === 'Withdraw' && r.deducted === true) { var rk = 'wd_r_' + id; if (st.creditedRequestIds.indexOf(rk) === -1) { next = Number((base + a).toFixed(2)); doRefund = true; st.creditedRequestIds.push(rk); } } r.status = status; r.resolvedAt = now; delete r.proof; delete r.proofName; st.balance = next; st.updatedAt = now; writeMap(STATE_PREFIX + k, st); users[k] = Object.assign({}, users[k] || { username: r.username }, { balance: next, updatedAt: now }); writeMap(USERS_KEY, users); writeArr(PENDING_KEY, q); if (isCloudSync && fbRtdb) { var patch = { status: status, resolvedAt: now, proof: null, proofName: null }; fbRtdb.ref('pendingRequests/' + id).update(patch).catch(function () {}); fbRtdb.ref('users/' + k + '/transactions/' + id).update(patch).catch(function () {}); if (doCredit) fbRtdb.ref('users/' + k + '/creditedDeposits/' + id).transaction(function (c) { return c ? undefined : { amount: a, ts: now }; }, function (e, ok) { if (!e && ok) fbRtdb.ref('users/' + k).update({ balance: Number((Number(base || 0) + a).toFixed(2)), updatedAt: now }); }); else if (doLegacyDeduct) fbRtdb.ref('users/' + k + '/deductedWithdraws/' + id).transaction(function (c) { return c ? undefined : { amount: a, ts: now }; }, function (e, ok) { if (!e && ok) fbRtdb.ref('users/' + k).update({ balance: Number(Math.max(0, Number(base || 0) - a).toFixed(2)), updatedAt: now }); }); else if (doRefund) fbRtdb.ref('users/' + k + '/refundedWithdraws/' + id).transaction(function (c) { return c ? undefined : { amount: a, ts: now }; }, function (e, ok) { if (!e && ok) fbRtdb.ref('users/' + k).update({ balance: Number((Number(base || 0) + a).toFixed(2)), updatedAt: now }); }); } auditLog('req_' + action, { id: id, user: k, type: r.type, amount: a }); delete reqLock[id]; renderAll(); toast(r.type + ' ' + status + '.', 'ok'); }
     function adminApproveAllPending() { var q = readArr(PENDING_KEY); for (var i = 0; i < q.length; i++) if (q[i] && q[i].status === 'Pending' && (q[i].type !== 'Deposit' || validRef(extractRef(q[i])))) handleReq(i, 'approve'); }
-
     function addGiftCode() { var c = document.getElementById('gift-code').value.trim().toUpperCase(), a = Number(document.getElementById('gift-amt').value || 0), m = Number(document.getElementById('gift-max').value || 0); if (!c || !a) return; giftsCache[c] = { code: c, amount: a, maxUses: m, usedCount: 0, active: true }; writeMap(GIFTS_KEY, giftsCache); if (isCloudSync && fbRtdb) fbRtdb.ref('betx/giftCodes/' + c).set(giftsCache[c]).catch(function () {}); renderAll(); toast('Gift saved.', 'ok'); }
     function addGateway() { var t = document.getElementById('gw-type').value, net = document.getElementById('gw-net').value, n = document.getElementById('gw-name').value.trim(), u = document.getElementById('gw-upi').value.trim(); if (!n || !u) { toast('Enter label and UPI/address.', 'err'); return; } var l = readArr(GATEWAYS_KEY); l.unshift({ id: 'gw_' + Date.now(), type: t, currency: t === 'usdt' ? 'USDT' : 'INR', network: net, name: n, upi: u, active: true, updatedAt: Date.now() }); writeArr(GATEWAYS_KEY, l); if (isCloudSync && fbRtdb) fbRtdb.ref('betx/gateways').set(l).catch(function () {}); cancelGatewayEdit(); renderAll(); toast('Gateway added.', 'ok'); }
     function editGateway(i) { var l = readArr(GATEWAYS_KEY), g = l[i]; if (!g) return; editingGwIdx = i; document.getElementById('gw-type').value = g.type || 'upi'; document.getElementById('gw-net').value = g.network || 'UPI'; document.getElementById('gw-name').value = g.name || ''; document.getElementById('gw-upi').value = g.upi || ''; var b = document.getElementById('gw-submit-btn'); b.textContent = 'Save Gateway Changes'; b.setAttribute('onclick', 'saveGatewayEdit()'); document.getElementById('gw-cancel-btn').classList.remove('hidden'); }
@@ -758,32 +498,16 @@
     function saveP2pAdEdit() { if (!editingAdId) return addP2pAd(); var l = readArr(P2P_ADS_KEY), idx = l.findIndex(function (x) { return x && String(x.id) === editingAdId; }); if (idx === -1) return; var patch = { side: document.getElementById('ad-side').value, merchant: document.getElementById('ad-merchant').value.trim(), rate: Number(document.getElementById('ad-rate').value || 0), method: document.getElementById('ad-method').value.trim() || 'UPI', updatedAt: Date.now() }; l[idx] = Object.assign({}, l[idx], patch); writeArr(P2P_ADS_KEY, l); if (isCloudSync && fbRtdb) fbRtdb.ref('betx/p2pAds/' + editingAdId).update(patch).catch(function () {}); auditLog('edit_p2p_ad', { id: editingAdId }); cancelAdEdit(); renderAll(); toast('P2P Ad updated.', 'ok'); }
     function cancelAdEdit() { editingAdId = ''; document.getElementById('ad-merchant').value = ''; document.getElementById('ad-rate').value = ''; var b = document.getElementById('ad-submit-btn'); b.textContent = '+ Post P2P Ad'; b.setAttribute('onclick', 'addP2pAd()'); document.getElementById('ad-cancel-btn').classList.add('hidden'); }
     function deleteP2pAd(id) { var l = readArr(P2P_ADS_KEY).filter(function (x) { return x && String(x.id) !== String(id); }); writeArr(P2P_ADS_KEY, l); if (isCloudSync && fbRtdb) fbRtdb.ref('betx/p2pAds/' + id).remove().catch(function () {}); auditLog('delete_p2p_ad', { id: id }); renderAll(); toast('P2P Ad deleted.', 'ok'); }
-    function saveRiskFlags() {
-      var m = !!document.getElementById('risk-maint').checked;
-      var f = !!document.getElementById('risk-freeze').checked;
-      var b = document.getElementById('risk-banner').value.trim();
-      adminFreezeAllCache = f;
-      try { localStorage.setItem('betx_risk_control', JSON.stringify({ frozen: f, freezeAll: f, maintenance: m })); } catch (e) {}
-      if (isCloudSync && fbRtdb) {
-        fbRtdb.ref('settings/maintenance').set(m).catch(function () {});
-        fbRtdb.ref('betx/settings/freezeAll').set(f).catch(function () {});
-        fbRtdb.ref('announcement').set({ active: !!b, text: b }).catch(function () {});
-      }
-      auditLog('risk_flags', { maintenance: m, freezeAll: f, banner: b });
-      toast('Risk settings saved.', 'ok');
-    }
+    function saveRiskFlags() { var m = !!document.getElementById('risk-maint').checked, f = !!document.getElementById('risk-freeze').checked, b = document.getElementById('risk-banner').value.trim(); adminFreezeAllCache = f; try { localStorage.setItem('betx_risk_control', JSON.stringify({ frozen: f, freezeAll: f, maintenance: m })); } catch (e) {} if (isCloudSync && fbRtdb) { fbRtdb.ref('settings/maintenance').set(m).catch(function () {}); fbRtdb.ref('betx/settings/freezeAll').set(f).catch(function () {}); fbRtdb.ref('announcement').set({ active: !!b, text: b }).catch(function () {}); } auditLog('risk_flags', { maintenance: m, freezeAll: f, banner: b }); toast('Risk settings saved.', 'ok'); }
     function manualAdjust(mode) { var u = document.getElementById('adj-user').value.trim(), k = u.toLowerCase(), a = Number(document.getElementById('adj-amt').value || 0); if (!k || !a) return; var users = readMap(USERS_KEY), st = readMap(STATE_PREFIX + k), base = getEffectiveUserBalance(k, users), next = Number((mode === 'add' ? base + a : Math.max(0, base - a)).toFixed(2)), now = Date.now(); st.balance = next; st.updatedAt = now; writeMap(STATE_PREFIX + k, st); users[k] = Object.assign({}, users[k] || { username: u }, { balance: next, updatedAt: now }); writeMap(USERS_KEY, users); if (isCloudSync && fbRtdb) fbRtdb.ref('users/' + k).update({ balance: next, updatedAt: now }).catch(function () {}); renderAll(); toast('Adjusted.', 'ok'); }
     function clearSettledLiveBets() { liveBetsCache = liveBetsCache.filter(function (b) { return b && b.status === 'Running'; }); renderAll(); }
 
     function renderAll() {
-      populateCategorySelects();
-      populateFeaturedGameSelect();
+      populateCategorySelects(); populateFeaturedGameSelect();
       var cats = readCategories(), catBox = document.getElementById('categories-list');
       if (catBox) catBox.innerHTML = cats.map(function (c, i) { return '<div class="p-2.5 rounded-lg bg-[#0b1018] border border-[#233146] flex items-center justify-between gap-2 text-xs"><span class="font-bold text-white">' + esc(c) + '</span><div class="flex gap-1.5"><button type="button" onclick="renameCategory(' + i + ')" class="px-2 py-1 rounded bg-[#16202e] text-[#60a5fa] font-bold">Rename</button><button type="button" onclick="deleteCategory(' + i + ')" class="px-2 py-1 rounded bg-red-950 text-red-300 font-bold">Delete</button></div></div>'; }).join('');
-
       var featured = getFeaturedGamesOrdered(), lfBox = document.getElementById('lobby-features-list');
       if (lfBox) lfBox.innerHTML = !featured.length ? '<div class="text-center text-xs text-slate-500 py-4">No games in top Featured Lobby yet. Pick one above.</div>' : featured.map(function (g, i) { return '<div class="p-2.5 rounded-lg bg-[#0b1018] border border-[#233146] flex items-center justify-between gap-2 text-xs"><div class="min-w-0 flex items-center gap-2"><span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-black text-[10px]">#' + (i + 1) + '</span><span class="font-bold text-white truncate">' + esc((g.icon || '🎮') + ' ' + (g.name || g.id)) + '</span></div><div class="flex gap-1.5 shrink-0"><button type="button" onclick="moveFeaturedGame(\'' + esc(g.id) + '\',-1)" class="px-2 py-1 rounded bg-[#16202e] text-slate-200 font-bold">↑</button><button type="button" onclick="moveFeaturedGame(\'' + esc(g.id) + '\',1)" class="px-2 py-1 rounded bg-[#16202e] text-slate-200 font-bold">↓</button><button type="button" onclick="removeGameFromFeaturedLobby(\'' + esc(g.id) + '\')" class="px-2 py-1 rounded bg-red-950 text-red-300 font-bold">Remove</button></div></div>'; }).join('');
-
       var users = readMap(USERS_KEY), uKeys = Object.keys(users), q = readArr(PENDING_KEY), games = readArr(GAMES_KEY), ads = readArr(P2P_ADS_KEY);
       var depAmt = 0, wdAmt = 0, depCnt = 0, wdCnt = 0, flgCnt = 0, totalBal = 0;
       uKeys.forEach(function (k) { totalBal += getEffectiveUserBalance(k, users); });
@@ -791,8 +515,7 @@
       document.getElementById('kpi-users').textContent = String(uKeys.length); document.getElementById('kpi-dep-count').textContent = depCnt + ' Pending'; document.getElementById('kpi-wd-count').textContent = wdCnt + ' Pending';
       document.getElementById('kpi-dep-amt').textContent = fmtINR(depAmt); document.getElementById('kpi-wd-amt').textContent = fmtINR(wdAmt); document.getElementById('kpi-total-bal').textContent = fmtINR(totalBal) + ' INR'; document.getElementById('top-held-bal').textContent = fmtINR(wdAmt); document.getElementById('nav-pending-badge').textContent = String(depCnt + wdCnt);
       document.getElementById('cnt-all').textContent = String(q.length); document.getElementById('cnt-dep').textContent = String(q.filter(function (r) { return r.type === 'Deposit'; }).length); document.getElementById('cnt-wd').textContent = String(q.filter(function (r) { return r.type === 'Withdraw'; }).length); document.getElementById('cnt-flg').textContent = String(flgCnt);
-      var srch = (document.getElementById('req-search').value || '').toLowerCase().trim();
-      var rows = q.map(function (r, idx) { return { r: r, idx: idx }; }).filter(function (it) { var r = it.r; if (reqTab === 'Deposit' && r.type !== 'Deposit') return false; if (reqTab === 'Withdraw' && r.type !== 'Withdraw') return false; if (reqTab === 'Flagged' && !(r.status === 'Pending' && r.type === 'Deposit' && !validRef(extractRef(r)))) return false; return !srch || (String(r.username || '') + ' ' + extractRef(r)).toLowerCase().indexOf(srch) !== -1; });
+      var srch = (document.getElementById('req-search').value || '').toLowerCase().trim(), rows = q.map(function (r, idx) { return { r: r, idx: idx }; }).filter(function (it) { var r = it.r; if (reqTab === 'Deposit' && r.type !== 'Deposit') return false; if (reqTab === 'Withdraw' && r.type !== 'Withdraw') return false; if (reqTab === 'Flagged' && !(r.status === 'Pending' && r.type === 'Deposit' && !validRef(extractRef(r)))) return false; return !srch || (String(r.username || '') + ' ' + extractRef(r)).toLowerCase().indexOf(srch) !== -1; });
       document.getElementById('req-tbody').innerHTML = !rows.length ? '<tr><td colspan="7" class="py-8 text-center text-slate-400">No requests.</td></tr>' : rows.map(function (it) { var r = it.r, p = r.status === 'Pending', pill = r.type === 'Deposit' ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40' : 'bg-amber-500/15 text-amber-300 border-amber-500/40', proof = r.proof ? '<button type="button" onclick="openProof(\'' + esc(r.id) + '\')" class="text-[#60a5fa] hover:underline font-semibold">🖼 View Proof</button>' : '<span class="text-slate-500">—</span>', acts = p ? '<div class="inline-flex gap-1.5"><button type="button" onclick="handleReq(' + it.idx + ',\'approve\')" class="px-2.5 py-1 rounded bg-[#16a34a] text-white font-bold">Approve</button><button type="button" onclick="handleReq(' + it.idx + ',\'reject\')" class="px-2.5 py-1 rounded bg-red-950 border border-red-500/50 text-red-200 font-bold">Reject</button></div>' : '<span class="text-[11px] font-bold text-slate-400">' + esc(r.status) + '</span>'; return '<tr class="hover:bg-[#151f2e]"><td class="py-3 px-4 font-bold text-white">' + esc(r.username) + '</td><td class="py-3 px-3"><span class="px-2 py-0.5 rounded border text-[10px] font-bold ' + pill + '">' + esc(r.type) + '</span></td><td class="py-3 px-3 font-extrabold text-white tabular-nums">' + fmtINR(r.amount) + '</td><td class="py-3 px-3 text-slate-300 font-mono text-[11px]">' + esc(extractRef(r) || '—') + '</td><td class="py-3 px-3">' + proof + '</td><td class="py-3 px-3 text-slate-400">' + new Date(r.createdAt || Date.now()).toLocaleTimeString() + '</td><td class="py-3 px-4 text-right">' + acts + '</td></tr>'; }).join('');
       var running = liveBetsCache.filter(function (b) { return b && b.status === 'Running'; });
       document.getElementById('live-exp-val').textContent = fmtINR(running.reduce(function (s, b) { return s + Number(b.betAmount || 0); }, 0)); document.getElementById('live-run-cnt').textContent = running.length + ' bets';
@@ -810,11 +533,9 @@
 
     window.addEventListener('popstate', function () {
       if (bxAdminIgnorePop) { bxAdminIgnorePop = false; bxAdminModalPushed = false; return; }
-      bxAdminModalPushed = false;
-      var closed = false;
+      bxAdminModalPushed = false; var closed = false;
       ['user-analytics-modal', 'proof-modal', 'edit-game-modal', 'edit-user-modal'].forEach(function (id) { var el = document.getElementById(id); if (el && !el.classList.contains('hidden')) { el.classList.add('hidden'); closed = true; } });
-      if (closed) return;
-      var dash = document.getElementById('sec-queue');
+      if (closed) return; var dash = document.getElementById('sec-queue');
       if (dash && dash.classList.contains('hidden')) { switchAdminTab('dashboard'); try { history.pushState({ bxAdminDash: true }, '', location.href); } catch (e) {} }
     });
 
@@ -825,28 +546,11 @@
           var app = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
           fbRtdb = firebase.database(app); isCloudSync = true;
           fbRtdb.ref('pendingRequests').on('value', function (s) { var v = s.val(); if (v && typeof v === 'object') { var prev = {}; readArr(PENDING_KEY).forEach(function (x) { if (x.proof) prev[x.id] = x.proof; }); writeArr(PENDING_KEY, Object.keys(v).map(function (k) { var o = Object.assign({ id: k }, v[k]); if (!o.proof && prev[k]) o.proof = prev[k]; return o; }).sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); })); renderAll(); } });
-          fbRtdb.ref('users').on('value', function (s) {
-            var v = s.val();
-            if (!v || typeof v !== 'object') return;
-            var prevUsers = readMap(USERS_KEY);
-            Object.keys(v).forEach(function (k) {
-              var cloudU = v[k] || {}, localU = prevUsers[k] || {}, st = readMap(STATE_PREFIX + k) || {};
-              var cBal = Number(cloudU.balance);
-              if (!isNaN(cBal) && Number(cloudU.updatedAt || 0) >= Number(localU.updatedAt || 0)) {
-                st.balance = cBal; st.updatedAt = Number(cloudU.updatedAt || Date.now());
-                writeMap(STATE_PREFIX + k, st);
-              }
-            });
-            writeMap(USERS_KEY, v); renderAll();
-          });
+          fbRtdb.ref('users').on('value', function (s) { var v = s.val(); if (!v || typeof v !== 'object') return; var prevUsers = readMap(USERS_KEY); Object.keys(v).forEach(function (k) { var cloudU = v[k] || {}, localU = prevUsers[k] || {}, st = readMap(STATE_PREFIX + k) || {}, cBal = Number(cloudU.balance); if (!isNaN(cBal) && Number(cloudU.updatedAt || 0) >= Number(localU.updatedAt || 0)) { st.balance = cBal; st.updatedAt = Number(cloudU.updatedAt || Date.now()); writeMap(STATE_PREFIX + k, st); } }); writeMap(USERS_KEY, v); renderAll(); });
           fbRtdb.ref('betx/games').on('value', function (s) {
             var v = s.val();
-            if (v && typeof v === 'object') {
-              mergeGamesCatalog(v);
-              renderAll();
-            } else if (!readArr(GAMES_KEY).length) {
-              renderAll();
-            }
+            if (v && typeof v === 'object') { mergeGamesCatalog(v); renderAll(); }
+            else if (!readArr(GAMES_KEY).length) { renderAll(); }
           });
           fbRtdb.ref('betx/categories').on('value', function (s) { if (Array.isArray(s.val()) && s.val().length) { writeArr(CATS_KEY, s.val()); renderAll(); } });
           fbRtdb.ref('betx/giftCodes').on('value', function (s) { giftsCache = s.val() || {}; renderAll(); });
@@ -854,18 +558,8 @@
           fbRtdb.ref('betx/p2pAds').on('value', function (s) { var v = s.val(); if (v && typeof v === 'object') { writeArr(P2P_ADS_KEY, Object.keys(v).map(function (k) { return Object.assign({ id: k }, v[k]); })); renderAll(); } });
           fbRtdb.ref('betx/liveBets').limitToLast(50).on('value', function (s) { var v = s.val(); liveBetsCache = v ? Object.keys(v).map(function (k) { return Object.assign({ roundId: k }, v[k]); }).sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); }) : []; renderAll(); });
           fbRtdb.ref('betx/settings/renderUrl').on('value', function (s) { if (s.val() != null) { localStorage.setItem(RENDER_URL_KEY, String(s.val())); if (rInp && document.activeElement !== rInp) rInp.value = String(s.val()); } });
-          fbRtdb.ref('betx/settings/freezeAll').on('value', function (s) {
-            if (s.val() == null) return;
-            adminFreezeAllCache = s.val() === true;
-            var cb = document.getElementById('risk-freeze');
-            if (cb && document.activeElement !== cb) cb.checked = adminFreezeAllCache;
-            try { localStorage.setItem('betx_risk_control', JSON.stringify({ frozen: adminFreezeAllCache, freezeAll: adminFreezeAllCache })); } catch (e) {}
-          });
-          fbRtdb.ref('settings/maintenance').on('value', function (s) {
-            if (s.val() == null) return;
-            var cb = document.getElementById('risk-maint');
-            if (cb && document.activeElement !== cb) cb.checked = s.val() === true;
-          });
+          fbRtdb.ref('betx/settings/freezeAll').on('value', function (s) { if (s.val() == null) return; adminFreezeAllCache = s.val() === true; var cb = document.getElementById('risk-freeze'); if (cb && document.activeElement !== cb) cb.checked = adminFreezeAllCache; try { localStorage.setItem('betx_risk_control', JSON.stringify({ frozen: adminFreezeAllCache, freezeAll: adminFreezeAllCache })); } catch (e) {} });
+          fbRtdb.ref('settings/maintenance').on('value', function (s) { if (s.val() == null) return; var cb = document.getElementById('risk-maint'); if (cb && document.activeElement !== cb) cb.checked = s.val() === true; });
         }
       } catch (e) { isCloudSync = false; }
       switchAdminTab('dashboard');
