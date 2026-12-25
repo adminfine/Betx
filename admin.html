@@ -520,31 +520,40 @@
     function saveRenderUrl(v) { var clean = String(v || '').trim().replace(/\/+$/, ''); try { localStorage.setItem(RENDER_URL_KEY, clean); } catch (e) {} if (isCloudSync && fbRtdb) fbRtdb.ref('betx/settings/renderUrl').set(clean).catch(function () {}); toast('Render URL saved.', 'ok'); }
 
     function publishNewGame() {
-      var name = document.getElementById('new-game-name').value.trim(), cat = document.getElementById('new-game-cat').value.trim() || 'Originals', icon = document.getElementById('new-game-icon').value.trim() || '🎮', thumb = newThumbData || document.getElementById('new-game-thumb-url').value.trim(), html = document.getElementById('new-game-html').value.trim();
-      if (!name || !html) { toast('Enter game name and HTML.', 'err'); return; }
-      var cfg = { rtp: Math.min(99.9, Math.max(1, Number(document.getElementById('new-game-rtp').value) || 96)), minBet: Math.max(1, Number(document.getElementById('new-game-minbet').value) || 10), maxBet: Math.max(10, Number(document.getElementById('new-game-maxbet').value) || 50000), freezeAll: false };
+      var nameEl = document.getElementById('new-game-name');
+      var htmlEl = document.getElementById('new-game-html');
+      var name = (nameEl && nameEl.value || '').trim();
+      var html = (htmlEl && htmlEl.value || '').trim();
+      var cat = (document.getElementById('new-game-cat').value || 'Originals').trim();
+      var icon = (document.getElementById('new-game-icon').value || '🎮').trim() || '🎮';
+      var thumb = newThumbData || (document.getElementById('new-game-thumb-url').value || '').trim();
+      if (!name) { toast('Enter a game name.', 'err'); return; }
+      if (!html) { toast('Paste single-file game HTML or upload .html.', 'err'); return; }
+      var rtpRaw = Number(document.getElementById('new-game-rtp').value);
+      var cfg = { rtp: Math.min(99.9, Math.max(1, isFinite(rtpRaw) ? rtpRaw : 96)), minBet: Math.max(1, Number(document.getElementById('new-game-minbet').value) || 10), maxBet: Math.max(10, Number(document.getElementById('new-game-maxbet').value) || 50000), freezeAll: false };
       var id = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || ('game_' + Date.now());
       var now = Date.now();
       var item = { id: id, name: name, title: name, category: cat, icon: icon, thumbnail: thumb, image: thumb, png: thumb, status: 'live', active: true, enabled: true, featured: false, featuredOrder: 999, config: cfg, html: html, customHtml: html, updatedAt: now };
       lastLocalGameWriteTs = now;
-      var list = readArr(GAMES_KEY).filter(function (x) { return x.id !== id; }); list.unshift(item); writeArr(GAMES_KEY, list);
+      var list = readArr(GAMES_KEY).filter(function (x) { return x && x.id !== id; }); list.unshift(item); writeArr(GAMES_KEY, list);
       var btn = document.getElementById('publish-game-btn'); if (btn) btn.disabled = true;
+      renderAll();
       if (isCloudSync && fbRtdb) {
         suppressGameSnap = true;
         fbRtdb.ref('betx/games/' + id).set(item).then(function () {
           if (btn) btn.disabled = false;
-          document.getElementById('new-game-name').value = ''; document.getElementById('new-game-html').value = ''; clearNewThumb();
+          nameEl.value = ''; htmlEl.value = ''; clearNewThumb();
           auditLog('publish_game', { id: id, name: name });
           renderAll(); toast('Game published to Firebase RTDB.', 'ok');
         }).catch(function (err) {
           suppressGameSnap = false;
           if (btn) btn.disabled = false;
           renderAll();
-          toast('Saved locally, RTDB denied: ' + (err && err.message ? err.message : 'permission_denied'), 'err');
+          toast('Saved locally, RTDB rejected: ' + (err && err.message ? err.message : 'permission_denied'), 'err');
         });
       } else {
         if (btn) btn.disabled = false;
-        document.getElementById('new-game-name').value = ''; document.getElementById('new-game-html').value = ''; clearNewThumb();
+        nameEl.value = ''; htmlEl.value = ''; clearNewThumb();
         auditLog('publish_game_local', { id: id, name: name });
         renderAll(); toast('Game published locally.', 'ok');
       }
