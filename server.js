@@ -97,7 +97,7 @@ function startAviatorWaiting() {
   io.to('aviator').emit('aviator:state', publicAviatorState());
 }
 
-setInterval(() => {
+const aviatorLoop = setInterval(() => {
   const now = Date.now();
 
   if (aviator.phase === 'waiting') {
@@ -184,6 +184,7 @@ function lockEventId(eventId) {
 // HEALTH CHECK & REST ENDPOINTS
 // ============================================================
 app.get('/', (req, res) => {
+  res.set('Cache-Control', 'no-store');
   res.json({
     ok: true,
     service: 'betx-live-server',
@@ -194,6 +195,10 @@ app.get('/', (req, res) => {
 });
 
 app.get('/health', (req, res) => {
+  res.set({
+    'Access-Control-Allow-Origin': '*',
+    'Cache-Control': 'no-store'
+  });
   res.status(200).json({ ok: true, status: 'live', ts: Date.now() });
 });
 
@@ -399,3 +404,14 @@ const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
   console.log(`BetX Live Server running on port ${PORT}`);
 });
+
+function shutdown(signal) {
+  console.log(`Received ${signal}, closing BetX Live Server...`);
+  clearInterval(aviatorLoop);
+  io.close(() => {
+    server.close(() => process.exit(0));
+  });
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
