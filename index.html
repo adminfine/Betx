@@ -290,6 +290,7 @@
     var MIN_BET = 10;
     var FIREBASE_CONFIG = { apiKey: "AIzaSyCIaEynhVdsCyQnQ8tCY47ycNJ9y8q5c1I", authDomain: "betxp2p.firebaseapp.com", databaseURL: "https://betxp2p-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "betxp2p", storageBucket: "betxp2p.firebasestorage.app", messagingSenderId: "80433414501", appId: "1:80433414501:web:d49860e9a7c873b7e1e18c" };
     var STATE_PREFIX = 'betx_state_', SESSION_KEY = 'betx_session', USERS_KEY = 'betx_users', PENDING_KEY = 'betx_pending_deposits', GAMES_KEY = 'betx_custom_games', CATS_KEY = 'betx_game_categories', RISK_KEY = 'betx_risk_control', LIVE_BETS_KEY = 'betx_live_bets', GATEWAYS_KEY = 'betx_payment_gateways', RENDER_URL_KEY = 'betx_render_url';
+    var DEFAULT_RENDER_URL = 'https://YOUR-RENDER-APP.onrender.com';
     var fbApp = null, fbRtdb = null, isCloudSync = false, adminFreezeAllCache = false, customGamesCache = [], customGamesMem = null, gatewaysCache = [], adminGiftCodesCache = {}, referralConfigCache = { commissionPct: 5, signupBonus: 50, enabled: true }, refListenerRef = null, refListenerCb = null, userWalletListenerRef = null, userWalletListenerCb = null, vaultMode = 'deposit', depositMode = 'local', processedBetEvents = {}, betxAckedEvents = {}, pendingDepositProofData = '', pendingDepositProofName = '', lastSubmittedProofName = '', lastSubmittedProofData = '', frameSyncTimer = null, storageListenerBound = false;
     var balance = 0, vaultBalance = 0, lastBalanceSyncTs = 0, userFrozen = false, isLoggedIn = false, currentUsername = 'Player', transactions = [], betHistory = [], redeemedCodes = [], creditedRefIds = [], creditedRequestIds = [], activeCategory = 'all', allGamesCategory = 'all', activeCustomGameRecord = null, announcementTextCache = '';
     var bxGameStatePushed = false, bxIgnorePop = false;
@@ -543,6 +544,7 @@
       fbRtdb.ref('betx/settings/renderUrl').on('value', function (snap) {
         var rv = String(snap.val() || '').trim().replace(/\/+$/, '');
         try { localStorage.setItem(RENDER_URL_KEY, rv); } catch (e) {}
+        if (typeof window.betxPingRender === 'function') window.betxPingRender();
         sendBalanceToGameFrame();
         var modal = document.getElementById('modal-custom-game');
         if (modal && !modal.classList.contains('hidden') && activeCustomGameRecord) { var code = extractGameHtml(activeCustomGameRecord); if (code) { var frame = document.getElementById('custom-game-frame'); frame.onload = function () { startFrameBalanceHandshake(); }; frame.srcdoc = injectRenderUrlIntoGameHtml(code, rv); } }
@@ -589,6 +591,45 @@
       }
       document.addEventListener('click', function (e) { var w = document.getElementById('account-menu-wrap'); if (w && !w.contains(e.target)) document.getElementById('account-dropdown').classList.add('hidden'); });
     });
+  </script>
+
+  <!-- Wake Render backend while visitors have BetX open -->
+  <script>
+  (function () {
+    var PING_INTERVAL_MS = 10 * 60 * 1000;
+    var lastPingAt = 0;
+
+    function getRenderBaseUrl() {
+      var stored = typeof getStoredRenderUrl === 'function' ? getStoredRenderUrl() : '';
+      var base = stored || DEFAULT_RENDER_URL;
+      if (!base || base.indexOf('YOUR-RENDER-APP') !== -1) return '';
+      return base.replace(/\/+$/, '');
+    }
+
+    function pingBackend(force) {
+      if (!force && document.hidden) return;
+      var base = getRenderBaseUrl();
+      if (!base) return;
+      var now = Date.now();
+      if (!force && now - lastPingAt < 30000) return;
+      lastPingAt = now;
+      fetch(base + '/health', { method: 'GET', cache: 'no-store', keepalive: true })
+        .catch(function () {});
+    }
+
+    window.betxPingRender = function () { pingBackend(true); };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () { pingBackend(true); });
+    } else {
+      pingBackend(true);
+    }
+
+    setInterval(function () { pingBackend(false); }, PING_INTERVAL_MS);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) pingBackend(false);
+    });
+  })();
   </script>
 </body>
 </html>
