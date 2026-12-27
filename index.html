@@ -36,6 +36,7 @@
     .grad-mines { background: linear-gradient(155deg, #4e229e 0%, #2a3fc7 55%, #0e70e8 100%); }
     .grad-chicken { background: linear-gradient(155deg, #1b4d3e 0%, #6e2f24 55%, #c94a15 100%); }
     .grad-custom { background: linear-gradient(155deg, #1e293b 0%, #1677ff 65%, #0ea5e9 100%); }
+    .grad-cricket { background: linear-gradient(155deg, #4c0519 0%, #be123c 55%, #fb7185 100%); }
     @keyframes rowIn { from { opacity: 0; transform: translateY(-6px); background-color: rgba(22, 119, 255, 0.22); } to { opacity: 1; transform: translateY(0); background-color: transparent; } }
     .wager-new { animation: rowIn 0.35s ease forwards; }
     select.bx-select { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2394a3b8' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 14px; padding-right: 2.25rem; }
@@ -110,7 +111,7 @@
 
         <div id="category-pills" class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar"></div>
 
-        <!-- Horizontal Category Sliders (Continue Playing at top; Games For You, Trending Games & RTDB categories below) -->
+        <!-- Horizontal Category Sliders (Cricket Exchange first; Continue Playing, Games For You, Trending Games & RTDB categories below) -->
         <div id="category-sliders-wrap" class="space-y-4"></div>
         <div id="category-sliders-empty" class="hidden py-8 px-4 text-center rounded-2xl bg-[#16202c] border border-[#243447] space-y-2.5">
           <div class="text-2xl">🎮</div>
@@ -289,7 +290,7 @@
   <div id="modal-mines" class="fixed inset-0 z-[110] hidden items-center justify-center p-4 modal-backdrop"><div class="w-full max-w-sm rounded-2xl bg-[#16202c] border border-[#243447] overflow-hidden"><div class="px-4 py-3 grad-mines flex justify-between"><div class="font-black text-sm">💎 MINES DELUXE</div><button type="button" onclick="closeGame('mines')" class="text-2xl">&times;</button></div><div class="p-4 space-y-3"><div class="flex justify-between text-xs"><select id="mines-count" class="bg-[#1c2a3a] rounded px-2 py-0.5"><option value="3">3</option><option value="5" selected>5</option><option value="8">8</option></select><span id="mines-mult" class="text-[#00e701]">1.00x</span></div><div class="flex gap-2"><input id="mines-bet" type="number" value="100" class="flex-1 px-3 py-2 rounded-xl bg-[#1c2a3a] text-sm font-bold" /><button type="button" onclick="minesAction()" class="px-5 py-2.5 rounded-xl bg-[#1677ff] text-xs font-extrabold">Play</button></div></div></div></div>
   <div id="modal-chicken" class="fixed inset-0 z-[110] hidden items-center justify-center p-4 modal-backdrop"><div class="w-full max-w-sm rounded-2xl bg-[#16202c] border border-[#243447] overflow-hidden"><div class="px-4 py-3 grad-chicken flex justify-between"><div class="font-black text-sm">🐔 CHICKEN ROAD</div><button type="button" onclick="closeGame('chicken')" class="text-2xl">&times;</button></div><div class="p-4 space-y-3"><div class="flex gap-2"><input id="chicken-bet" type="number" value="100" class="flex-1 px-3 py-2 rounded-xl bg-[#1c2a3a] text-sm font-bold" /><button type="button" onclick="chickenAction()" class="px-5 py-2.5 rounded-xl bg-[#1677ff] text-xs font-extrabold">Play</button></div></div></div></div>
 
-  <!-- Full-Screen Custom Game Modal -->
+  <!-- Full-Screen Custom Game / Cricket Exchange Modal -->
   <div id="modal-custom-game" class="fixed inset-0 z-[115] hidden flex-col w-screen h-[100dvh] bg-[#0d1520]">
     <div class="px-3.5 py-2.5 bg-[#0d1520] border-b border-[#243447] flex justify-between items-center gap-2 shrink-0">
       <div id="custom-game-title" class="font-black text-sm truncate">🎮 Custom Game</div>
@@ -301,17 +302,40 @@
     <iframe id="custom-game-frame" class="w-full flex-1 bg-[#0d1520] border-0" allow="autoplay; fullscreen" allowfullscreen sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups"></iframe>
   </div>
 
+  <script type="application/json" id="cricket-fallback-matches">
+  [
+    { "id": "bbl_1", "live": true, "suspended": false, "timeText": "LIVE", "series": "Twenty20 Big Bash", "t1": "Twenty20 Big Bash", "t2": "", "b1": 2.9, "draw": 5.4, "b2": 28, "s1": "18.85", "sd": "3.87", "s2": "2.36" },
+    { "id": "kcc_1", "live": true, "suspended": false, "timeText": "LIVE", "series": "Club T20", "t1": "Karwan Cricket Club", "t2": "Z Sports", "b1": 0, "draw": 0, "b2": 15.5, "s1": "100", "sd": "-", "s2": "100" },
+    { "id": "sa_eng_1", "live": true, "suspended": false, "timeText": "LIVE", "series": "International", "t1": "South Africa", "t2": "England", "b1": 1.76, "draw": 12, "b2": 2.8, "s1": "1725.22", "sd": "1284.87", "s2": "30645.4" },
+    { "id": "st_mr_1", "live": true, "suspended": false, "timeText": "LIVE", "series": "Big Bash", "t1": "Sydney Thunder", "t2": "Melbourne Renegades", "b1": 1.55, "draw": 0, "b2": 2.8, "s1": "46796.77", "sd": "-", "s2": "274.62" },
+    { "id": "pak_srl_1", "live": true, "suspended": false, "timeText": "LIVE", "series": "SRL", "t1": "Pakistan SRL", "t2": "South Africa SRL", "b1": 1.37, "draw": 0, "b2": 3.05, "s1": "100", "sd": "-", "s2": "100" },
+    { "id": "lq_qg_1", "live": true, "suspended": false, "timeText": "LIVE", "series": "SRL", "t1": "Lahore Qalandars SRL", "t2": "Quetta Gladiators SRL", "b1": 2.2, "draw": 0, "b2": 1.65, "s1": "100", "sd": "-", "s2": "100" },
+    { "id": "ind_sl_1", "live": false, "suspended": false, "timeText": "Today at\n7:00 PM", "series": "ODI Series", "t1": "India", "t2": "Sri Lanka", "b1": 1.28, "draw": 0, "b2": 4.4, "s1": "2654.61", "sd": "-", "s2": "3136.62" },
+    { "id": "aus_nz_1", "live": false, "suspended": false, "timeText": "Tomorrow\n5:00 AM", "series": "Test / ODI", "t1": "Australia", "t2": "New Zealand", "b1": 3.95, "draw": 3.2, "b2": 2.28, "s1": "551.59", "sd": "473.41", "s2": "9.97" },
+    { "id": "bh_as_1", "live": false, "suspended": false, "timeText": "Tomorrow\n1:45 PM", "series": "Big Bash", "t1": "Brisbane Heat", "t2": "Adelaide Strikers", "b1": 1.94, "draw": 0, "b2": 2.0, "s1": "10.35", "sd": "-", "s2": "2.13" },
+    { "id": "saw_indw_1", "live": false, "suspended": false, "timeText": "28-12-2026\n9:30 PM", "series": "Women Series", "t1": "South Africa W", "t2": "India W", "b1": 3.0, "draw": 0, "b2": 1.45, "s1": "25", "sd": "-", "s2": "20" }
+  ]
+  </script>
+
   <script>
     var MIN_BET = 10;
     var FIREBASE_CONFIG = { apiKey: "AIzaSyCIaEynhVdsCyQnQ8tCY47ycNJ9y8q5c1I", authDomain: "betxp2p.firebaseapp.com", databaseURL: "https://betxp2p-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "betxp2p", storageBucket: "betxp2p.firebasestorage.app", messagingSenderId: "80433414501", appId: "1:80433414501:web:d49860e9a7c873b7e1e18c" };
     var STATE_PREFIX = 'betx_state_', RECENT_PREFIX = 'betx_recent_', SESSION_KEY = 'betx_session', USERS_KEY = 'betx_users', PENDING_KEY = 'betx_pending_deposits', GAMES_KEY = 'betx_custom_games', CATS_KEY = 'betx_game_categories', RISK_KEY = 'betx_risk_control', LIVE_BETS_KEY = 'betx_live_bets', GATEWAYS_KEY = 'betx_payment_gateways', RENDER_URL_KEY = 'betx_render_url';
     var DEFAULT_RENDER_URL = 'https://YOUR-RENDER-APP.onrender.com';
-    var CURATED_SHELVES = ['Games For You', 'Trending Games'];
+    var CURATED_SHELVES = ['Cricket', 'Games For You', 'Trending Games'];
     var memStorage = {};
     function safeStorageGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return Object.prototype.hasOwnProperty.call(memStorage, k) ? memStorage[k] : null; } }
     function safeStorageSet(k, v) { var s = String(v); memStorage[k] = s; try { window.localStorage.setItem(k, s); } catch (e) {} }
     function safeStorageRemove(k) { delete memStorage[k]; try { window.localStorage.removeItem(k); } catch (e) {} }
-    var fbApp = null, fbRtdb = null, isCloudSync = false, adminFreezeAllCache = false, customGamesCache = [], customGamesMem = null, recentGamesCache = [], gatewaysCache = [], adminGiftCodesCache = {}, referralConfigCache = { commissionPct: 5, signupBonus: 50, enabled: true }, refListenerRef = null, refListenerCb = null, userWalletListenerRef = null, userWalletListenerCb = null, vaultMode = 'deposit', depositMode = 'local', processedBetEvents = {}, betxAckedEvents = {}, pendingDepositProofData = '', pendingDepositProofName = '', lastSubmittedProofName = '', lastSubmittedProofData = '', frameSyncTimer = null, storageListenerBound = false;
+    function getFallbackCricketMatches() {
+      try {
+        var el = document.getElementById('cricket-fallback-matches');
+        var parsed = JSON.parse((el && el.textContent) || '[]');
+        return Array.isArray(parsed) && parsed.length ? parsed : [];
+      } catch (e) { return []; }
+    }
+    var cricketExchangeMatchesCache = getFallbackCricketMatches();
+    var fbApp = null, fbRtdb = null, isCloudSync = false, adminFreezeAllCache = false, customGamesCache = [], customGamesMem = null, recentGamesCache = [], gatewaysCache = [], adminGiftCodesCache = {}, referralConfigCache = { commissionPct: 5, signupBonus: 50, enabled: true }, refListenerRef = null, refListenerCb = null, userWalletListenerRef = null, userWalletListenerCb = null, vaultMode = 'deposit', depositMode = 'local', processedBetEvents = {}, betxAckedEvents = {}, pendingDepositProofData = '', pendingDepositProofName = '', lastSubmittedProofName = '', lastSubmittedProofData = '', frameSyncTimer = null, storageListenerBound = false, isCricketExchangeOpen = false;
     var balance = 0, vaultBalance = 0, lastBalanceSyncTs = 0, userFrozen = false, isLoggedIn = false, currentUsername = 'Player', transactions = [], betHistory = [], redeemedCodes = [], creditedRefIds = [], creditedRequestIds = [], activeCategory = 'all', allGamesCategory = 'all', activeCustomGameRecord = null, announcementTextCache = '';
     var bxGameStatePushed = false, bxIgnorePop = false;
 
@@ -488,8 +512,9 @@
 
     function sendBalanceToGameFrame() {
       var frame = document.getElementById('custom-game-frame'); if (!frame || !frame.contentWindow) return;
-      var mode = isDemoUser() ? 'demo' : 'live', cfg = getActiveGameConfig(), gId = activeCustomGameRecord ? (activeCustomGameRecord.id || '') : '', gName = activeCustomGameRecord ? (activeCustomGameRecord.name || gId) : '';
+      var mode = isDemoUser() ? 'demo' : 'live', cfg = getActiveGameConfig(), gId = isCricketExchangeOpen ? 'betx_cricket_exchange' : (activeCustomGameRecord ? (activeCustomGameRecord.id || '') : ''), gName = isCricketExchangeOpen ? 'BetX Cricket Exchange' : (activeCustomGameRecord ? (activeCustomGameRecord.name || gId) : '');
       frame.contentWindow.postMessage({ type: 'SET_BALANCE', mode: mode, balance: Number(balance || 0), username: currentUsername, currency: 'INR', renderUrl: getStoredRenderUrl(), gameId: gId, gameName: gName, config: cfg }, '*');
+      frame.contentWindow.postMessage({ type: 'BETX_INIT', mode: mode, currency: 'INR', balance: Number(balance || 0), gameId: gId, gameName: gName, config: cfg }, '*');
       frame.contentWindow.postMessage({ type: 'BETX_CONFIG_UPDATE', mode: mode, currency: 'INR', gameId: gId, gameName: gName, config: cfg }, '*');
     }
     function startFrameBalanceHandshake() { clearInterval(frameSyncTimer); var attempts = 0; sendBalanceToGameFrame(); frameSyncTimer = setInterval(function () { attempts++; sendBalanceToGameFrame(); if (attempts >= 12) clearInterval(frameSyncTimer); }, 250); }
@@ -503,7 +528,7 @@
     window.addEventListener('message', function (ev) {
       var data = ev && ev.data; if (!data || typeof data !== 'object') return; var frame = document.getElementById('custom-game-frame'); if (frame && frame.contentWindow && ev.source !== frame.contentWindow) return;
       if (data.type === 'BETX_CLOSE_GAME') { closeCustomGame(); return; }
-      if (data.type === 'GAME_READY') { ensurePlaySession(); clearInterval(frameSyncTimer); var cfg = getActiveGameConfig(), gId = activeCustomGameRecord ? (activeCustomGameRecord.id || '') : '', gName = activeCustomGameRecord ? (activeCustomGameRecord.name || gId) : ''; frame.contentWindow.postMessage({ type: 'BETX_INIT', mode: isDemoUser() ? 'demo' : 'live', currency: 'INR', balance: Number(balance || 0), gameId: gId, gameName: gName, config: cfg }, '*'); sendBalanceToGameFrame(); return; }
+      if (data.type === 'BETX_READY' || data.type === 'GAME_READY') { ensurePlaySession(); clearInterval(frameSyncTimer); var cfg = getActiveGameConfig(), gId = isCricketExchangeOpen ? 'betx_cricket_exchange' : (activeCustomGameRecord ? (activeCustomGameRecord.id || '') : ''), gName = isCricketExchangeOpen ? 'BetX Cricket Exchange' : (activeCustomGameRecord ? (activeCustomGameRecord.name || gId) : ''); frame.contentWindow.postMessage({ type: 'BETX_INIT', mode: isDemoUser() ? 'demo' : 'live', currency: 'INR', balance: Number(balance || 0), gameId: gId, gameName: gName, config: cfg }, '*'); sendBalanceToGameFrame(); return; }
       var eventId = String(data.eventId || '');
       if (eventId && (betxAckedEvents[eventId] || BETX_SILENT_AUDIT.isDuplicateEvent('msg_' + eventId))) { if (ev.source && ev.source.postMessage) ev.source.postMessage({ type: 'WALLET_ACK', eventId: eventId, balance: balance }, '*'); return; }
       if (data.type === 'BETX_WALLET_DELTA') {
@@ -513,7 +538,7 @@
         if (!isNaN(delta)) {
           if (delta < 0 && balance < Math.abs(delta)) { if (ev.source && ev.source.postMessage) ev.source.postMessage({ type: 'WALLET_ACK', eventId: eventId, balance: balance, rejected: true }, '*'); showToast('Insufficient balance for bet.', 'error'); return; }
           if (eventId) betxAckedEvents[eventId] = true; syncBalanceToStorageAndCloud(balance + delta);
-          var gName = (activeCustomGameRecord && (activeCustomGameRecord.name || activeCustomGameRecord.id)) || data.gameName || 'Custom Game', stake = Number(data.betAmount != null ? data.betAmount : (delta < 0 ? Math.abs(delta) : 0)), payout = Number(data.payout != null ? data.payout : (delta > 0 ? delta : 0)), mult = Number(data.multiplier || (stake > 0 && payout > 0 ? (payout / stake) : 1)), rid = String(data.roundId || eventId || ('delta_' + Date.now()));
+          var gName = isCricketExchangeOpen ? 'BetX Cricket Exchange' : ((activeCustomGameRecord && (activeCustomGameRecord.name || activeCustomGameRecord.id)) || data.gameName || 'Custom Game'), stake = Number(data.betAmount != null ? data.betAmount : (delta < 0 ? Math.abs(delta) : 0)), payout = Number(data.payout != null ? data.payout : (delta > 0 ? delta : 0)), mult = Number(data.multiplier || (stake > 0 && payout > 0 ? (payout / stake) : 1)), rid = String(data.roundId || eventId || ('delta_' + Date.now()));
           if (stake > 0 || payout > 0) recordBetEntry({ id: eventId || rid, roundId: rid, game: gName, bet: stake, multiplier: mult, payout: payout, status: delta > 0 ? 'Won' : 'Placed' });
           if (ev.source && ev.source.postMessage) ev.source.postMessage({ type: 'WALLET_ACK', eventId: eventId, balance: balance }, '*');
         }
@@ -599,13 +624,89 @@
     function openHistory() { ensurePlaySession(); switchHistoryTab('tx'); openModal('history-modal'); }
     function switchHistoryTab(t) { var isTx = t !== 'bets'; document.getElementById('history-list-tx').classList.toggle('hidden', !isTx); document.getElementById('history-list-bets').classList.toggle('hidden', isTx); document.getElementById('history-list-tx').innerHTML = !transactions.length ? '<div class="text-center text-bx-muted py-6 bg-[#0d1520] rounded-xl border border-[#243447]">No transactions yet.</div>' : transactions.map(function (x) { return '<div class="p-3 rounded-xl bg-[#0d1520] border border-[#243447] flex justify-between"><span class="font-bold">' + escHtml(x.type) + ' • ' + fmtINR(x.amount) + '</span><span class="text-amber-300 text-[10px] font-extrabold">' + escHtml(x.status || 'Pending') + '</span></div>'; }).join(''); document.getElementById('history-list-bets').innerHTML = !betHistory.length ? '<div class="text-center text-bx-muted py-6 bg-[#0d1520] rounded-xl border border-[#243447]">No bets yet.</div>' : betHistory.map(function (x) { var mult = Number(x.multiplier || 1).toFixed(2) + 'x'; return '<div class="p-3 rounded-xl bg-[#0d1520] border border-[#243447] flex items-center justify-between gap-2"><div><div class="font-bold text-white">' + escHtml(x.game) + '</div><div class="text-[10px] text-bx-muted">' + escHtml(x.status || 'Settled') + ' • ' + mult + '</div></div><span class="text-[#00e701] font-bold tabular-nums">' + fmtINR(x.bet) + ' → ' + fmtINR(x.payout) + '</span></div>'; }).join(''); }
 
+    function buildCricketExchangeDocHtml(matches) {
+      var list = Array.isArray(matches) && matches.length ? matches : getFallbackCricketMatches();
+      var dataAttr = encodeURIComponent(JSON.stringify(list));
+
+      return (
+        '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+        '<script src="https://cdn.tailwindcss.com"></' + 'script>' +
+        '<style>body{background:#0d131d;color:#f8fafc;font-family:Inter,system-ui,sans-serif;margin:0;padding-bottom:96px}</style></head>' +
+        '<body data-matches="' + dataAttr + '">' +
+        '<div class="sticky top-0 z-20 bg-[#121926] border-b border-[#243447] px-3 py-2 flex items-center justify-between">' +
+          '<div class="flex items-center gap-2 text-xs font-black"><span>🏏 Cricket</span><span class="px-1.5 py-0.5 rounded bg-[#e11d48]/20 text-[#fb7185] text-[10px]">EXCHANGE</span></div>' +
+          '<div id="ex-bal" class="text-xs font-black text-[#00e701] tabular-nums">₹0.00</div>' +
+        '</div>' +
+        '<div class="px-3 pt-2.5 flex items-center gap-2">' +
+          '<button id="tab-inplay" type="button" class="px-4 py-1.5 rounded-full bg-[#e11d48] text-white text-xs font-black">In Play</button>' +
+          '<button id="tab-comp" type="button" class="px-4 py-1.5 rounded-full bg-[#1a2436] text-slate-300 text-xs font-bold">Competitions</button>' +
+        '</div>' +
+        '<div id="feed" class="p-3 space-y-3"></div>' +
+        '<div id="slip" class="hidden fixed inset-x-0 bottom-0 z-30 bg-[#121a28] border-t-2 border-[#e11d48] p-3 space-y-2">' +
+          '<div class="flex justify-between items-center text-xs"><span id="slip-title" class="font-black text-white truncate"></span><button id="slip-close" type="button" class="text-slate-400 font-bold">✕</button></div>' +
+          '<div class="flex gap-2">' +
+            '<input id="slip-stake" type="number" min="10" value="100" class="w-28 px-2.5 py-1.5 rounded bg-[#0b1018] border border-[#2c3f5c] text-xs font-black text-white">' +
+            '<button id="slip-confirm" type="button" class="flex-1 py-1.5 rounded bg-[#16a34a] text-white text-xs font-black">Place Bet</button>' +
+          '</div>' +
+        '</div>' +
+        '<script>' +
+          '(function(){' +
+            'var MATCHES=[];try{MATCHES=JSON.parse(decodeURIComponent(document.body.getAttribute("data-matches")||"%5B%5D"));}catch(e){MATCHES=[];}' +
+            'var tab="inplay",sel=null;' +
+            'function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}' +
+            'function setTab(t){tab=t;var a=t==="inplay";document.getElementById("tab-inplay").className=a?"px-4 py-1.5 rounded-full bg-[#e11d48] text-white text-xs font-black":"px-4 py-1.5 rounded-full bg-[#1a2436] text-slate-300 text-xs font-bold";document.getElementById("tab-comp").className=!a?"px-4 py-1.5 rounded-full bg-[#e11d48] text-white text-xs font-black":"px-4 py-1.5 rounded-full bg-[#1a2436] text-slate-300 text-xs font-bold";render();}' +
+            'function render(){var box=document.getElementById("feed");if(!box)return;' +
+              'if(tab==="comp"){var map={};MATCHES.forEach(function(m){var k=m.series||"Cricket";map[k]=(map[k]||0)+1;});box.innerHTML=Object.keys(map).map(function(k){return "<div class=\\"p-3 rounded-xl bg-[#162133] border border-[#243447] flex justify-between text-xs font-bold\\"><span>🏆 "+esc(k)+"</span><span class=\\"text-[#fb7185]\\">"+map[k]+" matches</span></div>";}).join("");return;}' +
+              'var live=MATCHES.filter(function(m){return !!m.live;});var up=MATCHES.filter(function(m){return !m.live;});' +
+              'function row(m){var left=m.live?"<div class=\\"flex items-center gap-1.5 shrink-0\\"><span class=\\"w-1.5 h-1.5 rounded-full bg-[#22c55e]\\"></span><span class=\\"text-[10px] font-black text-[#4ade80]\\">LIVE</span></div>":"<div class=\\"text-[9px] font-bold text-[#fb7185] leading-tight whitespace-pre-line shrink-0 w-16\\">"+esc(m.timeText||"Upcoming")+"</div>";' +
+                'function cell(odd,stake,side,idx){if(m.suspended)return "<div class=\\"py-2 rounded bg-[#1b2638] text-center text-[10px] font-black text-amber-300\\">LOCK</div>";if(!odd||Number(odd)<=0)return "<div class=\\"py-2 rounded bg-[#1b2638] text-center text-xs text-slate-500\\">-</div>";return "<button type=\\"button\\" data-odd-btn=\\"1\\" data-m=\\""+idx+"\\" data-side=\\""+side+"\\" data-odd=\\""+Number(odd)+"\\" class=\\"w-full py-1.5 rounded bg-[#4b7299]/40 border border-[#729bc4]/30 text-center leading-tight\\"><div class=\\"text-xs font-black text-[#bae6fd] tabular-nums\\">"+Number(odd)+"</div><div class=\\"text-[9px] text-slate-300 tabular-nums\\">"+esc(stake||"100")+"</div></button>";}' +
+                'var idx=MATCHES.indexOf(m);' +
+                'return "<div class=\\"grid grid-cols-12 items-center gap-1.5 px-2.5 py-2 bg-[#162133] border-b border-[#243447]\\"><div class=\\"col-span-6 flex items-center gap-2 min-w-0\\">"+left+"<div class=\\"min-w-0 leading-snug\\"><div class=\\"text-[11px] font-extrabold text-white truncate\\">"+esc(m.t1)+"</div>"+(m.t2?"<div class=\\"text-[11px] font-extrabold text-white truncate\\">"+esc(m.t2)+"</div>":"")+"</div></div><div class=\\"col-span-2\\">"+cell(m.b1,m.s1,"1",idx)+"</div><div class=\\"col-span-2\\">"+cell(m.draw,m.sd,"X",idx)+"</div><div class=\\"col-span-2\\">"+cell(m.b2,m.s2,"2",idx)+"</div></div>";}' +
+              'box.innerHTML="<div class=\\"rounded-xl overflow-hidden border border-[#e11d48]/50\\"><div class=\\"px-3 py-2 bg-[#e11d48] text-white text-xs font-black\\">▶ In Play</div>"+(live.map(row).join("")||"<div class=\\"p-4 text-xs text-slate-400 bg-[#162133]\\">No live matches</div>")+"</div><div class=\\"rounded-xl overflow-hidden border border-[#e11d48]/50 mt-3\\"><div class=\\"px-3 py-2 bg-[#e11d48] text-white text-xs font-black\\">! Upcoming Events</div>"+(up.map(row).join("")||"<div class=\\"p-4 text-xs text-slate-400 bg-[#162133]\\">No upcoming matches</div>")+"</div>";' +
+              'box.querySelectorAll("[data-odd-btn]").forEach(function(btn){btn.addEventListener("click",function(){var m=MATCHES[Number(btn.getAttribute("data-m"))]||{};var title=(m.t1||"")+(m.t2?" vs "+m.t2:"");sel={match:title,side:btn.getAttribute("data-side"),odd:Number(btn.getAttribute("data-odd")||1)};document.getElementById("slip-title").textContent=title+" • Pick "+sel.side+" @ "+sel.odd;document.getElementById("slip").classList.remove("hidden");});});' +
+            '}' +
+            'document.getElementById("tab-inplay").addEventListener("click",function(){setTab("inplay");});' +
+            'document.getElementById("tab-comp").addEventListener("click",function(){setTab("comp");});' +
+            'document.getElementById("slip-close").addEventListener("click",function(){sel=null;document.getElementById("slip").classList.add("hidden");});' +
+            'document.getElementById("slip-confirm").addEventListener("click",function(){if(!sel)return;var st=Math.max(10,Number(document.getElementById("slip-stake").value||100));parent.postMessage({type:"BETX_WALLET_DELTA",delta:-st,betAmount:st,multiplier:sel.odd,roundId:"cr_"+Date.now(),gameName:"Cricket: "+sel.match,eventId:"ev_"+Date.now()+"_"+Math.random().toString(36).slice(2,6)},"*");sel=null;document.getElementById("slip").classList.add("hidden");});' +
+            'window.addEventListener("message",function(e){var d=e&&e.data;if(d&&(d.type==="SET_BALANCE"||d.type==="BETX_INIT")&&typeof d.balance==="number"){var b=document.getElementById("ex-bal");if(b)b.textContent="₹"+Number(d.balance).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});}});' +
+            'render();parent.postMessage({type:"BETX_READY"},"*");' +
+          '})();' +
+        '<\/script></body></html>'
+      );
+    }
+
+    function openCricketExchangeDirect() {
+      ensurePlaySession();
+      if (isUserFrozen()) { showToast('Account is frozen by Admin.', 'error'); return; }
+      activeCustomGameRecord = {
+        id: 'betx_cricket_exchange',
+        name: 'BetX Cricket Exchange',
+        icon: '🏏',
+        category: 'Cricket',
+        config: { rtp: 98, minBet: MIN_BET, maxBet: 100000, freezeAll: isUserFrozen() }
+      };
+      recordRecentGame(activeCustomGameRecord);
+      isCricketExchangeOpen = true;
+      var frame = document.getElementById('custom-game-frame');
+      document.getElementById('custom-game-title').textContent = '🏏 BetX Cricket Exchange';
+      if (frame) {
+        frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-modals');
+        frame.onload = function () { startFrameBalanceHandshake(); };
+        frame.srcdoc = buildCricketExchangeDocHtml(cricketExchangeMatchesCache);
+      }
+      openModal('modal-custom-game');
+      pushGameHistoryGuard();
+      startFrameBalanceHandshake();
+    }
+
     function getSyncedCategories() {
       var stored = [];
       try {
         var a = JSON.parse(safeStorageGet(CATS_KEY) || '[]');
         if (Array.isArray(a) && a.length) stored = a;
       } catch (e) {}
-      var base = stored.length ? stored : ['Originals', 'Cricket', 'Casino', 'Music', 'Crash', 'Instant Win'];
+      var base = stored.length ? stored : ['Originals', 'Casino', 'Music', 'Crash', 'Instant Win'];
       var merged = CURATED_SHELVES.slice();
       base.forEach(function (c) {
         if (merged.every(function (x) { return normalizeCatSlug(x) !== normalizeCatSlug(c); })) merged.push(c);
@@ -614,6 +715,10 @@
     }
     function handleCategoryClick(slug) {
       var clean = normalizeCatSlug(slug) || 'all';
+      if (clean === 'cricket' || clean === 'cricket exchange' || clean === 'sports') {
+        openCricketExchangeDirect();
+        return;
+      }
       activeCategory = clean;
       renderSyncedCategoryPills();
 
@@ -684,6 +789,43 @@
         track.appendChild(card);
       });
       if (dots) dots.innerHTML = featured.map(function (_, i) { return '<span class="w-1.5 h-1.5 rounded-full ' + (i === 0 ? 'bg-amber-400' : 'bg-[#243447]') + '"></span>'; }).join('');
+    }
+
+    function renderCricketFirstSection() {
+      var liveCount = cricketExchangeMatchesCache.filter(function (m) { return m && m.live; }).length;
+      var totalCount = cricketExchangeMatchesCache.length;
+
+      var section = document.createElement('div');
+      section.className = 'cat-slider-section space-y-2';
+      section.setAttribute('data-cat', 'cricket');
+
+      var header = document.createElement('div');
+      header.className = 'flex items-center justify-between';
+      header.innerHTML =
+        '<button type="button" onclick="openCricketExchangeDirect()" class="text-sm font-extrabold text-white flex items-center gap-1.5">' +
+          '<span>🏏</span> Cricket Exchange <span class="px-1.5 py-0.5 rounded bg-[#e11d48]/20 text-[#fb7185] text-[10px] font-black">' + liveCount + ' LIVE</span>' +
+        '</button>' +
+        '<button type="button" onclick="openCricketExchangeDirect()" class="text-[11px] font-bold text-[#fb7185]">Open Exchange →</button>';
+      section.appendChild(header);
+
+      var card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'slider-game-tile w-full rounded-2xl overflow-hidden grad-cricket border border-[#fb7185]/40 p-3.5 text-left flex items-center justify-between gap-3 active:scale-[0.99] transition-transform';
+      card.setAttribute('data-title', 'cricket exchange live in play');
+      card.setAttribute('data-cat', 'cricket sports exchange');
+      card.onclick = function () { openCricketExchangeDirect(); };
+      card.innerHTML =
+        '<div class="min-w-0 space-y-1">' +
+          '<div class="flex items-center gap-2">' +
+            '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/40 text-[10px] font-black text-[#4ade80]"><span class="w-1.5 h-1.5 rounded-full bg-[#4ade80] animate-pulse"></span>IN PLAY</span>' +
+            '<span class="text-[10px] font-bold text-white/85">' + totalCount + ' Markets</span>' +
+          '</div>' +
+          '<div class="text-base font-black text-white truncate">Cricket Exchange — 1-Tap Odds</div>' +
+          '<div class="text-[11px] text-white/80 truncate">Live scores, Back/Lay slip &amp; instant INR wallet sync</div>' +
+        '</div>' +
+        '<span class="px-3.5 py-2 rounded-xl bg-white text-[#0d1520] text-xs font-black shrink-0">Play →</span>';
+      section.appendChild(card);
+      return section;
     }
 
     function renderContinuePlayingSection() {
@@ -769,14 +911,17 @@
       var cats = getSyncedCategories();
       wrap.innerHTML = '';
 
-      // 1. Continue Playing always sits at the very top
+      // 1. Cricket Exchange first (1-tap launch)
+      wrap.appendChild(renderCricketFirstSection());
+
+      // 2. Continue Playing next
       var recentSec = renderContinuePlayingSection();
       if (recentSec) wrap.appendChild(recentSec);
 
-      // 2. Curated & RTDB Category Shelves below Continue Playing
+      // 3. Curated & RTDB Category Shelves below
       cats.forEach(function (catName) {
         var slug = normalizeCatSlug(catName);
-        if (!slug) return;
+        if (!slug || slug === 'cricket') return;
 
         var matching = [];
         if (slug === 'games for you') {
@@ -835,10 +980,13 @@
           card.appendChild(badge);
 
           var footer = document.createElement('div');
-          footer.className = 'relative z-10 h-full p-2.5 flex items-end justify-between gap-1';
+          footer.className = 'relative z-10 h-full p-2.5 flex flex-col justify-end';
           footer.innerHTML =
-            '<span class="text-[11px] font-black text-white truncate">' + escHtml(title) + '</span>' +
-            '<span class="text-[10px] font-extrabold text-[#00e701] shrink-0">Play &rarr;</span>';
+            '<div class="flex items-end justify-between gap-1">' +
+              '<span class="text-[11px] font-black text-white truncate">' + escHtml(title) + '</span>' +
+              '<span class="text-[10px] font-extrabold text-[#00e701] shrink-0">Play &rarr;</span>' +
+            '</div>' +
+            '<div class="text-[9px] font-bold text-emerald-300 mt-0.5">● ' + playingCount + ' playing</div>';
           card.appendChild(footer);
 
           track.appendChild(card);
@@ -881,8 +1029,39 @@
     }
 
     function toggleCustomGameFullscreen() { var modal = document.getElementById('modal-custom-game'); if (!modal) return; try { if (!document.fullscreenElement && modal.requestFullscreen) { modal.requestFullscreen().catch(function () { modal.classList.toggle('bx-force-fullscreen'); }); return; } if (document.fullscreenElement && document.exitFullscreen) { document.exitFullscreen().catch(function () {}); return; } } catch (e) {} modal.classList.toggle('bx-force-fullscreen'); }
-    function openCustomGame(id) { ensurePlaySession(); if (isUserFrozen()) { showToast('Account is frozen by Admin.', 'error'); return; } var list = customGamesCache.length ? customGamesCache : getStoredCustomGames(), f = list.find(function (g) { return String(g.id) === String(id); }), code = f ? extractGameHtml(f) : ''; if (f && f.active === false) { showToast('This game is currently OFF.', 'warning'); return; } if (f) recordRecentGame(f); if (f && code) { activeCustomGameRecord = f; var preparedCode = injectRenderUrlIntoGameHtml(code, getStoredRenderUrl()), frame = document.getElementById('custom-game-frame'); document.getElementById('custom-game-title').textContent = (f.icon || '🎮') + ' ' + (f.name || id); frame.onload = function () { startFrameBalanceHandshake(); }; frame.srcdoc = preparedCode; openModal('modal-custom-game'); pushGameHistoryGuard(); startFrameBalanceHandshake(); return; } if (id === 'aviator_crash') openGame('aviator'); else if (id === 'mines_deluxe') openGame('mines'); else if (id === 'chicken_road') openGame('chicken'); }
-    function closeCustomGame() { clearInterval(frameSyncTimer); activeCustomGameRecord = null; var modal = document.getElementById('modal-custom-game'); if (modal) modal.classList.remove('bx-force-fullscreen'); try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } catch (e) {} var frame = document.getElementById('custom-game-frame'); if (frame) { frame.onload = null; frame.srcdoc = ''; } closeModal('modal-custom-game'); if (bxGameStatePushed && !bxIgnorePop) { bxGameStatePushed = false; bxIgnorePop = true; try { history.back(); } catch (e) {} setTimeout(function () { bxIgnorePop = false; }, 120); } else { bxGameStatePushed = false; } }
+    function openCustomGame(id) {
+      ensurePlaySession();
+      if (isUserFrozen()) { showToast('Account is frozen by Admin.', 'error'); return; }
+      if (String(id) === 'betx_cricket_exchange') { openCricketExchangeDirect(); return; }
+      var list = customGamesCache.length ? customGamesCache : getStoredCustomGames(), f = list.find(function (g) { return String(g.id) === String(id); }), code = f ? extractGameHtml(f) : '';
+      if (f && f.active === false) { showToast('This game is currently OFF.', 'warning'); return; }
+      if (f) recordRecentGame(f);
+      if (f && code) {
+        isCricketExchangeOpen = false;
+        activeCustomGameRecord = f;
+        var preparedCode = injectRenderUrlIntoGameHtml(code, getStoredRenderUrl()), frame = document.getElementById('custom-game-frame');
+        document.getElementById('custom-game-title').textContent = (f.icon || '🎮') + ' ' + (f.name || id);
+        frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-modals allow-popups');
+        frame.onload = function () { startFrameBalanceHandshake(); };
+        frame.srcdoc = preparedCode;
+        openModal('modal-custom-game');
+        pushGameHistoryGuard();
+        startFrameBalanceHandshake();
+        return;
+      }
+      if (id === 'aviator_crash') openGame('aviator'); else if (id === 'mines_deluxe') openGame('mines'); else if (id === 'chicken_road') openGame('chicken');
+    }
+    function closeCustomGame() {
+      clearInterval(frameSyncTimer);
+      isCricketExchangeOpen = false;
+      activeCustomGameRecord = null;
+      var modal = document.getElementById('modal-custom-game'); if (modal) modal.classList.remove('bx-force-fullscreen');
+      try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } catch (e) {}
+      var frame = document.getElementById('custom-game-frame');
+      if (frame) { frame.onload = null; frame.removeAttribute('srcdoc'); frame.src = 'about:blank'; }
+      closeModal('modal-custom-game');
+      if (bxGameStatePushed && !bxIgnorePop) { bxGameStatePushed = false; bxIgnorePop = true; try { history.back(); } catch (e) {} setTimeout(function () { bxIgnorePop = false; }, 120); } else { bxGameStatePushed = false; }
+    }
     function filterGames() {
       var searchEl = document.getElementById('game-search');
       var clearBtn = document.getElementById('search-clear');
@@ -942,7 +1121,19 @@
         if (typeof window.betxPingRender === 'function') window.betxPingRender();
         sendBalanceToGameFrame();
         var modal = document.getElementById('modal-custom-game');
-        if (modal && !modal.classList.contains('hidden') && activeCustomGameRecord) { var code = extractGameHtml(activeCustomGameRecord); if (code) { var frame = document.getElementById('custom-game-frame'); frame.onload = function () { startFrameBalanceHandshake(); }; frame.srcdoc = injectRenderUrlIntoGameHtml(code, rv); } }
+        if (modal && !modal.classList.contains('hidden') && !isCricketExchangeOpen && activeCustomGameRecord) { var code = extractGameHtml(activeCustomGameRecord); if (code) { var frame = document.getElementById('custom-game-frame'); frame.onload = function () { startFrameBalanceHandshake(); }; frame.srcdoc = injectRenderUrlIntoGameHtml(code, rv); } }
+      }, function () {});
+      fbRtdb.ref('betx/cricket/exchange/matches').on('value', function (snap) {
+        var v = snap.val();
+        var list = Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.keys(v).map(function (k) { return v[k]; }) : []);
+        if (list.length) {
+          cricketExchangeMatchesCache = list;
+          renderCategorySliders();
+          if (isCricketExchangeOpen) {
+            var frame = document.getElementById('custom-game-frame');
+            if (frame) frame.srcdoc = buildCricketExchangeDocHtml(cricketExchangeMatchesCache);
+          }
+        }
       }, function () {});
       fbRtdb.ref('betx/games').on('value', function (snap) {
         var data = snap.val(), localArr = getStoredCustomGames();
@@ -951,7 +1142,7 @@
         customGamesCache = arr;
         customGamesMem = arr.slice();
         safeStorageSet(GAMES_KEY, JSON.stringify(arr));
-        if (activeCustomGameRecord) { var updated = arr.find(function (x) { return String(x.id) === String(activeCustomGameRecord.id); }); if (updated) { activeCustomGameRecord = updated; sendBalanceToGameFrame(); if (updated.active === false) closeCustomGame(); } }
+        if (activeCustomGameRecord && !isCricketExchangeOpen) { var updated = arr.find(function (x) { return String(x.id) === String(activeCustomGameRecord.id); }); if (updated) { activeCustomGameRecord = updated; sendBalanceToGameFrame(); if (updated.active === false) closeCustomGame(); } }
         renderDynamicGames();
       }, function () {});
       fbRtdb.ref('betx/categories').on('value', function (cSnap) { var v = cSnap.val(); if (Array.isArray(v) && v.length > 0) { safeStorageSet(CATS_KEY, JSON.stringify(v)); renderSyncedCategoryPills(); renderCategorySliders(); filterGames(); } }, function () {});
@@ -966,7 +1157,7 @@
       bxGameStatePushed = false;
       try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } catch (e) {}
       var cg = document.getElementById('modal-custom-game');
-      if (cg && !cg.classList.contains('hidden')) { clearInterval(frameSyncTimer); activeCustomGameRecord = null; cg.classList.remove('bx-force-fullscreen'); var frame = document.getElementById('custom-game-frame'); if (frame) { frame.onload = null; frame.srcdoc = ''; } closeModal('modal-custom-game'); return; }
+      if (cg && !cg.classList.contains('hidden')) { clearInterval(frameSyncTimer); isCricketExchangeOpen = false; activeCustomGameRecord = null; cg.classList.remove('bx-force-fullscreen'); var frame = document.getElementById('custom-game-frame'); if (frame) { frame.onload = null; frame.removeAttribute('srcdoc'); frame.src = 'about:blank'; } closeModal('modal-custom-game'); return; }
       var closedBuiltIn = false;
       ['aviator', 'mines', 'chicken'].forEach(function (g) { var el = document.getElementById('modal-' + g); if (el && !el.classList.contains('hidden')) { closeModal('modal-' + g); closedBuiltIn = true; } });
       if (closedBuiltIn) return;
