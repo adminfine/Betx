@@ -30,7 +30,6 @@ let rtdbError = null;
 function parseServiceAccount(raw) {
   if (!raw) return null;
   let parsed = typeof raw === 'string' ? JSON.parse(raw.trim()) : raw;
-  // Support accidental double-encoded JSON strings
   if (typeof parsed === 'string') {
     parsed = JSON.parse(parsed);
   }
