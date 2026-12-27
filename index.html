@@ -111,7 +111,7 @@
 
         <div id="category-pills" class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar"></div>
 
-        <!-- Horizontal Category Sliders (Cricket Exchange first; Continue Playing, Games For You, Trending Games & RTDB categories below) -->
+        <!-- Horizontal Category Sliders -->
         <div id="category-sliders-wrap" class="space-y-4"></div>
         <div id="category-sliders-empty" class="hidden py-8 px-4 text-center rounded-2xl bg-[#16202c] border border-[#243447] space-y-2.5">
           <div class="text-2xl">🎮</div>
@@ -305,15 +305,9 @@
   <script type="application/json" id="cricket-fallback-matches">
   [
     { "id": "bbl_1", "live": true, "suspended": false, "timeText": "LIVE", "series": "Twenty20 Big Bash", "t1": "Twenty20 Big Bash", "t2": "", "b1": 2.9, "draw": 5.4, "b2": 28, "s1": "18.85", "sd": "3.87", "s2": "2.36" },
-    { "id": "kcc_1", "live": true, "suspended": false, "timeText": "LIVE", "series": "Club T20", "t1": "Karwan Cricket Club", "t2": "Z Sports", "b1": 0, "draw": 0, "b2": 15.5, "s1": "100", "sd": "-", "s2": "100" },
     { "id": "sa_eng_1", "live": true, "suspended": false, "timeText": "LIVE", "series": "International", "t1": "South Africa", "t2": "England", "b1": 1.76, "draw": 12, "b2": 2.8, "s1": "1725.22", "sd": "1284.87", "s2": "30645.4" },
     { "id": "st_mr_1", "live": true, "suspended": false, "timeText": "LIVE", "series": "Big Bash", "t1": "Sydney Thunder", "t2": "Melbourne Renegades", "b1": 1.55, "draw": 0, "b2": 2.8, "s1": "46796.77", "sd": "-", "s2": "274.62" },
-    { "id": "pak_srl_1", "live": true, "suspended": false, "timeText": "LIVE", "series": "SRL", "t1": "Pakistan SRL", "t2": "South Africa SRL", "b1": 1.37, "draw": 0, "b2": 3.05, "s1": "100", "sd": "-", "s2": "100" },
-    { "id": "lq_qg_1", "live": true, "suspended": false, "timeText": "LIVE", "series": "SRL", "t1": "Lahore Qalandars SRL", "t2": "Quetta Gladiators SRL", "b1": 2.2, "draw": 0, "b2": 1.65, "s1": "100", "sd": "-", "s2": "100" },
-    { "id": "ind_sl_1", "live": false, "suspended": false, "timeText": "Today at\n7:00 PM", "series": "ODI Series", "t1": "India", "t2": "Sri Lanka", "b1": 1.28, "draw": 0, "b2": 4.4, "s1": "2654.61", "sd": "-", "s2": "3136.62" },
-    { "id": "aus_nz_1", "live": false, "suspended": false, "timeText": "Tomorrow\n5:00 AM", "series": "Test / ODI", "t1": "Australia", "t2": "New Zealand", "b1": 3.95, "draw": 3.2, "b2": 2.28, "s1": "551.59", "sd": "473.41", "s2": "9.97" },
-    { "id": "bh_as_1", "live": false, "suspended": false, "timeText": "Tomorrow\n1:45 PM", "series": "Big Bash", "t1": "Brisbane Heat", "t2": "Adelaide Strikers", "b1": 1.94, "draw": 0, "b2": 2.0, "s1": "10.35", "sd": "-", "s2": "2.13" },
-    { "id": "saw_indw_1", "live": false, "suspended": false, "timeText": "28-12-2026\n9:30 PM", "series": "Women Series", "t1": "South Africa W", "t2": "India W", "b1": 3.0, "draw": 0, "b2": 1.45, "s1": "25", "sd": "-", "s2": "20" }
+    { "id": "ind_sl_1", "live": false, "suspended": false, "timeText": "Today at\n7:00 PM", "series": "ODI Series", "t1": "India", "t2": "Sri Lanka", "b1": 1.28, "draw": 0, "b2": 4.4, "s1": "2654.61", "sd": "-", "s2": "3136.62" }
   ]
   </script>
 
@@ -321,7 +315,7 @@
     var MIN_BET = 10;
     var FIREBASE_CONFIG = { apiKey: "AIzaSyCIaEynhVdsCyQnQ8tCY47ycNJ9y8q5c1I", authDomain: "betxp2p.firebaseapp.com", databaseURL: "https://betxp2p-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "betxp2p", storageBucket: "betxp2p.firebasestorage.app", messagingSenderId: "80433414501", appId: "1:80433414501:web:d49860e9a7c873b7e1e18c" };
     var STATE_PREFIX = 'betx_state_', RECENT_PREFIX = 'betx_recent_', SESSION_KEY = 'betx_session', USERS_KEY = 'betx_users', PENDING_KEY = 'betx_pending_deposits', GAMES_KEY = 'betx_custom_games', CATS_KEY = 'betx_game_categories', RISK_KEY = 'betx_risk_control', LIVE_BETS_KEY = 'betx_live_bets', GATEWAYS_KEY = 'betx_payment_gateways', RENDER_URL_KEY = 'betx_render_url';
-    var DEFAULT_RENDER_URL = 'https://YOUR-RENDER-APP.onrender.com';
+    var DEFAULT_RENDER_URL = 'https://betx-93mi.onrender.com';
     var CURATED_SHELVES = ['Cricket', 'Games For You', 'Trending Games'];
     var memStorage = {};
     function safeStorageGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return Object.prototype.hasOwnProperty.call(memStorage, k) ? memStorage[k] : null; } }
@@ -582,7 +576,7 @@
     function handleAvatarClick(e) { e.stopPropagation(); if (!isLoggedIn) openAuthModal('signin'); else document.getElementById('account-dropdown').classList.toggle('hidden'); }
     function accountMenuAction(a) { document.getElementById('account-dropdown').classList.add('hidden'); if (a === 'profile') openProfileModal(); else if (a === 'wallet') switchView('wallet'); else if (a === 'vault') openVaultModal(); else if (a === 'gift') openGiftModal(); else if (a === 'vip') openProfileModal(); else if (a === 'affiliate') openReferralModal(); else if (a === 'statistics') openProfileModal(); else if (a === 'transactions') { openHistory(); switchHistoryTab('tx'); } else if (a === 'mybets') { openHistory(); switchHistoryTab('bets'); } else if (a === 'settings') openSettingsModal(); else if (a === 'support') toggleChat(); else if (a === 'signout') logoutUser(); }
     function switchView(v) { if (v === 'wallet' || v === 'games') ensurePlaySession(); document.getElementById('view-lobby').classList.toggle('hidden', v !== 'lobby'); document.getElementById('view-wallet').classList.toggle('hidden', v !== 'wallet'); document.getElementById('view-games').classList.toggle('hidden', v !== 'games'); if (v === 'wallet') { populateGatewayDropdown(); renderWithdrawWagerLock(); } if (v === 'games') { renderSyncedCategoryPills(); filterAllGames(); } if (v === 'lobby') { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} } }
-    function dockAction(a) { if (a === 'home') switchView('lobby'); else if (a === 'games') { allGamesCategory = 'all'; switchView('games'); } else if (a === 'wallet') switchView('wallet'); else if (a === 'chat') { ensurePlaySession(); document.getElementById('chat-drawer').classList.toggle('hidden'); } else if (a === 'history') { ensurePlaySession(); openHistory(); } else if (a === 'gift') { ensurePlaySession(); openGiftModal(); } }
+    function dockAction(a) { if (a === 'home') switchView('lobby'); else if (a === 'games') { allGamesCategory = 'all'; renderSyncedCategoryPills(); filterAllGames(); switchView('games'); } else if (a === 'wallet') switchView('wallet'); else if (a === 'chat') { ensurePlaySession(); document.getElementById('chat-drawer').classList.toggle('hidden'); } else if (a === 'history') { ensurePlaySession(); openHistory(); } else if (a === 'gift') { ensurePlaySession(); openGiftModal(); } }
     function toggleChat() { ensurePlaySession(); document.getElementById('chat-drawer').classList.toggle('hidden'); }
     function sendChat() { var i = document.getElementById('chat-input'), t = i.value.trim(); if (!t) return; var b = document.getElementById('chat-messages'), d = document.createElement('div'); d.textContent = currentUsername + ': ' + t; b.appendChild(d); i.value = ''; }
     function openVaultModal() { ensurePlaySession(); document.getElementById('vault-source-balance').textContent = fmtINR(balance); document.getElementById('vault-sub-balance').textContent = 'Vault: ' + fmtINR(vaultBalance); switchVaultTab('deposit'); openModal('vault-modal'); }
@@ -607,14 +601,8 @@
       ensurePlaySession();
       if (isDemoUser()) { showToast('Withdrawals are disabled on Demo account.', 'error'); return; }
       if (isUserFrozen()) { showToast('Account is frozen by Admin.', 'error'); return; }
-
       var lock = getWagerLockStatus();
-      if (!lock.unlocked) {
-        renderWithdrawWagerLock();
-        showToast('1x Wager Lock: Wager ' + fmtINR(lock.remaining) + ' more before withdrawing.', 'error');
-        return;
-      }
-
+      if (!lock.unlocked) { renderWithdrawWagerLock(); showToast('1x Wager Lock: Wager ' + fmtINR(lock.remaining) + ' more before withdrawing.', 'error'); return; }
       var a = Number(document.getElementById('wd-amount').value), d = document.getElementById('wd-dest').value.trim(), net = document.getElementById('wd-network').value;
       if (!a || a < 100 || a > balance || d.length < 4) { showToast('Check withdrawal amount (min ₹100) and destination.', 'error'); return; }
       syncBalanceToStorageAndCloud(balance - a); var id = 'wd_' + Date.now(), req = { id: id, type: 'Withdraw', network: net, username: currentUsername, amount: a, ref: d, status: 'Pending', createdAt: Date.now() }; transactions.unshift(req); savePendingQueue([req].concat(getPendingQueue())); saveUserState(); if (isCloudSync && fbRtdb) { fbRtdb.ref('pendingRequests/' + id).set(req).catch(function () {}); var key = getCurrentUserKey(); if (key && key !== 'guest') fbRtdb.ref('users/' + key + '/transactions/' + id).set(req).catch(function () {}); } showToast('Withdrawal request submitted!', 'success'); }
@@ -909,6 +897,7 @@
       });
 
       var cats = getSyncedCategories();
+      var renderedSlugs = {};
       wrap.innerHTML = '';
 
       // 1. Cricket Exchange first (1-tap launch)
@@ -921,7 +910,7 @@
       // 3. Curated & RTDB Category Shelves below
       cats.forEach(function (catName) {
         var slug = normalizeCatSlug(catName);
-        if (!slug || slug === 'cricket') return;
+        if (!slug || slug === 'cricket' || renderedSlugs[slug]) return;
 
         var matching = [];
         if (slug === 'games for you') {
@@ -935,6 +924,7 @@
           });
         }
         if (!matching.length) return;
+        renderedSlugs[slug] = true;
 
         var section = document.createElement('div');
         section.className = 'cat-slider-section space-y-2';
@@ -956,6 +946,7 @@
           var title = g.name || g.title || g.id;
           var icon = g.icon || g.glyph || '🎮';
           var thumb = extractGameThumb(g);
+          var playingCount = 24 + ((idx * 37 + String(title).length * 13) % 480);
 
           var card = document.createElement('button');
           card.type = 'button';
@@ -995,6 +986,49 @@
         section.appendChild(track);
         wrap.appendChild(section);
       });
+
+      // 4. Fallback shelf so RTDB games with unmatched category names still show
+      var hasCategoryShelf = Object.keys(renderedSlugs).some(function (k) {
+        return k !== 'games for you' && k !== 'trending games';
+      });
+      if (liveGames.length && !hasCategoryShelf) {
+        var fallbackSec = document.createElement('div');
+        fallbackSec.className = 'cat-slider-section space-y-2';
+        fallbackSec.setAttribute('data-cat', 'all games');
+        fallbackSec.innerHTML =
+          '<div class="flex items-center justify-between">' +
+            '<span class="text-sm font-extrabold text-white">🎮 Published Games</span>' +
+            '<button type="button" onclick="switchView(\'games\')" class="text-[11px] font-bold text-[#1677ff]">See All</button>' +
+          '</div>';
+        var fbTrack = document.createElement('div');
+        fbTrack.className = 'flex gap-2.5 overflow-x-auto pb-1 no-scrollbar snap-x snap-mandatory';
+        liveGames.slice(0, 10).forEach(function (g, idx) {
+          var title = g.name || g.title || g.id;
+          var icon = g.icon || g.glyph || '🎮';
+          var thumb = extractGameThumb(g);
+          var playingCount = 19 + ((idx * 41 + String(title).length * 11) % 390);
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'slider-game-tile relative shrink-0 w-28 sm:w-32 aspect-[3/4] rounded-2xl overflow-hidden bg-[#16202c] border border-[#243447] snap-start text-left';
+          btn.setAttribute('data-title', String(title).toLowerCase());
+          btn.setAttribute('data-cat', normalizeCatSlug(g.category) + ' all games');
+          btn.onclick = function () { openCustomGame(g.id); };
+          btn.innerHTML =
+            '<div class="relative z-10 h-full p-2.5 flex flex-col justify-between bg-gradient-to-t from-black/90 via-black/25 to-transparent">' +
+              '<span class="text-xl">' + escHtml(icon) + '</span>' +
+              '<div><div class="text-[11px] font-black text-white truncate">' + escHtml(title) + '</div>' +
+              '<div class="text-[9px] font-bold text-emerald-300 mt-0.5">● ' + playingCount + ' playing</div></div>' +
+            '</div>';
+          var img = document.createElement('img');
+          img.alt = title;
+          img.className = 'absolute inset-0 w-full h-full object-cover object-center';
+          applySafeGameImage(img, thumb, icon);
+          btn.insertBefore(img, btn.firstChild);
+          fbTrack.appendChild(btn);
+        });
+        fallbackSec.appendChild(fbTrack);
+        wrap.appendChild(fallbackSec);
+      }
     }
 
     function buildFullBleedGameCard(g, isAllGrid) {
