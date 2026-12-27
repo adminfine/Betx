@@ -1,0 +1,23 @@
+name: BetX Cricket RTDB Sync
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Sync Cricket Matches & Streams to Firebase RTDB
+        env:
+          FIREBASE_DB_URL: ${{ secrets.FIREBASE_DB_URL }}
+          FIREBASE_DB_SECRET: ${{ secrets.FIREBASE_DB_SECRET }}
+          CRICKET_API_KEY: ${{ secrets.CRICKET_API_KEY }}
+          DEFAULT_STREAM_TEMPLATE: ${{ secrets.DEFAULT_STREAM_TEMPLATE }}
+          STREAM_FEEDS_JSON: ${{ secrets.STREAM_FEEDS_JSON }}
+        run: node scripts/sync-cricket.mjs
