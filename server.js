@@ -19,39 +19,66 @@ const io = new Server(server, {
 });
 
 const MIN_BET = 10;
+const ADMIN_API_KEY = process.env.ADMIN_API_KEY || '';
 
 // ============================================================
-// OPTIONAL FIREBASE ADMIN (for betx/cricket/exchange/matches)
+// FIREBASE ADMIN (for betx/cricket/exchange/matches & live sync)
 // ============================================================
 let rtdb = null;
+let rtdbError = null;
+
+function parseServiceAccount(raw) {
+  if (!raw) return null;
+  let parsed = typeof raw === 'string' ? JSON.parse(raw.trim()) : raw;
+  // Support accidental double-encoded JSON strings
+  if (typeof parsed === 'string') {
+    parsed = JSON.parse(parsed);
+  }
+  if (parsed && typeof parsed.private_key === 'string') {
+    parsed.private_key = parsed.private_key.replace(/\\n/g, '\n');
+  }
+  return parsed;
+}
+
 try {
   const admin = require('firebase-admin');
-  const dbUrl =
+  const dbUrl = (
     process.env.FIREBASE_DATABASE_URL ||
     process.env.FIREBASE_DB_URL ||
-    'https://betxp2p-default-rtdb.asia-southeast1.firebasedatabase.app';
+    'https://betxp2p-default-rtdb.asia-southeast1.firebasedatabase.app'
+  ).trim();
+
+  const rawCred =
+    process.env.FIREBASE_SERVICE_ACCOUNT ||
+    process.env.FIREBASE_SERVICE_ACCOUNT_JSON ||
+    '';
 
   let serviceAccount = null;
-  if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
-    serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  if (rawCred) {
+    serviceAccount = parseServiceAccount(rawCred);
   } else {
     const keyPath = path.join(__dirname, 'serviceAccountKey.json');
     if (fs.existsSync(keyPath)) {
-      serviceAccount = JSON.parse(fs.readFileSync(keyPath, 'utf8'));
+      serviceAccount = parseServiceAccount(fs.readFileSync(keyPath, 'utf8'));
     }
   }
 
-  if (serviceAccount && !admin.apps.length) {
+  if (!serviceAccount) {
+    throw new Error('Missing FIREBASE_SERVICE_ACCOUNT / serviceAccountKey.json');
+  }
+
+  if (!admin.apps.length) {
     admin.initializeApp({
       credential: admin.credential.cert(serviceAccount),
       databaseURL: dbUrl
     });
   }
-  if (admin.apps.length) {
-    rtdb = admin.database();
-  }
+
+  rtdb = admin.database();
+  console.log('[FirebaseAdmin] Connected to', dbUrl);
 } catch (err) {
-  console.warn('[FirebaseAdmin] Skipped:', err.message);
+  rtdbError = err.message;
+  console.error('[FirebaseAdmin] Init failed:', err.message);
 }
 
 // ============================================================
@@ -59,6 +86,7 @@ try {
 // ============================================================
 const CRICKET_RSS_URL =
   process.env.CRICKET_RSS_URL || 'https://static.cricinfo.com/rss/livescores.xml';
+const LIVE_POLL_MS = Math.max(15000, Number(process.env.LIVE_POLL_MS || 120000));
 let cricketMatchesCache = [];
 let lastCricketSyncAt = 0;
 
@@ -112,10 +140,36 @@ function parseCricketRss(xml = '') {
   });
 }
 
+async function writeCricketToRtdb(matches) {
+  if (!rtdb) return;
+  const now = Date.now();
+  await Promise.all([
+    rtdb.ref('betx/cricket/exchange/matches').set(matches),
+    rtdb.ref('betx/sports/live').set({
+      locked: false,
+      updatedAt: now,
+      cricket: matches.map((m) => ({
+        id: m.id,
+        league: m.series,
+        title: m.t2 ? `${m.t1} vs ${m.t2}` : m.t1,
+        score: m.s1,
+        clock: m.timeText,
+        locked: Boolean(m.suspended),
+        runners: [
+          { id: 't1', name: m.t1, back: m.b1, lay: Number((m.b1 + 0.04).toFixed(2)) },
+          ...(m.t2 ? [{ id: 't2', name: m.t2, back: m.b2, lay: Number((m.b2 + 0.04).toFixed(2)) }] : [])
+        ]
+      })),
+      football: []
+    })
+  ]);
+}
+
 async function syncFreeCricketFeed() {
   try {
     const res = await fetch(CRICKET_RSS_URL, {
-      headers: { 'User-Agent': 'BetX-Sync/1.0' }
+      headers: { 'User-Agent': 'BetX-Sync/1.0' },
+      signal: AbortSignal.timeout(10000)
     });
     if (!res.ok) {
       console.warn(`[CricketRSS] HTTP ${res.status}`);
@@ -129,7 +183,7 @@ async function syncFreeCricketFeed() {
     lastCricketSyncAt = Date.now();
 
     if (rtdb) {
-      await rtdb.ref('betx/cricket/exchange/matches').set(parsed);
+      await writeCricketToRtdb(parsed);
     }
   } catch (err) {
     console.error('[CricketRSS] Error:', err.message);
@@ -137,7 +191,7 @@ async function syncFreeCricketFeed() {
 }
 
 syncFreeCricketFeed();
-const cricketLoop = setInterval(syncFreeCricketFeed, 120 * 1000);
+const cricketLoop = setInterval(syncFreeCricketFeed, LIVE_POLL_MS);
 
 // ============================================================
 // PROVABLY FAIR HELPERS
@@ -313,7 +367,8 @@ app.get('/', (req, res) => {
     aviatorPhase: aviator.phase,
     aviatorRoundId: aviator.roundId,
     cricketMatches: cricketMatchesCache.length,
-    rtdbSynced: Boolean(rtdb)
+    rtdbSynced: Boolean(rtdb),
+    rtdbError: rtdb ? null : rtdbError
   });
 });
 
@@ -322,7 +377,12 @@ app.get('/health', (req, res) => {
     'Access-Control-Allow-Origin': '*',
     'Cache-Control': 'no-store'
   });
-  res.status(200).json({ ok: true, status: 'live', ts: Date.now() });
+  res.status(200).json({
+    ok: true,
+    status: 'live',
+    rtdbSynced: Boolean(rtdb),
+    ts: Date.now()
+  });
 });
 
 app.get('/api/cricket/matches', (req, res) => {
@@ -334,6 +394,27 @@ app.get('/api/cricket/matches', (req, res) => {
     rtdbSynced: Boolean(rtdb),
     matches: cricketMatchesCache
   });
+});
+
+app.post('/api/v1/admin/sports/override', async (req, res) => {
+  const providedKey = String(req.headers['x-admin-key'] || '');
+  if (!ADMIN_API_KEY || providedKey !== ADMIN_API_KEY) {
+    return res.status(401).json({ ok: false, error: 'UNAUTHORIZED' });
+  }
+  const payload = req.body || {};
+  const cricket = Array.isArray(payload.cricket) ? payload.cricket : cricketMatchesCache;
+  cricketMatchesCache = cricket;
+  lastCricketSyncAt = Date.now();
+
+  if (rtdb) {
+    await rtdb.ref('betx/sports/live').set({
+      locked: Boolean(payload.locked),
+      updatedAt: lastCricketSyncAt,
+      cricket,
+      football: Array.isArray(payload.football) ? payload.football : []
+    });
+  }
+  return res.json({ ok: true, rtdbSynced: Boolean(rtdb), count: cricket.length });
 });
 
 app.post('/api/wallet/ack-guard', (req, res) => {
