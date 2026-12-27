@@ -2,6 +2,8 @@ const express = require('express');
 const http = require('http');
 const cors = require('cors');
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const { Server } = require('socket.io');
 
 const app = express();
@@ -17,6 +19,125 @@ const io = new Server(server, {
 });
 
 const MIN_BET = 10;
+
+// ============================================================
+// OPTIONAL FIREBASE ADMIN (for betx/cricket/exchange/matches)
+// ============================================================
+let rtdb = null;
+try {
+  const admin = require('firebase-admin');
+  const dbUrl =
+    process.env.FIREBASE_DATABASE_URL ||
+    process.env.FIREBASE_DB_URL ||
+    'https://betxp2p-default-rtdb.asia-southeast1.firebasedatabase.app';
+
+  let serviceAccount = null;
+  if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+    serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  } else {
+    const keyPath = path.join(__dirname, 'serviceAccountKey.json');
+    if (fs.existsSync(keyPath)) {
+      serviceAccount = JSON.parse(fs.readFileSync(keyPath, 'utf8'));
+    }
+  }
+
+  if (serviceAccount && !admin.apps.length) {
+    admin.initializeApp({
+      credential: admin.credential.cert(serviceAccount),
+      databaseURL: dbUrl
+    });
+  }
+  if (admin.apps.length) {
+    rtdb = admin.database();
+  }
+} catch (err) {
+  console.warn('[FirebaseAdmin] Skipped:', err.message);
+}
+
+// ============================================================
+// ZERO-API, ZERO-CREDIT CRICKET RSS SYNC
+// ============================================================
+const CRICKET_RSS_URL =
+  process.env.CRICKET_RSS_URL || 'https://static.cricinfo.com/rss/livescores.xml';
+let cricketMatchesCache = [];
+let lastCricketSyncAt = 0;
+
+function decodeXml(str = '') {
+  return String(str)
+    .replace(/<!\[CDATA\[|\]\]>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .trim();
+}
+
+function parseCricketRss(xml = '') {
+  const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)];
+  return items.slice(0, 20).map((match, idx) => {
+    const block = match[1];
+    const title = decodeXml(
+      (block.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || `Match ${idx + 1}`
+    );
+    const desc = decodeXml(
+      (block.match(/<description>([\s\S]*?)<\/description>/i) || [])[1] || ''
+    );
+    const pubDate = decodeXml(
+      (block.match(/<pubDate>([\s\S]*?)<\/pubDate>/i) || [])[1] || 'Upcoming'
+    );
+
+    const teamsPart = title.split(/\s+-\s+|\s+v(?:s\.?)?\s+/i);
+    const t1 = (teamsPart[0] || title).trim();
+    const t2 = (teamsPart[1] || '').trim();
+    const isLive = /live|innings|day \d|stumps|lunch|tea|drinks|opt to/i.test(
+      `${title} ${desc}`
+    );
+
+    return {
+      id: `rss_cr_${idx}`,
+      live: isLive,
+      suspended: false,
+      timeText: isLive ? 'LIVE' : pubDate.slice(0, 16),
+      series: 'Cricket Feed',
+      t1,
+      t2,
+      b1: 1.9,
+      draw: 0,
+      b2: 1.95,
+      s1: desc || '100',
+      sd: '-',
+      s2: '100'
+    };
+  });
+}
+
+async function syncFreeCricketFeed() {
+  try {
+    const res = await fetch(CRICKET_RSS_URL, {
+      headers: { 'User-Agent': 'BetX-Sync/1.0' }
+    });
+    if (!res.ok) {
+      console.warn(`[CricketRSS] HTTP ${res.status}`);
+      return;
+    }
+    const xml = await res.text();
+    const parsed = parseCricketRss(xml);
+    if (!parsed.length) return;
+
+    cricketMatchesCache = parsed;
+    lastCricketSyncAt = Date.now();
+
+    if (rtdb) {
+      await rtdb.ref('betx/cricket/exchange/matches').set(parsed);
+    }
+  } catch (err) {
+    console.error('[CricketRSS] Error:', err.message);
+  }
+}
+
+syncFreeCricketFeed();
+const cricketLoop = setInterval(syncFreeCricketFeed, 120 * 1000);
 
 // ============================================================
 // PROVABLY FAIR HELPERS
@@ -190,7 +311,9 @@ app.get('/', (req, res) => {
     service: 'betx-live-server',
     uptime: process.uptime(),
     aviatorPhase: aviator.phase,
-    aviatorRoundId: aviator.roundId
+    aviatorRoundId: aviator.roundId,
+    cricketMatches: cricketMatchesCache.length,
+    rtdbSynced: Boolean(rtdb)
   });
 });
 
@@ -200,6 +323,17 @@ app.get('/health', (req, res) => {
     'Cache-Control': 'no-store'
   });
   res.status(200).json({ ok: true, status: 'live', ts: Date.now() });
+});
+
+app.get('/api/cricket/matches', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    ok: true,
+    count: cricketMatchesCache.length,
+    lastSyncAt: lastCricketSyncAt,
+    rtdbSynced: Boolean(rtdb),
+    matches: cricketMatchesCache
+  });
 });
 
 app.post('/api/wallet/ack-guard', (req, res) => {
@@ -408,6 +542,7 @@ server.listen(PORT, () => {
 function shutdown(signal) {
   console.log(`Received ${signal}, closing BetX Live Server...`);
   clearInterval(aviatorLoop);
+  clearInterval(cricketLoop);
   io.close(() => {
     server.close(() => process.exit(0));
   });
