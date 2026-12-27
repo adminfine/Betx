@@ -22,6 +22,13 @@ const MIN_BET = 10;
 const ADMIN_API_KEY = process.env.ADMIN_API_KEY || '';
 
 // ============================================================
+// PROVABLY FAIR HELPERS
+// ============================================================
+function sha256(str) {
+  return crypto.createHash('sha256').update(String(str)).digest('hex');
+}
+
+// ============================================================
 // FIREBASE ADMIN (for betx/cricket/exchange/matches & live sync)
 // ============================================================
 let rtdb = null;
@@ -81,13 +88,24 @@ try {
 }
 
 // ============================================================
-// ZERO-API, ZERO-CREDIT CRICKET RSS SYNC
+// CRICKET RSS + API SYNC (Merged cache + RTDB dedupe)
 // ============================================================
 const CRICKET_RSS_URL =
   process.env.CRICKET_RSS_URL || 'https://static.cricinfo.com/rss/livescores.xml';
 const LIVE_POLL_MS = Math.max(15000, Number(process.env.LIVE_POLL_MS || 120000));
+const CRICKET_API_KEY = (
+  process.env.CRICKET_API_KEY ||
+  process.env.CRIC_KEY ||
+  ''
+).trim();
+const CRICKET_API_POLL_MS = Math.max(
+  60000,
+  Number(process.env.CRICKET_API_POLL_MS || 120000)
+);
+
 let cricketMatchesCache = [];
 let lastCricketSyncAt = 0;
+let lastCricketHash = '';
 
 function decodeXml(str = '') {
   return String(str)
@@ -139,6 +157,17 @@ function parseCricketRss(xml = '') {
   });
 }
 
+function mergeCricketMatches(baseList = [], incomingList = []) {
+  const map = new Map();
+  for (const m of baseList) {
+    if (m && m.id) map.set(String(m.id), m);
+  }
+  for (const m of incomingList) {
+    if (m && m.id) map.set(String(m.id), m);
+  }
+  return Array.from(map.values()).slice(0, 20);
+}
+
 async function writeCricketToRtdb(matches) {
   if (!rtdb) return;
   const now = Date.now();
@@ -164,6 +193,18 @@ async function writeCricketToRtdb(matches) {
   ]);
 }
 
+async function syncCricketFeedIfChanged(matches) {
+  if (!Array.isArray(matches) || !matches.length) return;
+  const hash = sha256(JSON.stringify(matches));
+  cricketMatchesCache = matches;
+  lastCricketSyncAt = Date.now();
+  if (hash === lastCricketHash) return;
+  lastCricketHash = hash;
+  if (rtdb) {
+    await writeCricketToRtdb(matches);
+  }
+}
+
 async function syncFreeCricketFeed() {
   try {
     const res = await fetch(CRICKET_RSS_URL, {
@@ -178,27 +219,71 @@ async function syncFreeCricketFeed() {
     const parsed = parseCricketRss(xml);
     if (!parsed.length) return;
 
-    cricketMatchesCache = parsed;
-    lastCricketSyncAt = Date.now();
-
-    if (rtdb) {
-      await writeCricketToRtdb(parsed);
-    }
+    const merged = mergeCricketMatches(cricketMatchesCache, parsed);
+    await syncCricketFeedIfChanged(merged);
   } catch (err) {
     console.error('[CricketRSS] Error:', err.message);
   }
 }
 
-syncFreeCricketFeed();
-const cricketLoop = setInterval(syncFreeCricketFeed, LIVE_POLL_MS);
+function mapCricketApiMatches(list = []) {
+  return list.slice(0, 20).map((m, idx) => {
+    const teams = Array.isArray(m.teams) ? m.teams : [];
+    const scores = Array.isArray(m.score) ? m.score : [];
+    const s1 = scores[0]
+      ? `${scores[0].r ?? 0}/${scores[0].w ?? 0} (${scores[0].o ?? 0})`
+      : (m.status || 'Upcoming');
+    const s2 = scores[1]
+      ? `${scores[1].r ?? 0}/${scores[1].w ?? 0} (${scores[1].o ?? 0})`
+      : '-';
 
-// ============================================================
-// PROVABLY FAIR HELPERS
-// ============================================================
-function sha256(str) {
-  return crypto.createHash('sha256').update(String(str)).digest('hex');
+    return {
+      id: String(m.id || `api_cr_${idx}`),
+      live: Boolean(m.matchStarted && !m.matchEnded),
+      suspended: false,
+      timeText: m.matchEnded ? 'FINAL' : (m.matchStarted ? 'LIVE' : 'UPCOMING'),
+      series: m.matchType ? String(m.matchType).toUpperCase() : 'Cricket API',
+      t1: teams[0] || m.name || `Match ${idx + 1}`,
+      t2: teams[1] || '',
+      b1: 1.9,
+      draw: 0,
+      b2: 1.95,
+      s1,
+      sd: '-',
+      s2
+    };
+  });
 }
 
+async function syncCricketDataApi() {
+  if (!CRICKET_API_KEY) return;
+  try {
+    const url = `https://api.cricapi.com/v1/currentMatches?apikey=${encodeURIComponent(CRICKET_API_KEY)}&offset=0`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    if (!res.ok) {
+      console.warn(`[CricketAPI] HTTP ${res.status}`);
+      return;
+    }
+    const data = await res.json();
+    const raw = Array.isArray(data.data) ? data.data : [];
+    if (!raw.length) return;
+
+    const mapped = mapCricketApiMatches(raw);
+    const merged = mergeCricketMatches(cricketMatchesCache, mapped);
+    await syncCricketFeedIfChanged(merged);
+  } catch (err) {
+    console.error('[CricketAPI] Error:', err.message);
+  }
+}
+
+syncFreeCricketFeed();
+const cricketLoop = setInterval(syncFreeCricketFeed, LIVE_POLL_MS);
+setTimeout(syncCricketDataApi, 4000);
+const cricketApiLoop = setInterval(syncCricketDataApi, CRICKET_API_POLL_MS);
+
+// ============================================================
+// GAME MATH & VALIDATION HELPERS
+// ============================================================
 function generateCrashPoint(serverSeed, clientSeed, nonce, rtpPct = 96) {
   const hash = sha256(`${serverSeed}:${clientSeed}:${nonce}`);
   const intVal = parseInt(hash.slice(0, 8), 16);
@@ -366,6 +451,7 @@ app.get('/', (req, res) => {
     aviatorPhase: aviator.phase,
     aviatorRoundId: aviator.roundId,
     cricketMatches: cricketMatchesCache.length,
+    cricketApiConfigured: Boolean(CRICKET_API_KEY),
     rtdbSynced: Boolean(rtdb),
     rtdbError: rtdb ? null : rtdbError
   });
@@ -404,6 +490,7 @@ app.post('/api/v1/admin/sports/override', async (req, res) => {
   const cricket = Array.isArray(payload.cricket) ? payload.cricket : cricketMatchesCache;
   cricketMatchesCache = cricket;
   lastCricketSyncAt = Date.now();
+  lastCricketHash = sha256(JSON.stringify(cricket));
 
   if (rtdb) {
     await rtdb.ref('betx/sports/live').set({
@@ -623,6 +710,7 @@ function shutdown(signal) {
   console.log(`Received ${signal}, closing BetX Live Server...`);
   clearInterval(aviatorLoop);
   clearInterval(cricketLoop);
+  clearInterval(cricketApiLoop);
   io.close(() => {
     server.close(() => process.exit(0));
   });
