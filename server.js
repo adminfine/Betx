@@ -328,18 +328,36 @@ const aviator = {
   bets: new Map()
 };
 
+function formatLiveBetsForClient() {
+  const colors = ['#64748b', '#0f766e', '#7c2d12', '#4338ca', '#9f1239', '#0369a1'];
+  return Array.from(aviator.bets.values()).map((b, idx) => ({
+    user: b.username || 'Player',
+    color: colors[idx % colors.length],
+    bet: Number(b.amount || 0),
+    target: Number(b.mult || 1),
+    cashed: Boolean(b.cashedOut),
+    win: Number(b.payout || 0)
+  }));
+}
+
 function publicAviatorState() {
   return {
+    ok: true,
     roundId: aviator.roundId,
+    aviatorRoundId: aviator.roundId,
     phase: aviator.phase,
+    aviatorPhase: aviator.phase,
     mult: aviator.currentMult,
+    multiplier: aviator.currentMult,
     waitUntil: aviator.waitUntil,
     flyStart: aviator.flyStart,
     commitHash: sha256(`${aviator.roundId}:${aviator.serverSeed}`),
     crashAt: aviator.phase === 'crashed' ? aviator.crashAt : null,
     serverSeed: aviator.phase === 'crashed' ? aviator.serverSeed : null,
     history: aviator.history.slice(0, 15),
-    bets: Array.from(aviator.bets.values())
+    liveBets: formatLiveBetsForClient(),
+    bets: Array.from(aviator.bets.values()),
+    ts: Date.now()
   };
 }
 
@@ -382,13 +400,16 @@ const aviatorLoop = setInterval(() => {
         serverSeed: aviator.serverSeed,
         commitHash: sha256(`${aviator.roundId}:${aviator.serverSeed}`),
         history: aviator.history.slice(0, 15),
+        liveBets: formatLiveBetsForClient(),
         bets: Array.from(aviator.bets.values())
       });
     } else {
       aviator.currentMult = m;
       io.to('aviator').emit('aviator:tick', {
         roundId: aviator.roundId,
-        mult: m
+        phase: 'flying',
+        mult: m,
+        multiplier: m
       });
     }
   } else if (aviator.phase === 'crashed') {
@@ -465,9 +486,27 @@ app.get('/health', (req, res) => {
   res.status(200).json({
     ok: true,
     status: 'live',
+    aviatorPhase: aviator.phase,
+    aviatorRoundId: aviator.roundId,
     rtdbSynced: Boolean(rtdb),
     ts: Date.now()
   });
+});
+
+app.get('/api/aviator/state', (req, res) => {
+  res.set({
+    'Access-Control-Allow-Origin': '*',
+    'Cache-Control': 'no-store'
+  });
+  res.json(publicAviatorState());
+});
+
+app.get('/aviator/state', (req, res) => {
+  res.set({
+    'Access-Control-Allow-Origin': '*',
+    'Cache-Control': 'no-store'
+  });
+  res.json(publicAviatorState());
 });
 
 app.get('/api/cricket/matches', (req, res) => {
