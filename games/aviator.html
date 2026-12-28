@@ -867,6 +867,7 @@
       function boot() {
         try {
           var GAME_ID = 'aviator';
+          var DEFAULT_RENDER_URL = 'https://betx-93mi.onrender.com';
           var balance = 10000.00;
           var ackedIds = new Set();
           var animEnabled = true;
@@ -880,6 +881,16 @@
             mode: 'demo',
             config: { rtp: 96, minBet: 10, maxBet: 50000, freezeAll: false }
           };
+
+          var renderBaseUrl = (
+            window.BETX_RENDER_URL ||
+            window.RENDER_URL ||
+            new URLSearchParams(window.location.search).get('renderUrl') ||
+            DEFAULT_RENDER_URL
+          ).replace(/\/+$/, '');
+          var liveServerConnected = false;
+          var lastServerTickAt = 0;
+          var wsSocket = null;
 
           var balanceValEl = document.getElementById('balance-val');
           var walletModeEl = document.getElementById('wallet-mode-label');
@@ -1010,6 +1021,13 @@
             try {
               var msg = event && event.data;
               if (!msg || typeof msg !== 'object') return;
+              if (msg.renderUrl) {
+                var nextUrl = String(msg.renderUrl).trim().replace(/\/+$/, '');
+                if (nextUrl && nextUrl !== renderBaseUrl) {
+                  renderBaseUrl = nextUrl;
+                  startRenderLiveSync();
+                }
+              }
               if (msg.type === 'BETX_INIT' || msg.type === 'SET_BALANCE') {
                 if (typeof msg.balance === 'number' && !isNaN(msg.balance)) balance = Math.max(0, msg.balance);
                 if (msg.mode) gameState.mode = msg.mode;
@@ -1678,7 +1696,7 @@
           function enterWaiting() {
             state = STATES.WAITING;
             phaseStart = performance.now();
-            roundId = 'av_' + Date.now();
+            if (!liveServerConnected) roundId = 'av_' + Date.now();
             mult = 1.00;
 
             hudWaiting.classList.remove('hidden');
@@ -1691,7 +1709,7 @@
                 return { user: b.user, color: b.color, bet: b.bet, target: b.target, cashed: b.cashed, win: b.win };
               });
             }
-            seedLiveBets();
+            if (!liveServerConnected) seedLiveBets();
 
             [0, 1].forEach(function (i) {
               var p = panels[i];
@@ -1706,7 +1724,7 @@
             state = STATES.FLYING;
             phaseStart = performance.now();
             mult = 1.00;
-            crashAt = genCrash();
+            if (!liveServerConnected) crashAt = genCrash();
             playTakeoffSfx();
 
             hudWaiting.classList.add('hidden');
@@ -1738,15 +1756,97 @@
               updatePanelUI(i);
             });
 
-            history.unshift(crashAt);
-            history = history.slice(0, 60);
-            renderHistory();
+            if (!liveServerConnected) {
+              history.unshift(crashAt);
+              history = history.slice(0, 60);
+              renderHistory();
+            }
+          }
+
+          function applyServerRoundState(payload) {
+            if (!payload || typeof payload !== 'object') return;
+            liveServerConnected = true;
+            lastServerTickAt = Date.now();
+
+            if (payload.roundId) roundId = String(payload.roundId);
+            if (Array.isArray(payload.history) && payload.history.length) {
+              history = payload.history.map(Number).filter(function (n) { return isFinite(n) && n > 0; }).slice(0, 60);
+              renderHistory();
+            }
+            if (Array.isArray(payload.liveBets)) {
+              liveBets = payload.liveBets;
+              renderSidebar();
+            }
+
+            var phase = String(payload.phase || payload.aviatorPhase || '').toUpperCase();
+            if (phase === 'WAITING' && state !== STATES.WAITING) {
+              enterWaiting();
+            } else if (phase === 'FLYING') {
+              if (state !== STATES.FLYING) enterFlying();
+              if (typeof payload.multiplier === 'number' && isFinite(payload.multiplier)) {
+                mult = Math.max(1.00, payload.multiplier);
+                multValEl.textContent = mult.toFixed(2) + 'x';
+              }
+            } else if (phase === 'CRASHED' || phase === 'FLEW_AWAY') {
+              if (typeof payload.crashAt === 'number') crashAt = payload.crashAt;
+              if (state !== STATES.CRASHED) enterCrashed();
+            }
+          }
+
+          var renderPollTimer = null;
+          function startRenderLiveSync() {
+            if (!renderBaseUrl) return;
+            if (wsSocket) { try { wsSocket.close(); } catch (e) {} wsSocket = null; }
+            if (renderPollTimer) { clearInterval(renderPollTimer); renderPollTimer = null; }
+
+            try {
+              var wsUrl = renderBaseUrl.replace(/^http/i, 'ws') + '/ws';
+              wsSocket = new WebSocket(wsUrl);
+              wsSocket.onmessage = function (ev) {
+                try {
+                  var msg = JSON.parse(ev.data);
+                  if (msg && (msg.type === 'AVIATOR_STATE' || msg.aviatorPhase || msg.phase)) {
+                    applyServerRoundState(msg.data || msg);
+                  }
+                } catch (e) {}
+              };
+              wsSocket.onerror = function () { try { wsSocket.close(); } catch (e) {} };
+            } catch (e) {}
+
+            function pollRender() {
+              var endpoints = ['/api/aviator/state', '/aviator/state', '/health'];
+              (function tryNext(idx) {
+                if (idx >= endpoints.length) return;
+                fetch(renderBaseUrl + endpoints[idx], { cache: 'no-store' })
+                  .then(function (r) { return r.ok ? r.json() : null; })
+                  .then(function (data) {
+                    if (!data) return tryNext(idx + 1);
+                    if (data.aviatorPhase || data.aviatorRoundId || data.phase) {
+                      applyServerRoundState({
+                        roundId: data.aviatorRoundId || data.roundId,
+                        phase: data.aviatorPhase || data.phase,
+                        multiplier: data.multiplier,
+                        crashAt: data.crashAt,
+                        history: data.history,
+                        liveBets: data.liveBets
+                      });
+                    }
+                  })
+                  .catch(function () { tryNext(idx + 1); });
+              })(0);
+            }
+
+            pollRender();
+            renderPollTimer = setInterval(pollRender, 1500);
           }
 
           var last = performance.now();
           function loop(now) {
             requestAnimationFrame(loop);
             try {
+              if (liveServerConnected && (Date.now() - lastServerTickAt) > 6000) {
+                liveServerConnected = false;
+              }
               var dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
               last = now;
               var elapsed = now - phaseStart;
@@ -1762,11 +1862,13 @@
                 }
                 var rem = Math.max(0, WAIT_MS - elapsed);
                 waitBar.style.width = ((rem / WAIT_MS) * 100).toFixed(1) + '%';
-                if (elapsed >= WAIT_MS) enterFlying();
+                if (!liveServerConnected && elapsed >= WAIT_MS) enterFlying();
               } else if (state === STATES.FLYING) {
                 var t = elapsed / 1000;
-                mult = Math.max(1.00, Math.exp(0.085 * t + 0.012 * t * t));
-                multValEl.textContent = mult.toFixed(2) + 'x';
+                if (!liveServerConnected) {
+                  mult = Math.max(1.00, Math.exp(0.085 * t + 0.012 * t * t));
+                  multValEl.textContent = mult.toFixed(2) + 'x';
+                }
 
                 var prog = Math.min(1, t / 7.5);
                 tipX = stageW * (0.08 + prog * 0.76);
@@ -1798,7 +1900,7 @@
                   }
                 });
 
-                if (mult >= crashAt) enterCrashed();
+                if (!liveServerConnected && mult >= crashAt) enterCrashed();
               } else if (state === STATES.CRASHED) {
                 flyAwayX += dt * (stageW * 0.95);
                 flyAwayY -= dt * (stageH * 0.68);
@@ -1809,7 +1911,7 @@
                   ctx.fillStyle = '#0e0e0e';
                   ctx.fillRect(0, 0, stageW, stageH);
                 }
-                if (elapsed >= CRASH_MS) enterWaiting();
+                if (!liveServerConnected && elapsed >= CRASH_MS) enterWaiting();
               }
             } catch (err) {}
           }
@@ -1822,6 +1924,7 @@
           seedLiveBets();
           phaseStart = performance.now();
           requestAnimationFrame(loop);
+          startRenderLiveSync();
 
           var splashEl = document.getElementById('splash-screen');
           if (splashEl) {
