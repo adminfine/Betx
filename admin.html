@@ -142,6 +142,32 @@
           </div>
         </div>
 
+        <!-- Add Game PNG Thumbnail Card -->
+        <div class="p-3.5 rounded-xl bg-[#0b1018] border border-[#233146] space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs">
+              <div class="font-extrabold text-white">Add Game PNG Thumbnail</div>
+              <div class="text-[11px] text-slate-400">Attach a PNG to any game in the catalog (saved to RTDB &amp; local cache; optional GitHub raw/assets URL)</div>
+            </div>
+            <button type="button" onclick="clearPngForm()" class="px-2.5 py-1 rounded-lg bg-[#16202e] border border-[#233146] text-[11px] font-bold text-slate-300">Reset</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <select id="png-game-select" onchange="onPngGameSelectChange()" class="px-3 py-2 rounded-lg bg-[#111824] border border-[#233146] text-xs font-bold text-white"></select>
+            <input id="png-url-input" type="text" oninput="onPngUrlInput()" placeholder="PNG URL or path (e.g. ./assets/aviator.png)" class="px-3 py-2 rounded-lg bg-[#111824] border border-[#233146] text-xs font-mono text-white" />
+            <label class="px-3 py-2 rounded-lg bg-[#16202e] border border-[#233146] text-xs font-bold text-[#60a5fa] text-center cursor-pointer hover:border-[#1677ff]">
+              Upload PNG File
+              <input id="png-file-input" type="file" accept="image/png,image/*" onchange="handlePngFileUpload(this)" class="hidden" />
+            </label>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div class="flex items-center gap-3">
+              <img id="png-preview-img" src="" alt="PNG preview" class="hidden w-12 h-12 rounded-lg object-cover border border-[#233146] bg-[#111824]" />
+              <div id="png-preview-label" class="text-[11px] text-slate-400">No PNG selected</div>
+            </div>
+            <button type="button" onclick="saveGamePngThumbnail()" class="px-4 py-2 rounded-lg bg-[#16a34a] text-xs font-black text-white">Save PNG to Game</button>
+          </div>
+        </div>
+
         <div class="p-3 rounded-xl bg-[#0b1018] border border-[#233146] flex flex-wrap items-center justify-between gap-2">
           <div class="text-xs">
             <div class="font-extrabold text-white">GitHub Folder Sync</div>
@@ -154,6 +180,25 @@
         </div>
 
         <input id="adm-render-url" type="url" onchange="saveRenderUrl(this.value)" placeholder="Render Live Server URL (https://betx-93mi.onrender.com)" class="w-full px-3 py-2 rounded-lg bg-[#0b1018] border border-[#233146] text-xs font-bold text-white" />
+
+        <div class="p-3.5 rounded-xl bg-[#0b1018] border border-[#233146] space-y-2.5">
+          <div class="text-xs font-extrabold text-white">Add Game Directly (Saves to RTDB &amp; Lobby)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="new-game-name" type="text" placeholder="Game Name (e.g. Aviator)" class="px-3 py-2 rounded-lg bg-[#111824] border border-[#233146] text-xs font-bold text-white" />
+            <input id="new-game-id" type="text" placeholder="Slug ID (optional, e.g. aviator)" class="px-3 py-2 rounded-lg bg-[#111824] border border-[#233146] text-xs font-mono text-white" />
+            <input id="new-game-url" type="text" placeholder="Game Path or URL (e.g. ./games/aviator.html)" class="px-3 py-2 rounded-lg bg-[#111824] border border-[#233146] text-xs font-mono text-white" />
+            <input id="new-game-cat" type="text" placeholder="Category (e.g. Crash)" class="px-3 py-2 rounded-lg bg-[#111824] border border-[#233146] text-xs font-bold text-white" />
+            <input id="new-game-png" type="text" placeholder="PNG Path or URL (optional, default ./assets/<id>.png)" class="px-3 py-2 rounded-lg bg-[#111824] border border-[#233146] text-xs font-mono text-white sm:col-span-2" />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="flex items-center gap-2 text-xs font-bold text-slate-300">
+              <input id="new-game-featured" type="checkbox" />
+              <span>Featured Lobby</span>
+            </label>
+            <button type="button" onclick="addGameFromForm()" class="px-4 py-2 rounded-lg bg-[#1677ff] text-xs font-black text-white">+ Save Game</button>
+          </div>
+        </div>
+
         <div id="games-manage-list" class="space-y-2"></div>
       </section>
 
@@ -248,8 +293,10 @@
     var FIREBASE_CONFIG = { apiKey: "AIzaSyCIaEynhVdsCyQnQ8tCY47ycNJ9y8q5c1I", authDomain: "betxp2p.firebaseapp.com", databaseURL: "https://betxp2p-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "betxp2p", storageBucket: "betxp2p.firebasestorage.app", messagingSenderId: "80433414501", appId: "1:80433414501:web:d49860e9a7c873b7e1e18c" };
     var GH_OWNER = 'adminfine', GH_REPO = 'Betx', GH_BRANCH = 'main';
     var STATE_PREFIX = 'betx_state_', USERS_KEY = 'betx_users', PENDING_KEY = 'betx_pending_deposits', GATEWAYS_KEY = 'betx_payment_gateways', GAMES_KEY = 'betx_custom_games', CATS_KEY = 'betx_game_categories', GIFTS_KEY = 'betx_gift_codes', P2P_ADS_KEY = 'betx_p2p_ads', RENDER_URL_KEY = 'betx_render_url';
+    var DEFAULT_RENDER_URL = 'https://betx-93mi.onrender.com';
     var DEFAULT_CATS = ['Cricket', 'Originals', 'Casino', 'Crash', 'Instant Win'];
     var fbRtdb = null, isCloudSync = false, lastLocalGameWriteTs = 0, deletedGameIds = {}, adminFreezeAllCache = false, reqTab = 'all', adminGamesMem = null, liveBetsCache = [], giftsCache = {}, reqLock = {}, editingGwIdx = -1, editingAdId = '';
+    var pendingPngDataUrl = '', pendingPngFileName = '';
 
     function fmtINR(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -271,22 +318,184 @@
     function safeWriteGames(list) { var clean = (list || []).slice(0, 120); adminGamesMem = clean.slice(); try { localStorage.setItem(GAMES_KEY, JSON.stringify(clean)); } catch (e) {} }
     function isGameLive(g) { return !!(g && g.active !== false && g.enabled !== false && String(g.status || '').toLowerCase() !== 'off'); }
 
+    function populatePngGameSelect(selectedId) {
+      var sel = document.getElementById('png-game-select');
+      if (!sel) return;
+      var games = safeReadGames();
+      var prev = selectedId || sel.value;
+      if (!games.length) {
+        sel.innerHTML = '<option value="">No games in catalog yet</option>';
+        return;
+      }
+      sel.innerHTML = games.map(function (g) {
+        return '<option value="' + esc(g.id) + '">' + esc((g.icon || '🎮') + ' ' + (g.name || g.id)) + '</option>';
+      }).join('');
+      if (prev && games.some(function (g) { return String(g.id) === String(prev); })) {
+        sel.value = prev;
+      }
+    }
+
+    function updatePngPreview(src, label) {
+      var img = document.getElementById('png-preview-img');
+      var lbl = document.getElementById('png-preview-label');
+      if (img) {
+        if (src) {
+          img.src = src;
+          img.classList.remove('hidden');
+        } else {
+          img.removeAttribute('src');
+          img.classList.add('hidden');
+        }
+      }
+      if (lbl) lbl.textContent = label || 'No PNG selected';
+    }
+
+    function onPngGameSelectChange() {
+      var sel = document.getElementById('png-game-select');
+      var urlInp = document.getElementById('png-url-input');
+      var fileInp = document.getElementById('png-file-input');
+      pendingPngDataUrl = '';
+      pendingPngFileName = '';
+      if (fileInp) fileInp.value = '';
+      var gid = sel && sel.value;
+      var g = safeReadGames().find(function (x) { return String(x.id) === String(gid); });
+      var existingThumb = (g && (g.thumbnail || g.image || g.png)) || '';
+      if (urlInp) urlInp.value = existingThumb.indexOf('data:') === 0 ? '' : existingThumb;
+      updatePngPreview(existingThumb, existingThumb ? ('Current: ' + (existingThumb.indexOf('data:') === 0 ? 'Uploaded PNG' : existingThumb)) : 'No PNG selected');
+    }
+
+    function onPngUrlInput() {
+      var urlInp = document.getElementById('png-url-input');
+      var val = String((urlInp && urlInp.value) || '').trim();
+      pendingPngDataUrl = '';
+      pendingPngFileName = '';
+      if (!val) {
+        onPngGameSelectChange();
+        return;
+      }
+      updatePngPreview(val, 'URL: ' + val);
+    }
+
+    function handlePngFileUpload(input) {
+      if (!input || !input.files || !input.files[0]) return;
+      var file = input.files[0];
+      pendingPngFileName = file.name || 'thumbnail.png';
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        var img = new Image();
+        img.onload = function () {
+          var maxDim = 640, w = img.width || 640, h = img.height || 640;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          var canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          pendingPngDataUrl = canvas.toDataURL('image/png');
+          var urlInp = document.getElementById('png-url-input');
+          if (urlInp) urlInp.value = '';
+          updatePngPreview(pendingPngDataUrl, 'Uploaded: ' + pendingPngFileName);
+        };
+        img.src = String(ev.target.result || '');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearPngForm() {
+      pendingPngDataUrl = '';
+      pendingPngFileName = '';
+      var urlInp = document.getElementById('png-url-input');
+      var fileInp = document.getElementById('png-file-input');
+      if (urlInp) urlInp.value = '';
+      if (fileInp) fileInp.value = '';
+      updatePngPreview('', 'No PNG selected');
+    }
+
+    function saveGamePngThumbnail() {
+      var sel = document.getElementById('png-game-select');
+      var urlInp = document.getElementById('png-url-input');
+      var gid = sel && sel.value;
+      if (!gid) { toast('Select a game first.', 'err'); return; }
+      var urlVal = String((urlInp && urlInp.value) || '').trim();
+      var thumb = pendingPngDataUrl || urlVal;
+      if (!thumb) { toast('Choose a PNG file or enter a PNG URL.', 'err'); return; }
+      var now = Date.now();
+      var list = safeReadGames().map(function (g) {
+        if (!g || String(g.id) !== String(gid)) return g;
+        return Object.assign({}, g, { thumbnail: thumb, image: thumb, png: thumb, updatedAt: now });
+      });
+      lastLocalGameWriteTs = now;
+      safeWriteGames(list);
+      if (isCloudSync && fbRtdb) {
+        fbRtdb.ref('betx/games/' + gid).update({ thumbnail: thumb, image: thumb, png: thumb, updatedAt: now }).catch(function () {});
+      }
+      auditLog('save_game_png', { gameId: gid, source: pendingPngDataUrl ? 'upload' : 'url' });
+      renderAll();
+      toast('PNG thumbnail saved for ' + gid + '.', 'ok');
+    }
+
+    function pickPngForGameRow(gameId) {
+      populatePngGameSelect(gameId);
+      onPngGameSelectChange();
+      var fileInp = document.getElementById('png-file-input');
+      if (fileInp) fileInp.click();
+    }
+
     function mergeGamesCatalog(cloudObj) {
       var localList = safeReadGames(), byId = {};
       localList.forEach(function (g) { if (g && g.id && !deletedGameIds[String(g.id)]) byId[String(g.id)] = g; });
       if (cloudObj && typeof cloudObj === 'object') {
-        Object.keys(cloudObj).forEach(function (key) {
-          var cg = cloudObj[key]; if (!cg) return;
-          var id = String(cg.id || key);
-          if (deletedGameIds[id] && (Date.now() - deletedGameIds[id]) < 6000) return;
-          delete deletedGameIds[id];
-          var cloudG = Object.assign({ id: id }, cg), locG = byId[id];
-          byId[id] = (locG && Number(locG.updatedAt || 0) > Number(cloudG.updatedAt || 0) && (Date.now() - lastLocalGameWriteTs) < 8000) ? locG : cloudG;
-        });
+        var keys = Object.keys(cloudObj);
+        if (keys.length > 0) {
+          keys.forEach(function (key) {
+            var cg = cloudObj[key]; if (!cg) return;
+            var id = String(cg.id || key);
+            if (deletedGameIds[id] && (Date.now() - deletedGameIds[id]) < 6000) return;
+            delete deletedGameIds[id];
+            var cloudG = Object.assign({ id: id }, cg), locG = byId[id];
+            byId[id] = (locG && Number(locG.updatedAt || 0) > Number(cloudG.updatedAt || 0) && (Date.now() - lastLocalGameWriteTs) < 8000) ? locG : cloudG;
+          });
+        }
       }
       var merged = Object.keys(byId).map(function (k) { return byId[k]; }).sort(function (a, b) { return Number(b.updatedAt || 0) - Number(a.updatedAt || 0); });
       safeWriteGames(merged);
       return merged;
+    }
+
+    function addGameFromForm() {
+      var name = String((document.getElementById('new-game-name') && document.getElementById('new-game-name').value) || '').trim();
+      var rawId = String((document.getElementById('new-game-id') && document.getElementById('new-game-id').value) || '').trim();
+      var url = String((document.getElementById('new-game-url') && document.getElementById('new-game-url').value) || '').trim();
+      var cat = String((document.getElementById('new-game-cat') && document.getElementById('new-game-cat').value) || 'Originals').trim() || 'Originals';
+      var pngInput = String((document.getElementById('new-game-png') && document.getElementById('new-game-png').value) || '').trim();
+      var featured = !!(document.getElementById('new-game-featured') && document.getElementById('new-game-featured').checked);
+      if (!name || !url) { toast('Enter game name and path/URL.', 'err'); return; }
+      var id = fileToGameId(rawId || name) || ('game_' + Date.now());
+      var thumb = pngInput || ('./assets/' + id + '.png');
+      var now = Date.now();
+      var entry = {
+        id: id, name: name, title: name, category: cat, icon: '🎮',
+        thumbnail: thumb, image: thumb, png: thumb, url: url,
+        launchType: 'iframe', featured: featured, featuredOrder: featured ? (getFeaturedGamesOrdered().length + 1) : 999,
+        active: true, enabled: true, status: 'live', updatedAt: now
+      };
+      delete deletedGameIds[id];
+      var list = safeReadGames().filter(function (g) { return g && String(g.id) !== id; });
+      list.unshift(entry);
+      lastLocalGameWriteTs = now;
+      safeWriteGames(list);
+      var cats = readCategories();
+      if (cats.indexOf(cat) === -1) writeCategories(cats.concat([cat]));
+      if (isCloudSync && fbRtdb) fbRtdb.ref('betx/games/' + id).set(entry).catch(function () {});
+      document.getElementById('new-game-name').value = '';
+      document.getElementById('new-game-id').value = '';
+      document.getElementById('new-game-url').value = '';
+      document.getElementById('new-game-png').value = '';
+      document.getElementById('new-game-featured').checked = false;
+      renderAll();
+      toast('Added ' + name, 'ok');
     }
 
     function fileToGameId(file) { return String(file || '').replace(/^.*\//, '').replace(/\.(html|htm)$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''); }
@@ -304,13 +513,16 @@
         var prev = byId[id] || {};
         var name = entry.name || prev.name || fileToTitle(relPath);
         var category = entry.category || prev.category || 'Originals';
+        var thumb = entry.thumbnail || prev.thumbnail || prev.image || prev.png || ('./assets/' + id + '.png');
         byId[id] = Object.assign({}, prev, {
           id: id,
           name: name,
           title: name,
           category: category,
           icon: entry.icon || prev.icon || '🎮',
-          thumbnail: entry.thumbnail || prev.thumbnail || './assets/cricket.png',
+          thumbnail: thumb,
+          image: thumb,
+          png: thumb,
           url: './' + relPath,
           launchType: 'iframe',
           featured: entry.featured != null ? !!entry.featured : !!prev.featured,
@@ -322,6 +534,7 @@
         });
       });
       var merged = Object.keys(byId).map(function (k) { return byId[k]; });
+      if (!merged.length) return;
       lastLocalGameWriteTs = Date.now();
       safeWriteGames(merged);
       if (isCloudSync && fbRtdb) {
@@ -416,7 +629,7 @@
       document.getElementById('sec-queue').classList.toggle('hidden', !showQueue);
       document.getElementById('sec-dashboard-widgets').classList.toggle('hidden', tab !== 'dashboard');
       ['users', 'lobby', 'games', 'categories', 'gifts', 'gateways', 'p2pads', 'risk', 'settings'].forEach(function (s) { document.getElementById('sec-' + s).classList.toggle('hidden', tab !== s); });
-      if (tab === 'games') syncGitHubGamesFolder();
+      if (tab === 'games') { populatePngGameSelect(); onPngGameSelectChange(); }
       if (window.innerWidth < 1024) { document.getElementById('admin-sidebar').classList.add('-translate-x-full'); document.getElementById('sidebar-backdrop').classList.add('hidden'); }
       renderAll();
     }
@@ -495,6 +708,7 @@
 
     function renderAll() {
       populateFeaturedGameSelect();
+      populatePngGameSelect();
       var cats = readCategories(), catBox = document.getElementById('categories-list');
       if (catBox) catBox.innerHTML = cats.map(function (c, i) { return '<div class="p-2.5 rounded-lg bg-[#0b1018] border border-[#233146] flex items-center justify-between gap-2 text-xs"><span class="font-bold text-white">' + esc(c) + '</span><div class="flex gap-1.5"><button type="button" onclick="renameCategory(' + i + ')" class="px-2 py-1 rounded bg-[#16202e] text-[#60a5fa] font-bold">Rename</button><button type="button" onclick="deleteCategory(' + i + ')" class="px-2 py-1 rounded bg-red-950 text-red-300 font-bold">Delete</button></div></div>'; }).join('');
       var featured = getFeaturedGamesOrdered(), lfBox = document.getElementById('lobby-features-list');
@@ -511,15 +725,16 @@
       var running = liveBetsCache.filter(function (b) { return b && b.status === 'Running'; });
       document.getElementById('live-exp-val').textContent = fmtINR(running.reduce(function (s, b) { return s + Number(b.betAmount || 0); }, 0)); document.getElementById('live-run-cnt').textContent = running.length + ' bets';
       document.getElementById('live-bets-cards').innerHTML = !liveBetsCache.length ? '<div class="col-span-3 text-xs text-slate-500 py-4 text-center">No active live bets.</div>' : liveBetsCache.slice(0, 3).map(function (b) { return '<div class="p-3 rounded-lg bg-[#0b1018] border border-[#233146]"><div class="text-[11px] text-slate-400 truncate">' + esc(b.gameName) + ' (' + esc(b.username) + ')</div><div class="text-sm font-black text-white mt-0.5 tabular-nums">' + fmtINR(b.betAmount) + '</div></div>'; }).join('');
-      document.getElementById('dash-games-cards').innerHTML = !games.length ? '<div class="col-span-4 text-xs text-slate-500 py-4 text-center">No games in folder yet.</div>' : games.slice(0, 4).map(function (g) { var live = isGameLive(g); return '<div class="rounded-lg overflow-hidden bg-[#0b1018] border border-[#233146] relative p-3"><span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded ' + (live ? 'bg-[#16a34a]' : 'bg-slate-700') + ' text-[9px] font-black text-white">' + (live ? 'active' : 'off') + '</span><div class="text-2xl">' + esc(g.icon || '🎮') + '</div><div class="text-[11px] font-bold truncate mt-2">' + esc(g.name) + '</div><div class="text-[10px] text-slate-400">' + esc(g.category || 'Originals') + '</div></div>'; }).join('');
+      document.getElementById('dash-games-cards').innerHTML = !games.length ? '<div class="col-span-4 text-xs text-slate-500 py-4 text-center">No games in folder yet.</div>' : games.slice(0, 4).map(function (g) { var live = isGameLive(g); var thumb = g.thumbnail || g.image || g.png || ''; return '<div class="rounded-lg overflow-hidden bg-[#0b1018] border border-[#233146] relative p-3"><span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded ' + (live ? 'bg-[#16a34a]' : 'bg-slate-700') + ' text-[9px] font-black text-white">' + (live ? 'active' : 'off') + '</span>' + (thumb ? '<img src="' + esc(thumb) + '" alt="" class="w-10 h-10 rounded object-cover" />' : '<div class="text-2xl">' + esc(g.icon || '🎮') + '</div>') + '<div class="text-[11px] font-bold truncate mt-2">' + esc(g.name) + '</div><div class="text-[10px] text-slate-400">' + esc(g.category || 'Originals') + '</div></div>'; }).join('');
 
       var gmBox = document.getElementById('games-manage-list');
       if (gmBox) gmBox.innerHTML = !games.length
         ? '<div class="p-6 rounded-lg bg-[#0b1018] border border-dashed border-[#233146] text-center text-xs text-slate-400">No games found. Add <code>games/manifest.json</code> on GitHub and click <strong>Scan GitHub Folder</strong>.</div>'
         : games.map(function (g, i) {
             var live = isGameLive(g);
+            var thumb = g.thumbnail || g.image || g.png || '';
             var catOpts = cats.map(function (c) { return '<option value="' + esc(c) + '"' + (c === (g.category || 'Originals') ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('');
-            return '<div class="p-3 rounded-lg bg-[#0b1018] border border-[#233146] flex flex-wrap items-center justify-between gap-2 text-xs"><div class="flex items-center gap-2.5 min-w-0"><span class="text-xl">' + esc(g.icon || '🎮') + '</span><div class="truncate"><div class="font-bold text-white">' + (g.featured ? '⭐ ' : '') + esc(g.name) + '</div><div class="text-[10px] text-slate-400 font-mono truncate">' + esc(g.url || '') + '</div></div></div><div class="flex flex-wrap items-center gap-1.5"><select onchange="setGameCategory(\'' + esc(g.id) + '\',this.value)" class="px-2 py-1 rounded bg-[#111824] border border-[#233146] text-xs font-bold text-white">' + catOpts + '</select><button type="button" onclick="launchGameFromAdmin(' + i + ')" class="px-2.5 py-1 rounded bg-[#eab308] text-[#0b1018] font-black">Go</button><button type="button" onclick="toggleGame(' + i + ')" class="px-2.5 py-1 rounded bg-[#16202e] ' + (live ? 'text-emerald-400' : 'text-slate-400') + ' font-bold">' + (live ? 'LIVE' : 'OFF') + '</button><button type="button" onclick="delGame(' + i + ')" class="px-2.5 py-1 rounded bg-red-950 text-red-300 font-bold">Del</button></div></div>';
+            return '<div class="p-3 rounded-lg bg-[#0b1018] border border-[#233146] flex flex-wrap items-center justify-between gap-2 text-xs"><div class="flex items-center gap-2.5 min-w-0">' + (thumb ? '<img src="' + esc(thumb) + '" onerror="this.style.display=\'none\'" alt="" class="w-10 h-10 rounded object-cover shrink-0 border border-[#233146]" />' : '<span class="text-xl">' + esc(g.icon || '🎮') + '</span>') + '<div class="truncate"><div class="font-bold text-white">' + (g.featured ? '⭐ ' : '') + esc(g.name) + '</div><div class="text-[10px] text-slate-400 font-mono truncate">' + esc(g.url || '') + '</div></div></div><div class="flex flex-wrap items-center gap-1.5"><button type="button" onclick="pickPngForGameRow(\'' + esc(g.id) + '\')" class="px-2.5 py-1 rounded bg-[#16202e] border border-[#233146] text-[#60a5fa] font-bold">PNG</button><select onchange="setGameCategory(\'' + esc(g.id) + '\',this.value)" class="px-2 py-1 rounded bg-[#111824] border border-[#233146] text-xs font-bold text-white">' + catOpts + '</select><button type="button" onclick="launchGameFromAdmin(' + i + ')" class="px-2.5 py-1 rounded bg-[#eab308] text-[#0b1018] font-black">Go</button><button type="button" onclick="toggleGame(' + i + ')" class="px-2.5 py-1 rounded bg-[#16202e] ' + (live ? 'text-emerald-400' : 'text-slate-400') + ' font-bold">' + (live ? 'LIVE' : 'OFF') + '</button><button type="button" onclick="delGame(' + i + ')" class="px-2.5 py-1 rounded bg-red-950 text-red-300 font-bold">Del</button></div></div>';
           }).join('');
 
       var us = (document.getElementById('user-search').value || '').toLowerCase().trim(), uf = document.getElementById('user-filter').value;
@@ -564,7 +779,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
-      var rInp = document.getElementById('adm-render-url'); if (rInp) rInp.value = localStorage.getItem(RENDER_URL_KEY) || '';
+      var savedRender = localStorage.getItem(RENDER_URL_KEY) || DEFAULT_RENDER_URL; try { localStorage.setItem(RENDER_URL_KEY, savedRender); } catch (e) {} var rInp = document.getElementById('adm-render-url'); if (rInp) rInp.value = savedRender;
       giftsCache = readMap(GIFTS_KEY);
       try {
         if (window.firebase && FIREBASE_CONFIG.apiKey) {
@@ -572,7 +787,7 @@
           fbRtdb = firebase.database(app); isCloudSync = true;
           fbRtdb.ref('pendingRequests').on('value', function (s) { var v = s.val(); if (v && typeof v === 'object') { writeArr(PENDING_KEY, Object.keys(v).map(function (k) { return Object.assign({ id: k }, v[k]); }).sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); })); renderAll(); } });
           fbRtdb.ref('users').on('value', function (s) { var v = s.val(); if (v && typeof v === 'object') { writeMap(USERS_KEY, v); renderAll(); } });
-          fbRtdb.ref('betx/games').on('value', function (s) { var v = s.val(); if (v && typeof v === 'object') { mergeGamesCatalog(v); renderAll(); } });
+          fbRtdb.ref('betx/games').on('value', function (s) { var v = s.val(); if (v && typeof v === 'object' && Object.keys(v).length > 0) { mergeGamesCatalog(v); renderAll(); } });
           fbRtdb.ref('betx/categories').on('value', function (s) { if (Array.isArray(s.val()) && s.val().length) { writeArr(CATS_KEY, s.val()); renderAll(); } });
           fbRtdb.ref('betx/giftCodes').on('value', function (s) { var v = s.val(); giftsCache = (v && typeof v === 'object') ? v : {}; writeMap(GIFTS_KEY, giftsCache); renderAll(); });
           fbRtdb.ref('betx/gateways').on('value', function (s) { if (Array.isArray(s.val())) { writeArr(GATEWAYS_KEY, s.val()); renderAll(); } });
