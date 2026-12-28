@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Aviator | BetX</title>
+  <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
   <style>
     :root {
       --bg-outer: #0e0e0e;
@@ -1545,6 +1546,7 @@
             p.status = 'active'; p.activeBet = amt; p.roundId = betRoundId; p.cashed = false; p.queued = false;
             input.value = amt.toFixed(2);
             updateHUD();
+            if (ioSocket && ioSocket.connected) ioSocket.emit('aviator:bet', { amount: amt, balance: balance, username: profile.playerId, userKey: profile.playerId });
             emitWalletDelta(-amt, { roundId: betRoundId, betAmount: amt, multiplier: 1, payout: 0, gameName: 'Aviator' });
             var placedEv = { type: 'BETX_BET_EVENT', roundId: betRoundId, gameId: GAME_ID, gameName: 'Aviator', gameType: 'aviator', betAmount: amt, multiplier: 1, payout: 0, status: 'Placed' };
             postToParent(placedEv);
@@ -1578,6 +1580,7 @@
             var rId = p.roundId;
             p.cashed = true; p.status = 'idle'; p.activeBet = 0; p.roundId = '';
             updateHUD();
+            if (ioSocket && ioSocket.connected) ioSocket.emit('aviator:cashout', { roundId: rId, multiplier: mult, payout: win });
             emitWalletDelta(win, { roundId: rId, betAmount: stake, multiplier: mult, payout: win, gameName: 'Aviator' });
             var winEv = { type: 'BETX_BET_EVENT', roundId: rId, gameId: GAME_ID, gameName: 'Aviator', gameType: 'aviator', betAmount: stake, multiplier: mult, payout: win, status: 'Won' };
             postToParent(winEv);
@@ -1778,9 +1781,14 @@
               renderSidebar();
             }
 
+            setFeedModeBadge();
             var phase = String(payload.phase || payload.aviatorPhase || '').toUpperCase();
-            if (phase === 'WAITING' && state !== STATES.WAITING) {
-              enterWaiting();
+            if (phase === 'WAITING') {
+              if (state !== STATES.WAITING) enterWaiting();
+              if (typeof payload.waitUntil === 'number' && payload.waitUntil > Date.now()) {
+                var rem = Math.max(0, payload.waitUntil - Date.now());
+                waitBar.style.width = Math.min(100, (rem / WAIT_MS) * 100).toFixed(1) + '%';
+              }
             } else if (phase === 'FLYING') {
               if (state !== STATES.FLYING) enterFlying();
               if (typeof payload.multiplier === 'number' && isFinite(payload.multiplier)) {
@@ -1794,11 +1802,75 @@
           }
 
           var renderPollTimer = null;
+          var ioSocket = null;
+
+          function setFeedModeBadge() {
+            if (!walletModeEl) return;
+            var isLive = gameState.mode === 'live';
+            var tag = liveServerConnected ? 'LIVE-SERVER' : (isLive ? 'LIVE-LOCAL' : 'DEMO');
+            walletModeEl.textContent = tag;
+            walletModeEl.style.color = liveServerConnected ? '#28a909' : (isLive ? '#ff9c2a' : '#34b4ff');
+          }
+
           function startRenderLiveSync() {
             if (!renderBaseUrl) return;
             if (wsSocket) { try { wsSocket.close(); } catch (e) {} wsSocket = null; }
+            if (ioSocket) { try { ioSocket.disconnect(); } catch (e) {} ioSocket = null; }
             if (renderPollTimer) { clearInterval(renderPollTimer); renderPollTimer = null; }
 
+            // 1) Socket.IO live stream (matches server_fixed.js)
+            try {
+              if (typeof window.io === 'function') {
+                ioSocket = window.io(renderBaseUrl, { transports: ['websocket', 'polling'], reconnection: true });
+                ioSocket.on('connect', function () {
+                  liveServerConnected = true;
+                  lastServerTickAt = Date.now();
+                  ioSocket.emit('aviator:join');
+                  setFeedModeBadge();
+                });
+                ioSocket.on('aviator:state', function (st) { applyServerRoundState(st); });
+                ioSocket.on('aviator:tick', function (tk) {
+                  if (!tk) return;
+                  applyServerRoundState({
+                    roundId: tk.roundId || roundId,
+                    phase: tk.phase || 'flying',
+                    multiplier: tk.multiplier != null ? tk.multiplier : tk.mult
+                  });
+                });
+                ioSocket.on('aviator:crash', function (cr) {
+                  if (!cr) return;
+                  applyServerRoundState({
+                    roundId: cr.roundId || roundId,
+                    phase: 'crashed',
+                    crashAt: cr.crashAt,
+                    history: cr.history,
+                    liveBets: cr.liveBets
+                  });
+                });
+                ioSocket.on('aviator:bets', function (bets) {
+                  if (Array.isArray(bets)) {
+                    liveBets = bets.map(function (b, idx) {
+                      var colors = ['#64748b', '#0f766e', '#7c2d12', '#4338ca', '#9f1239', '#0369a1'];
+                      return {
+                        user: b.username || b.user || 'Player',
+                        color: b.color || colors[idx % colors.length],
+                        bet: Number(b.amount != null ? b.amount : (b.bet || 0)),
+                        target: Number(b.mult != null ? b.mult : (b.target || 1)),
+                        cashed: Boolean(b.cashedOut != null ? b.cashedOut : b.cashed),
+                        win: Number(b.payout != null ? b.payout : (b.win || 0))
+                      };
+                    });
+                    renderSidebar();
+                  }
+                });
+                ioSocket.on('disconnect', function () {
+                  liveServerConnected = false;
+                  setFeedModeBadge();
+                });
+              }
+            } catch (e) {}
+
+            // 2) Raw WebSocket fallback if server exposes /ws
             try {
               var wsUrl = renderBaseUrl.replace(/^http/i, 'ws') + '/ws';
               wsSocket = new WebSocket(wsUrl);
@@ -1813,6 +1885,7 @@
               wsSocket.onerror = function () { try { wsSocket.close(); } catch (e) {} };
             } catch (e) {}
 
+            // 3) HTTP polling fallback
             function pollRender() {
               var endpoints = ['/api/aviator/state', '/aviator/state', '/health'];
               (function tryNext(idx) {
@@ -1825,7 +1898,7 @@
                       applyServerRoundState({
                         roundId: data.aviatorRoundId || data.roundId,
                         phase: data.aviatorPhase || data.phase,
-                        multiplier: data.multiplier,
+                        multiplier: data.multiplier != null ? data.multiplier : data.mult,
                         crashAt: data.crashAt,
                         history: data.history,
                         liveBets: data.liveBets
@@ -1837,7 +1910,7 @@
             }
 
             pollRender();
-            renderPollTimer = setInterval(pollRender, 1500);
+            renderPollTimer = setInterval(pollRender, 1200);
           }
 
           var last = performance.now();
